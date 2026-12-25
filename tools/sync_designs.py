@@ -8,7 +8,7 @@ Then, in the copies only:
 - the god picture tiles are taken out (this is a public website); mandala, swans and borders stay
 - studio gets the showroom hooks: local three.js, ?show mode for tv.html, short QR links, setStone, heartbeat
 Designs 7 and 8 themselves are never changed. Prints what changed."""
-import hashlib, json, pathlib, re, shutil, sys
+import hashlib, json, pathlib, posixpath, re, shutil, sys
 
 HERE = pathlib.Path(__file__).resolve().parent.parent
 D7 = HERE.parent / 'design-7-photoreal-3d'
@@ -149,6 +149,30 @@ async function setStone(k, v, extra, o = {}) {
     return s
 
 
+def vendor_addons():
+    """Design 8 loads three.js add-ons from the CDN; this site keeps its own copy in vendor/three/jsm.
+    When Design 8 starts using a new add-on, fetch that file (and the add-ons it imports) for three 0.170.0."""
+    import urllib.request
+    base = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/'
+    page = (HERE / 'studio/index.html').read_text(encoding='utf-8')
+    todo = re.findall(r"from 'three/addons/([^']+)'", page)
+    seen = set()
+    while todo:
+        rel = todo.pop()
+        if rel in seen:
+            continue
+        seen.add(rel)
+        dst = HERE / 'vendor/three/jsm' / rel
+        if not dst.exists():
+            with urllib.request.urlopen(base + rel, timeout=60) as r:
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.write_bytes(r.read())
+            print('vendor: added three.js add-on', rel)
+        src = dst.read_text(encoding='utf-8')
+        for dep in re.findall(r"from '(\.{1,2}/[^']+)'", src):
+            todo.append(posixpath.normpath(posixpath.join(posixpath.dirname(rel), dep)))
+
+
 def fix_text(path, fn):
     s = path.read_text(encoding='utf-8')
     path.write_text(fn(s), encoding='utf-8', newline='\n')
@@ -163,6 +187,7 @@ def main():
     mirror(D8, HERE / 'studio', keep8, 'studio (Design 8)')
     fix_text(HERE / 'designer/room-360.html', strip_gods)
     fix_text(HERE / 'studio/index.html', lambda s: patch_studio(strip_gods(s)))
+    vendor_addons()
     off = HERE / 'designer/offline-files.json'
     J = json.loads(off.read_text(encoding='utf-8'))
     J['files'] = [f for f in J['files'] if (HERE / 'designer' / f).exists()]

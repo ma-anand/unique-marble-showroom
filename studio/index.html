@@ -44,6 +44,11 @@ body.night .hdr{background:#0f0e0c}
 .seg button{position:relative;z-index:1;border:0;background:none;padding:7px 14px;border-radius:999px;font-weight:700;font-size:13.5px;display:flex;gap:7px;align-items:center;color:#e9e3d6;transition:color .5s}
 .seg button.on{color:#1b1712}
 #furnSeg{margin-left:8px}
+.looks{padding:12px 16px 0}.lkh{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2,#3a362f);margin-bottom:8px}.lkh small{font-weight:500;letter-spacing:0;text-transform:none;color:var(--ink3,#8a857c);margin-left:6px}
+.lks{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}.lks button{flex:none;width:104px;border:1px solid rgba(0,0,0,.09);background:#fff;border-radius:12px;padding:6px 6px 8px;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.lks button.on{border-color:var(--green,#1f4d3f);box-shadow:0 0 0 1.5px var(--green,#1f4d3f)}.lks b{display:block;font-size:11.5px;font-weight:600;line-height:1.25;margin-top:6px}
+.lsw{display:flex;height:46px;border-radius:8px;overflow:hidden}.lsw i{flex:1;background-size:cover;background-position:center}
+.dz.fx .chips button small{opacity:.6;font-size:10.5px;margin-left:3px}.dz.fx .sws{margin-top:2px}.fxn{font-size:12px;color:var(--mute,#8a857c);margin:4px 0 2px}#surfs .fxc .sw{display:grid;place-items:center;background:#eef1ee;color:#1f4d3f}
 .seg .pill{position:absolute;top:4px;bottom:4px;border-radius:999px;background:#d7b878;transition:left .6s var(--ease),width .6s var(--ease)}
 .ib{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:0;flex:none}
 .ib svg,.seg svg{width:17px;height:17px}
@@ -375,6 +380,7 @@ html.show #c{cursor:none}
   <div class="pane on" id="pDesign">
     <div class="scroll" id="dScroll">
       <div class="rhd"><h2 id="rTitle">Room</h2><p id="rHelp">Pick a surface, then choose a stone, tile or paint. Double-tap the floor to walk there.</p><div class="sizes" id="sizes"></div></div>
+      <div class="looks" id="looks"></div>
       <div class="step"><div class="sh"><i>1</i><b>Surface</b><em id="surfN" style="font-style:normal;text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink3)"></em></div><div class="surfs" id="surfs"></div></div>
       <div class="cur"><div class="big" id="curSw"></div><div style="min-width:0"><h3 id="curName">—</h3><p id="curInfo"></p></div></div>
       <div id="dzBox"></div>
@@ -415,6 +421,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -623,7 +630,8 @@ const STONE_MAP = `
 
 const patched = [];
 let noFurn = 0;
-const lmKey = g => (g === 'arch' && noFurn && LM.arche) ? 'arche' : g;       // empty room: the light baked without the furniture
+let fxNoVan = 0;
+const lmKey = g => g !== 'arch' ? g : (fxNoVan && LM.archv) ? 'archv' : (noFurn && LM.arche) ? 'arche' : g;       // light baked without the vanity unit / without the furniture
 function patch(mat, o) {
   if (o.lm) { mat.lightMap = LM[lmKey(o.lm)].day; mat.lightMapIntensity = 1; mat.userData.lmg = o.lm; }
   mat.onBeforeCompile = sh => {
@@ -1110,6 +1118,7 @@ async function loadRoom(id, first) {
   liveBuild();
   tvBuild();
   srFind(); srBuild();
+  fxBuild();
   if (noFurn) applyFurn();
   await Promise.all(RM.surfaces.map(sf => applySurface(sf.k, { instant: true })));
   if (RM.extra && RM.extra.pooja) await pjApply();
@@ -1349,6 +1358,322 @@ function clampCam() {
   p.z = clampN(p.z, -Y + m, Y - m);
 }
 function placeCamera(v) { stopGlide(); setLookFrom(v.p, v.t); }
+/* ---- tap, basin, WC and kitchen sink: Design 7's catalogue shapes (units: feet), built in a group scaled to metres */
+const FX = (() => {
+const room = null, mc = {};
+const fm=(c,r=.75,m=0)=>mc[c+r+m]||(mc[c+r+m]=new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m}));
+const add=(m,p)=>(p.add(m),m);
+const B=(w,h,d,mat,x,y,z,p)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y+h/2,z);return add(m,p)};
+const RB=(w,h,d,mat,x,y,z,r=.06,p)=>{const m=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,3,Math.min(r,w/2-.002,h/2-.002,d/2-.002)),mat);m.position.set(x,y+h/2,z);return add(m,p)};
+const Cy=(rt,rb,h,mat,x,y,z,p,seg=32)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat);m.position.set(x,y+h/2,z);return add(m,p)};
+const grp=()=>{throw new Error('grp')};
+const canvasTex=(w,h,draw,srgb=true)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t};
+const ceramic=new THREE.MeshPhysicalMaterial({color:'#fbfbfa',roughness:.12,clearcoat:1,clearcoatRoughness:.05});
+const screenM=new THREE.MeshPhysicalMaterial({color:'#050607',roughness:.05,clearcoat:1,clearcoatRoughness:.02});
+
+// ---------- Fittings: tap, basin, WC, urinal and sink, with finish and colour options ----------
+// Shapes are drawn after the shop's catalogue pages. L = out from the wall, W = width, H = height (T = height from the floor), all in mm.
+// nb / nf = how round the back and the front are (2 = ellipse, 9 = almost square), in = the same for the bowl inside, tp = how much the bowl narrows below.
+const FITS={finish:'chrome',tap:'pillar',basin:'round',vc:'ablue',vd:'',wc:'iris',ur:'none',pb:'comfort',db:'vit',san:'white',sink:'steel',sm:'hand'};
+const FINISH={chrome:['Chrome','#e2e5e7',.08,1],black:['Matte Black','#1c1c1c',.5,.2],gold:['Gold','#d2ac62',.2,1],rose:['Rose Gold','#d7a08c',.22,1],brushed:['Brushed Steel','#c2c6c9',.38,1],gun:['Gunmetal','#5a5d61',.3,1]};
+const TAPS={pillar:'Pillar tap',arc:'Tall arc tap',wall:'Wall-mounted tap'};
+const BTY={top:'On a stone top',wall:'Wall-hung',ped:'With pedestal',one:'One piece',vit:'Colour set'};
+const BASINS={round:{n:'Round bowl',t:'top'},square:{n:'Square bowl',t:'top'},under:{n:'Under-counter',t:'top'},
+ruby:{n:'Ruby',c:'BT 67',t:'top',L:270,W:455,H:113,nb:4.5,nf:4.5,tp:.84,deck:24},perth:{n:'Perth',c:'BWB 35',t:'top',L:336,W:465,H:150,nf:4,tp:.6,deck:60},
+reden:{n:'Reden',c:'BWB 04',t:'wall',L:360,W:465,H:173,nf:2.1},gold:{n:'Gold',c:'BWB 16',t:'wall',L:360,W:475,H:180,nf:2.3,in:2.1},ever:{n:'Ever',c:'BWB 21',t:'wall',L:335,W:470,H:180,nf:2.9,in:2.1},jace:{n:'Jace',c:'BWB 20',t:'wall',L:320,W:400,H:145,nf:3.2},
+fez:{n:'Fez',c:'BWB 15',t:'wall',L:323,W:470,H:145,nf:4.4,tp:.5},urban:{n:'Urban',c:'BWB 12',t:'wall',L:378,W:415,H:155,nf:9},rex:{n:'Rex',c:'BWB 29',t:'wall',L:355,W:465,H:160,nf:7},viva:{n:'Viva',c:'BWB 36',t:'wall',L:324,W:451,H:133,nf:6,tp:.6},
+quva:{n:'Quva',c:'BWB 09',t:'wall',L:305,W:465,H:165,nb:3,nf:2.2},olo:{n:'Olo',c:'BWB 17',t:'wall',L:470,W:415,H:203,nb:6,nf:2.1,in:2.1,deck:115},shine:{n:'Shine (corner)',c:'BWC 01',t:'wall',L:480,W:565,H:182,cor:1},
+coral:{n:'Coral',c:'BWB 30 + BPD 10',t:'ped',L:460,W:640,T:905,nf:3,leg:'r'},rajwadi:{n:'Rajwadi',c:'BWB 28 + BPD 09',t:'ped',L:495,W:640,T:890,nf:3.4,in:5,leg:'f'},vision:{n:'Vision',c:'BWB 08 + BPD 04',t:'ped',L:445,W:570,T:835,nf:10,in:9,tp:.86,leg:'s'},
+herry:{n:'Herry',c:'BWB 13 + BPD 05',t:'ped',L:432,W:565,T:830,nf:3.6,leg:'s'},eage:{n:'Eage',c:'BWB 05 + BPD 04',t:'ped',L:430,W:565,T:850,nf:5,in:6,leg:'s'},gravity:{n:'Gravity',c:'BWB 03 + BPD 04',t:'ped',L:465,W:630,T:855,nf:5,in:7,leg:'s'},
+lenz:{n:'Lenz',c:'BWB 14 + BPD 02',t:'ped',L:415,W:570,T:805,nf:2.3,in:2.1,leg:'r'},self:{n:'Self',c:'BWB 11 + BPD 02',t:'ped',L:430,W:580,T:835,nf:2.4,in:2.1,leg:'r'},comfort:{n:'Comfort',c:'BWB 10 + BPD 02',t:'ped',L:405,W:555,T:835,nf:2.5,in:2.1,leg:'r'},
+lito:{n:'Lito',c:'BOPB 03',t:'one',L:413,W:413,T:795},mid:{n:'Mid',c:'BOPB 01',t:'one',L:390,W:385,T:800},
+vit:{n:'Vitrosa set',t:'vit',L:430,W:560,T:830,nb:4,nf:2.5,in:2.2,tp:.6,leg:'v'}};
+const VDL=[[300,900],[250,700],[500,1000]],vdRead=v=>{const m=/^(\d{3,4})x(\d{3,4})x(\d{3,4})$/.exec(v);if(!m)return null;const d=m.slice(1).map(Number);return d.every((x,i)=>x>=VDL[i][0]&&x<=VDL[i][1])?d:null};
+const vitDim=()=>vdRead(FITS.vd)||[BASINS.vit.W,BASINS.vit.L,BASINS.vit.T],vitText=()=>` ${VITS[FITS.vc][0]}, ${vitDim().join(' × ')} mm`;
+// Vitrosa sets: rim and foot colour, body colour, transfer design [flower, centre, leaf], kind of design
+const VITS={ablue:['Al. Blue','#4a50ad','#fbfbfa',['#3b63b8','#1e2f6f','#2f4a3a'],'berry'],magenta:['Magenta','#c04a78','#fbfbfa',['#c5222f','#7a0f1d','#5d8a3a'],'rose'],aqua:['Aqua Green','#4c97a6','#fbfbfa',['#1d4a66','#0f2b40','#7a9a3a'],'lotus'],
+mint:['Mint Green','#b4bd3c','#fbfbfa',['#2f7a35','#1c4d22','#4f9a3a'],'leaf'],tblue:['T. Blue','#86b7d6','#fbfbfa',['#d2502a','#2c5fae','#2c5fae'],'deco'],cbrown:['Co. Brown','#47281f','#fbfbfa',['#e0552a','#f2b72f','#b9b3a8'],'flower'],
+rbrown:['Red Brown','#6c3021','#fbfbfa',['#7d1f22','#3f0d10','#8fae4b'],'rose'],red:['Red','#dc2f27','#fbfbfa',['#d8a12b','#8a5a14','#7b8f3a'],'maple'],orange:['Orange','#f0702a','#fbfbfa',['#e2431e','#f6a032','#5c7d45'],'flower'],
+black:['Black','#19161a','#fbfbfa',['#e2622a','#19161a','#b9b3a8'],'square'],wood:['Wooden','#fbfbfa','#4a2317',null,'wood']};
+const WTY={one:'One piece',ewc:'EWC (tank on the wall)',ang:'Anglo Indian',pan:'Indian pan'};
+// pr = front line from the floor (0) to the rim (1): [height, part of the length, part of the width]; nt = open recess under the rim
+const WCS={hilton:{n:'Hilton',c:'BOP-23',t:'one',L:640,W:370,H:740,nf:6.5,f:'Siphonic 6D',pr:[[0,.8,.62],[.45,.8,.64],[.56,.88,.82],[.64,.98,.97],[1,1,1]]},
+dove:{n:'Dove',c:'BOP-25',t:'one',L:705,W:370,H:775,nf:3,f:'Siphonic Tornado',pr:[[0,.85,.7],[.14,.79,.62],[.5,.8,.64],[.72,.93,.9],[1,1,1]]},
+moon:{n:'Moon',c:'BOP-01',t:'one',L:710,W:375,H:745,nf:2.3,f:'Siphonic 4D',pr:[[0,.9,.82],[.3,.86,.76],[.6,.88,.8],[.86,.96,.94],[1,1,1]]},
+honey:{n:'Honey',c:'BOP-10',t:'one',L:620,W:370,H:750,nf:2.6,f:'Siphonic Tornado',pr:[[0,.93,.8],[.15,.9,.76],[.5,.89,.76],[.8,.96,.92],[1,1,1]]},
+crystal:{n:'Crystal',c:'BOP-15',t:'one',L:676,W:370,H:766,nf:7,f:'Rimless washdown',a:1,pr:[[0,.78,.68],[.52,.78,.68],[.92,1,1],[1,1,1]]},
+iris:{n:'Iris',c:'BOP-24',t:'one',L:665,W:350,H:755,nf:5.5,f:'Rimless washdown',pr:[[0,.82,.68],[.1,.8,.66],[.5,.8,.67],[.62,.85,.78],[.8,.965,.95],[1,1,1]]},
+orchard:{n:'Orchard',c:'BOP-08',t:'one',L:655,W:365,H:745,nf:5,f:'Washdown',pr:[[0,.89,.78],[.4,.86,.76],[.7,.91,.86],[.9,1,1],[1,1,1]]},
+sedny:{n:'Sedny',c:'BOP-02',t:'one',L:670,W:370,H:740,nf:6,f:'Washdown',a:1,pr:[[0,.87,.7],[.42,.83,.69],[.9,.99,.98],[1,1,1]]},
+cosmos:{n:'Cosmos',c:'BOP-18',t:'one',L:665,W:358,H:760,nf:4.5,f:'Washdown',nt:1,pr:[[0,.89,.64],[.2,.83,.58],[.48,.82,.6],[.68,.93,.88],[.86,1,1],[1,1,1]]},
+crisil:{n:'Crisil',c:'BOP-09',t:'one',L:665,W:360,H:720,nf:5,f:'Washdown',nt:1,pr:[[0,.81,.62],[.42,.79,.6],[.6,.86,.8],[.8,.97,.96],[1,1,1]]},
+sara:{n:'Sara',c:'BOP-13',t:'one',L:685,W:370,H:745,nf:8,f:'Washdown',a:1,pr:[[0,.77,.66],[.48,.79,.68],[.84,1,1],[1,1,1]]},
+cura:{n:'Cura',c:'BOP-06',t:'one',L:665,W:365,H:755,nf:7,f:'Washdown',a:1,nt:1,pr:[[0,.87,.68],[.36,.79,.6],[.84,1,1],[1,1,1]]},
+oxy:{n:'Oxy',c:'BE 06',t:'ewc',L:530,W:370,H:400,nf:2.5,pr:[[0,.78,.66],[.4,.74,.6],[.6,.82,.76],[.84,.97,.97],[1,1,1]]},iq:{n:'IQ',c:'BE 03',t:'ewc',L:565,W:340,H:410,nf:6,a:1,pr:[[0,.74,.64],[.5,.72,.62],[.94,1,1],[1,1,1]]},
+droplet:{n:'Droplet',c:'BE 01',t:'ewc',L:525,W:370,H:410,nf:2.2,sp:1,pr:[[0,.78,.6],[.25,.7,.52],[.55,.78,.7],[.9,.99,.98],[1,1,1]]},mixture:{n:'Mixture',c:'BE 02',t:'ewc',L:555,W:365,H:405,nf:2.6,sp:1,pr:[[0,.8,.62],[.25,.72,.54],[.55,.79,.7],[.88,.98,.98],[1,1,1]]},
+replay:{n:'Replay',c:'BA 01',t:'ang',L:555,W:460,H:410,nf:3.4,sp:1,pr:[[0,.78,.56],[.3,.72,.5],[.6,.8,.66],[.88,.96,.94],[1,1,1]]},
+link20:{n:'Link 20" CT pan',c:'',t:'pan',L:530,W:425,H:155},wit20:{n:'Wit 20" OP',c:'',t:'pan',L:525,W:420,H:285},wit23:{n:'Wit 23" OP',c:'',t:'pan',L:587,W:450,H:310}};
+const URS={none:{n:'None'},pool:{n:'Pool',c:'BU 01',L:275,W:355,H:455,nb:2.2,nf:2},lavinia:{n:'Lavinia',c:'BU 03',L:230,W:260,H:505,nb:4.5,nf:2.2},stark:{n:'Stark',c:'BU 04',L:341,W:340,H:610,nb:4,nf:2.3},shift:{n:'Shift (floor)',c:'BU 02',L:353,W:445,H:100}};
+const SINKS={hand:{n:'Handmade, 24×18×10 inch',d:'1.0 mm steel, sharp corners',W:600,L:450,D:250,bw:545,bl:395,nn:16},ss24d:{n:'Deep bowl, 24×18×9 inch',d:'0.8 mm, SS 202',W:600,L:450,D:225,bw:550,bl:400,nn:4.2},ss24:{n:'Deep bowl, 24×18×8 inch',d:'0.8 mm, SS 202',W:600,L:450,D:200,bw:550,bl:400,nn:4.2},
+ss20:{n:'Deep bowl, 20×17×8 inch',d:'0.8 mm, SS 202',W:500,L:425,D:200,bw:450,bl:375,nn:4.2},ss18:{n:'Deep bowl, 18×16×8 inch',d:'0.8 mm, SS 202',W:450,L:400,D:200,bw:400,bl:350,nn:4.2}};
+const SAN={white:['White','#fbfbfa'],ivory:['Ivory','#efe7d6'],black:['Matte Black','#1d1d1d'],grey:['Grey','#8f9193'],pink:['Light Pink','#ecc9c7']};
+const SINK={steel:['Steel','#9aa1a4',.22,.9],black:['Black quartz','#1e1e1e',.45,0],grey:['Grey quartz','#6e7072',.45,0],white:['White ceramic','#f4f3ef',.15,0]};
+const fitM=new THREE.MeshStandardMaterial(),sinkM=new THREE.MeshStandardMaterial();
+function applyFits(){const f=FINISH[FITS.finish];fitM.color.set(f[1]);fitM.roughness=f[2];fitM.metalness=f[3];
+ceramic.color.set(SAN[FITS.san][1]);ceramic.roughness=FITS.san==='black'||FITS.san==='grey'?.35:.12;
+const k=SINK[FITS.sink];sinkM.color.set(k[1]);sinkM.roughness=k[2];sinkM.metalness=k[3];0}
+let FITB=[];
+const fit=b=>{FITB.push({b,g:b()})};
+const tagFits=()=>{room.traverse(o=>{if(o.isMesh&&(o.material===ceramic||o.material===fitM||o.material===sinkM))o.userData.pick='fit'});FITB.forEach(f=>f.g&&f.g.traverse(o=>{if(o.isMesh&&!o.userData.surf)o.userData.pick='fit'}))};
+const MMF=1/304.8;
+// ---- ceramic bodies: rings [height, width, depth, distance from the wall, back, front, sideways, corner size] joined to one smooth skin
+function ringPts(r,N){const[,w,d,z,nb=8,nf=8,x=0,c=0]=r,out=[];for(let i=0;i<=N;i++){const t=-Math.PI/2+2*Math.PI*i/N,z0=v=>Math.abs(v)<1e-9?0:v,C=z0(Math.cos(t)),S=z0(Math.sin(t));
+if(c){const R=w/c,h=.42*w;let q=0;[[-1,0,h],[0,-1,h],[1,0,.56*w],[0,1,.56*w]].forEach(([a,b,k])=>{const v=(a*C+b*S)/k;if(v>0)q+=Math.pow(v,14)});
+const p=.42*w,B=p*(C+S),arc=-B+Math.sqrt(Math.max(0,B*B-2*p*p+1.44*w*w*.98));q+=Math.pow(1/arc,14);const k=Math.pow(q,-1/14);out.push([.42*c+k*C,.42*c+k*S]);continue}
+const n=S>=0?nf:nb,p=2/n;out.push([x+w/2*Math.sign(C)*Math.pow(Math.abs(C),p),z+d/2+d/2*Math.sign(S)*Math.pow(Math.abs(S),p)])}return out}
+// smooth curve through a few rings
+function smR(P,k=4){const o=[],n=P.length,v=(i,j)=>P[clampN(i,0,n-1)][j]??(j===6||j===7?0:8);for(let i=0;i<n-1;i++)for(let s=0;s<k;s++){const t=s/k,q=[];for(let j=0;j<8;j++){const a=v(i-1,j),b=v(i,j),c=v(i+1,j),d=v(i+2,j);q.push(j>3?b+(c-b)*t:.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t))}o.push(q)}o.push(P[n-1].slice());return o}
+function loft(rings,mat,g,N=64,crease=.62){const pos=[],uv=[],idx=[],R=rings.length;rings.forEach((r,j)=>ringPts(r,N).forEach(([x,z],i)=>{pos.push(x,r[0],z);uv.push(i/N,j/(R-1))}));
+for(let j=0;j<R-1;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;idx.push(a,c,b,b,c,d)}
+let q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));q.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));q.setIndex(idx);const s=toCreasedNormals(q,crease);q.dispose();const m=new THREE.Mesh(s,mat);g.add(m);return m}
+// a plate with rounded edges (seat, lid, tank top)
+const plate=(y0,y1,w,d,z,nb,nf,mat,g,r=.02)=>loft([[y0,.001,.001,z+d/2,nb,nf],[y0,w-r,d-r,z+r/2,nb,nf],[y0+r*.5,w,d,z,nb,nf],[y1-r,w,d,z,nb,nf],[y1-r*.3,w-r*.6,d-r*.6,z+r*.3,nb,nf],[y1,w-r*2.2,d-r*2.2,z+r*1.1,nb,nf],[y1+.004,.001,.001,z+d/2,nb,nf]],mat,g);
+// tap on a counter: base at (x,y,zb), spout reaching towards the room; zw is the wall behind it
+function tap(x,y,zw,zb,reach,H,p=room){const g=new THREE.Group();p.add(g);const s=FITS.tap;
+if(s==='wall'){const yy=y+H*.95,L=zb+reach-zw;RB(.36,.36,.05,fitM,x,yy-.18,zw+.025,.05,g);RB(.09,.09,L,fitM,x,yy-.045,zw+L/2,.03,g);const lv=RB(.05,.05,.34,fitM,x,yy+.13,zw+.2,.02,g);lv.rotation.x=-.5}
+else if(s==='arc'){Cy(.09,.1,.08,fitM,x,y,zb,g,24);const V=THREE.Vector3,c=new THREE.CatmullRomCurve3([new V(0,0,0),new V(0,H*1.2,0),new V(0,H*1.55,reach*.35),new V(0,H*1.5,reach*.85),new V(0,H*1.25,reach)]);
+const t=new THREE.Mesh(new THREE.TubeGeometry(c,48,.045,10),fitM);t.position.set(x,y,zb);g.add(t);RB(.3,.04,.05,fitM,x+.17,y+H*.45,zb,.02,g)}
+else{Cy(.05,.05,H,fitM,x,y,zb,g,16);RB(.08,.08,reach,fitM,x,y+H-.08,zb+reach/2,.03,g);RB(.28,.045,.05,fitM,x+.16,y+H*.55,zb,.02,g)}
+return g}
+// bowl of a basin with its rim at height Y; in2 = other material for the rim and the inside
+function bowlOn(g,b,Y,z0=0,mat=ceramic,in2=null){const W=b.W*MMF,L=b.L*MMF,H=(b.H||195)*MMF,nb=b.nb||9,nf=b.nf||3,tp=b.tp||.72,c=b.cor?W/Math.SQRT2:0,deck=(b.deck||78)*MMF,rim=(b.r||20)*MMF,ib=b.in||Math.min(nb,5),iF=b.in||nf,dp=H*.8,face=Math.min(.15,H*.3);
+if(c){const R=(y,s)=>[y,c*s,c*s,0,8,8,0,c];const i0=.66*c,cx=.5*c,I=(y,s)=>[y,i0*s,i0*s,cx-i0*s/2,2,2,cx];
+loft([R(Y-H,.01),...smR([R(Y-H,.4),R(Y-H*.8,.62),R(Y-H*.5,.88),R(Y-face,1)]),R(Y-.02,1),R(Y-.005,.985),R(Y,.95),I(Y,1),I(Y-.02,.97),...smR([I(Y-.04,.95),I(Y-dp*.5,.86),I(Y-dp*.86,.6),I(Y-dp,.3)]),I(Y-dp,.002)],mat,g);Cy(.075,.075,.012,fitM,cx,Y-dp,cx,g,20);return{z:cx,x:cx,tz:.2*c,tx:.2*c,y:Y,H}}
+const O=(y,s,e=s)=>[y,W*s,L*e,Math.max(0,(L-L*e)*.35)+z0,nb,nf],iw=W-2*rim,id=L-deck-rim,iz=z0+deck,I=(y,s)=>[y,iw*s,id*s,iz+id*(1-s)*.5,ib,iF];
+const out=[O(Y-H,.002),...smR([O(Y-H,tp*.62),O(Y-H*.84,tp*.84),O(Y-H*.55,tp+(1-tp)*.6,.6*tp+.4),O(Y-face,1)]),O(Y-.022,1)],top=[O(Y-.022,1),[Y-.006,W-.014,L-.01,z0+.004,nb,nf],[Y,W-.045,L-.03,z0+.012,nb,nf],I(Y,1),I(Y-.018,.975),...smR([I(Y-.04,.955),I(Y-dp*.5,.88),I(Y-dp*.86,.66),I(Y-dp,.34)]),I(Y-dp-.002,.002)];
+if(in2){loft(out,mat,g);loft(top,in2,g)}else loft([...out.slice(0,-1),...top],mat,g);
+const zc=iz+id/2;Cy(.075,.075,.014,fitM,0,Y-dp+(dp<.45?.012:0),zc,g,20);return{z:zc,x:0,tz:z0+deck*.5,tx:0,y:Y,H}}
+// pedestals: r round, s square, f wide foot, v colour set
+function legOn(g,kind,h,zc,mat=ceramic,s=1){const K={r:[2.6,[[0,.62,.58],[.05,.6,.56],[.25,.5,.48],[.7,.5,.48],[1,.66,.6]]],s:[7,[[0,.6,.55],[.5,.53,.48],[1,.62,.56]]],f:[6,[[0,.8,.66],[.07,.78,.64],[.26,.52,.46],[.75,.5,.46],[1,.62,.56]]],v:[2.4,[[0,.5,.5],[.5,.44,.44],[.82,.46,.46],[.9,.56,.56],[1,.7,.66]]]}[kind];
+const R=K[1].map(([y,w,d])=>[y*h,w*s,d*s,zc-d*s/2,K[0],K[0]]);return loft([[0,.002,.002,zc,K[0],K[0]],...smR(R,5)],mat,g)}
+// painted transfers on the Vitrosa sets
+const VITM={};
+function vitArt(g,k,x,y,s){const[,,,C,T]=VITS[k],P=Math.PI,el=(a,b,r1,r2,q,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(a,b,r1,r2,q,0,2*P);g.fill()},pet=(n,r,c,w=.42,o=0)=>{for(let i=0;i<n;i++){const a=o+i/n*2*P;el(x+Math.cos(a)*r*.6,y+Math.sin(a)*r*.6,r*.55,r*.55*w*1.3,a,c)}},leaf=(a,r,c=C[2])=>{const X=x+Math.cos(a)*r,Y=y+Math.sin(a)*r;el(X,Y,s*.34,s*.13,a,c)};
+if(T==='square'){[[0,0,1],[-.9,.75,.7],[.85,-.7,.7]].forEach(([a,b,q],i)=>{g.fillStyle=C[i%2];g.fillRect(x+a*s-s*q*.4,y+b*s-s*q*.4,s*q*.8,s*q*.8);g.fillStyle=C[(i+1)%2];g.fillRect(x+a*s-s*q*.17,y+b*s-s*q*.17,s*q*.34,s*q*.34)});return}
+if(T==='deco'){g.fillStyle=C[1];g.beginPath();g.moveTo(x,y-s*.5);g.lineTo(x+s*.62,y);g.lineTo(x,y+s*.5);g.lineTo(x-s*.62,y);g.fill();[[-1,0],[1,0]].forEach(([a])=>[-.5,0,.5].forEach(q=>el(x+a*s*(.95+.12*Math.cos(q)),y+q*s*.6,s*.26,s*.1,a>0?q*.9:P-q*.9,C[0])));return}
+if(T==='berry'){[0,1,2,3,4,5,6,7,8].forEach(i=>{const a=i*2.4,r=s*.16*Math.sqrt(i);el(x+Math.cos(a)*r,y+Math.sin(a)*r,s*.17,s*.17,0,i%3?C[0]:C[1])});[-.5,.5,P-.5,P+.5].forEach(a=>leaf(a,s*.9));return}
+if(T==='leaf'){[0,.9,-.9,1.9,-1.9,P].forEach((a,i)=>{const r=s*.5;el(x+Math.cos(a-P/2)*r,y+Math.sin(a-P/2)*r,s*.45,s*.17,a-P/2,i%2?C[0]:C[2])});return}
+if(T==='maple'){pet(5,s*.8,C[0],.36,-P/2);pet(5,s*.45,C[1],.3,-P/2+.6);leaf(2.6,s*.95);return}
+leaf(.6,s*.95);leaf(2.7,s*.9);if(T==='lotus'){pet(7,s*.8,C[0],.32,-P/2);pet(5,s*.5,C[1],.36,-P/2+.3)}else if(T==='rose'){el(x,y,s*.55,s*.5,0,C[0]);el(x-s*.1,y-s*.05,s*.36,s*.32,.4,C[1]);el(x-s*.04,y-s*.02,s*.22,s*.18,.4,C[0])}else{pet(5,s*.75,C[0],.5,-P/2);el(x,y,s*.2,s*.2,0,C[1])}}
+const vitMat=(k,leg)=>{const id=k+(leg?'L':'B');if(VITM[id])return VITM[id];const[,,body,C]=VITS[k],t=canvasTex(1024,leg?1024:256,(g,w,h)=>{g.fillStyle=body;g.fillRect(0,0,w,h);if(!C){for(let i=0;i<260;i++){g.fillStyle=`rgba(${i%2?'20,6,3':'120,62,38'},${.05+(i*37%10)/70})`;g.fillRect(leg?(i*73)%w:0,leg?0:(i*31)%h,leg?1+i%4:w,leg?h:1+i%3)}return}
+// u = .5 is the front; heights run from the floor (bottom of the picture) up
+if(leg)[[.5,.36,1],[.47,.56,1],[.53,.74,.8]].forEach(([u,v,q])=>{g.save();g.translate(u*w,h-v*h);g.scale(1,.86);vitArt(g,k,0,0,66*q);g.restore()});else[[.5,1],[.39,.8],[.61,.8],[.3,.6],[.7,.6]].forEach(([u,q])=>{g.save();g.translate(u*w,h*.34);g.scale(1,1.45);vitArt(g,k,0,0,30*q);g.restore()})});t.anisotropy=8;
+return VITM[id]=new THREE.MeshPhysicalMaterial({map:t,roughness:.14,clearcoat:1,clearcoatRoughness:.05})};
+const vitCol=c=>VITM[c]||(VITM[c]=new THREE.MeshPhysicalMaterial({color:c,roughness:.13,clearcoat:1,clearcoatRoughness:.05}));
+// a whole basin, back at z = 0 and standing on y = 0; Y = height of the rim for the wall-hung ones
+function basinBuild(g,k,vc=FITS.vc){const b=BASINS[k];
+if(b.t==='one'){const D=b.W*MMF,T=b.T*MMF,q=k==='lito'?[[0,.6],[.07,.71],[.16,.74],[.28,.6],[.42,.43],[.56,.44],[.74,.64],[.9,.9],[.97,.99]]:[[0,.4],[.05,.46],[.25,.52],[.5,.6],[.72,.74],[.9,.92],[.97,.99]],R=(y,s)=>[y,D*s,D*s,.1+D*(1-s)/2,2,2];
+loft([R(0,.002),...smR(q.map(([y,s])=>R(y*T,s)),5),R(T-.012,1),R(T,.975),R(T,.92),R(T-.02,.89),...smR([R(T-.04,.875),R(T-.25,.78),R(T-.45,.5),R(T-.52,.2)]),R(T-.52,.002)],ceramic,g);Cy(.075,.075,.012,fitM,0,T-.52,.1+D/2,g,20);return{x:0,z:.1+D/2,tz:.13,tx:0,y:T-.04,H:.6}}
+if(b.t==='vit'){const[vW,vL,vT]=vitDim(),q=clampN(Math.min(vW/b.W,vL/b.L),.62,1.3),V=VITS[vc],T=vT*MMF,col=vitCol(V[1]),o=bowlOn(g,{...b,W:vW,L:vL,T:vT},T,0,vitMat(vc),col),zc=o.z;legOn(g,'v',T-o.H*.72,zc,vitMat(vc,1),q);loft(smR([[0,.7,.66,zc-.33,2.4,2.4],[.05,.71,.67,zc-.335,2.4,2.4],[.12,.6,.57,zc-.285,2.4,2.4],[.2,.57,.54,zc-.27,2.4,2.4],[.26,.54,.52,zc-.26,2.4,2.4],[.3,.48,.46,zc-.23,2.4,2.4]].map(([y,w,d,,m,n])=>[y,w*q,d*q,zc-d*q/2,m,n]),3),col,g);return o}
+if(b.t==='ped'){const T=b.T*MMF,o=bowlOn(g,b,T);legOn(g,b.leg,T-o.H*.72,o.z);return o}
+if(b.t==='wall'){const o=bowlOn(g,b,2.75),y=2.75-o.H;Cy(.05,.05,.42,fitM,o.x,y-.4,o.z,g,14);Cy(.11,.11,.26,fitM,o.x,y-.56,o.z,g,20);RB(.075,.075,o.z,fitM,o.x,y-.42,o.z/2,.03,g);return o}
+return bowlOn(g,b,b.H*MMF)}
+// bowls for a stone top: the first three are the simple ones
+function basin(x,y,z,t=FITS.basin,p=room){const g=new THREE.Group();p.add(g);
+if(t==='square'){const w=1.55,d=1.15,hh=.46,th=.07;RB(w,th,d,ceramic,x,y,z,.03,g);RB(w,hh,th,ceramic,x,y,z-d/2+th/2,.03,g);RB(w,hh,th,ceramic,x,y,z+d/2-th/2,.03,g);RB(th,hh,d,ceramic,x-w/2+th/2,y,z,.03,g);RB(th,hh,d,ceramic,x+w/2-th/2,y,z,.03,g);Cy(.075,.075,.012,fitM,x,y+th,z,g,20)}
+else if(t==='under'){const e=new THREE.Mesh(new THREE.CircleGeometry(.6,48),ceramic);e.scale.set(1.15,.85,1);e.rotation.x=-Math.PI/2;e.position.set(x,y+.008,z);g.add(e);
+const d=new THREE.Mesh(new THREE.CircleGeometry(.07,20),fitM);d.rotation.x=-Math.PI/2;d.position.set(x,y+.012,z);g.add(d)}
+else if(t==='round'){const b=new THREE.Mesh(new THREE.LatheGeometry([[0,0],[.55,0],[.72,.42],[.74,.5],[.68,.5],[.52,.1],[0,.08]].map(([a,c])=>new THREE.Vector2(a,c)),48),ceramic);b.position.set(x,y,z);g.add(b)}
+else{const q=new THREE.Group();basinBuild(q,t);q.position.set(x,y,z-BASINS[t].L*MMF/2);g.add(q)}
+return g}
+// basin on the wall or on its own foot, with its tap: (x, z) = middle of the back
+function basinAt(x,z,k,ry=0){const g=grp(x,z,ry),o=basinBuild(g,k);const t=tap(o.tx,o.y-.005,0,o.tz,Math.max(.3,o.z-o.tz-.05),.5,g);if(BASINS[k].cor)t.rotation.y=0;return g}
+const cistM=fm('#f6f6f4',.28);
+const ubox=(w,h,d,mat,x,y,z,g)=>{const m=B(w,h,d,mat,x,y,z,g),p=m.geometry.attributes.position,n=m.geometry.attributes.normal,uv=m.geometry.attributes.uv;for(let i=0;i<p.count;i++){const X=p.getX(i)+x+20,Y=p.getY(i)+y+h/2,Z=p.getZ(i)+z+20;if(Math.abs(n.getY(i))>.5)uv.setXY(i,X,Z);else if(Math.abs(n.getX(i))>.5)uv.setXY(i,Z,Y);else uv.setXY(i,X,Y)}return m};
+// the step of the Indian pan is laid with the tile of the bathroom floor
+const PANM=fm('#fffffe',1);
+async function panStone(){if(WCS[FITS.wc].t!=='pan')return;const f=state.bathroom.floor,t=await tileTex(f.k,f.size,'straight',f.grout,finOf(f));PANM.map=t.map;PANM.roughnessMap=t.rough;PANM.normalMap=t.normal;PANM.color.set('#fff');PANM.needsUpdate=true;0}
+function wcBuild(g,k,live){const b=WCS[k],W=b.W*MMF,L=b.L*MMF,nf=b.nf,sm=b.a?(r=>r):(r=>smR(r,5)),tube=(p,r,m)=>{const t=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(q=>new THREE.Vector3(...q))),24,r,14),m);g.add(t);return t};
+const cistern=y=>{RB(1.25,1.15,.42,cistM,0,y,.22,.05,g);RB(1.3,.07,.46,cistM,0,y+1.15,.24,.03,g);Cy(.07,.07,.03,fitM,0,y+1.22,.24,g,18)};
+if(b.t==='pan'){const S=.5,z0=.62,w=W+.0,l=L,by=S+.045,dp=Math.min(.42,(b.H*MMF)*.62),iw=W*.5,il=L*.8,iz=z0+l*.12,I=(y,s,q=s)=>[y,iw*s,il*q,iz+il*(1-q)*.35,2.6,2.2];
+// the pan sits in a raised step, as it is built on site
+const X0=-1.45,X1=1.45,Z1=2.75,sm2=live?PANM:cistM,st=(a,c,e,f)=>{ubox(c-a,S,f-e,sm2,(a+c)/2,0,(e+f)/2,g)};st(X0,-w/2+.02,0,Z1);st(w/2-.02,X1,0,Z1);st(-w/2+.02,w/2-.02,0,z0+.02);st(-w/2+.02,w/2-.02,z0+l-.02,Z1);
+loft([[S-.1,w,l,z0,16,16],[by-.012,w,l,z0,16,16],[by,w-.03,l-.03,z0+.015,16,16],I(by,1),I(by-.02,.97),...smR([I(by-.05,.95),I(by-dp*.6,.86),I(by-dp,.7)],3),I(by-dp-.01,.002)],ceramic,g);
+const h=new THREE.Mesh(new THREE.CircleGeometry(.13,28),fm('#22201e',.5));h.rotation.x=-Math.PI/2;h.position.set(0,by-dp+.012,iz+il*.27);g.add(h);[-1,1].forEach(s=>{for(let i=0;i<5;i++)RB(W*.17,.014,.045,ceramic,s*W*.375,by-.004,z0+l*(.36+i*.085),.005,g)});
+cistern(2.6);tube([[0,2.62,.22],[0,1.3,.2],[0,.8,.22],[0,S+.06,.42],[0,S+.03,z0+.05]],.06,cistM);return{y:.9,z:z0+l/2}}
+const tank=b.t==='one',Z=tank?.03:.55,rim=(tank?400:b.H-18)*MMF,ang=b.t==='ang',td=.6,back=b.nt?.42:0,R=([y,f,w])=>{const z=Z+(tank?(back?L*.42*(1-y*.62):0):L*.2*(1-y)*(1-y*.3)),e=Z+L*f;return[y*rim,W*w,e-z,z,tank&&!back?9:4.5,y<.5?Math.min(nf,nf*.5+3):nf]};
+const P=b.pr.map(R),rr=P[P.length-1];loft([[0,.002,.002,P[0][3]+P[0][2]/2,6,nf],...sm(P),[rim+.012,rr[1]-.03,rr[2]-.02,rr[3]+.01,rr[4],nf],[rim+.014,.002,.002,rr[3]+rr[2]/2,6,nf]],ceramic,g,72);
+if(back)loft([[0,.002,.002,Z+L*.28,8,5],[0,W*.6,L*.56,Z,8,5],[rim*.6,W*.6,L*.5,Z,8,5],[rim*.92,W*.82,L*.46,Z,8,5],[rim,W*.97,L*.44,Z,8,5],[rim+.01,.002,.002,Z+L*.22,8,5]],ceramic,g);
+const H=b.H*MMF;if(tank){loft([[rim-.05,W*.93,td,Z,9,7],[rim+.35,W*.95,td*.98,Z,9,7],[H-.075,W*.97,td*.93,Z,9,7],[H-.073,.002,.002,Z+td/2,9,7]],ceramic,g);plate(H-.066,H,W,td*.97,Z-.005,9,7,ceramic,g);Cy(.085,.085,.018,fitM,0,H,Z+td*.5,g,24);RB(.012,.02,.15,fm('#8a8d90',.4,.8),0,H+.004,Z+td*.5,.004,g)}
+// seat and lid
+const sz=Z+(tank?td+.03:.07),sl=Z+L-sz+.005,sw=ang?W*.72:W*.985;if(ang){plate(rim,rim+.035,W,L,Z,6,nf,ceramic,g);[-1,1].forEach(s=>{for(let i=0;i<6;i++)RB(.14,.016,.05,ceramic,s*W*.425,rim+.03,Z+L*(.28+i*.09),.006,g)})}
+const y=rim+(ang?.04:.016);plate(y,y+.055,sw,sl,sz,7,nf,ceramic,g,.018);plate(y+.063,y+.12,sw*.99,sl-.012,sz+.004,7,nf,ceramic,g,.028);[-1,1].forEach(s=>RB(.16,.05,.09,ceramic,s*W*.22,y+.05,sz+.02,.02,g));
+if(b.sp){tube([[0,rim*.62,Z+L*.3],[0,rim*.66,Z+.12],[0,rim*.52,Z-.06],[0,rim*.24,Z-.1],[0,0,Z-.1]],.15,ceramic)}
+if(!tank){cistern(2.35);tube([[0,2.37,.22],[0,1.9,.21],[0,rim*.92,.22],[0,rim*.86,.4],[0,rim*.86,Z+.12]],.06,cistM)}
+return{y:rim,z:Z+L*.6}}
+// urinal on the wall (the shapes are drawn flat and then turned up), or the floor model
+function urBuild(g,k){const b=URS[k],W=b.W*MMF,H=b.H*MMF,D=b.L*MMF;
+if(k==='shift'){const I=(y,s)=>[y,W*.4*s,D*.62*s,D*.3+D*.31*(1-s),4,9];loft([[0,W,D,0,14,14],[H-.02,W,D,0,14,14],[H,W-.04,D-.04,.02,14,14],I(H,1),I(H-.03,.96),I(H-.2,.8),I(H-.2,.002)],ceramic,g);[-1,1].forEach(s=>{for(let i=0;i<6;i++)RB(W*.23,.02,.05,ceramic,s*W*.35,H-.004,D*(.2+i*.13),.008,g)});Cy(.05,.05,3.6,fitM,0,.4,.1,g,14);RB(.16,.22,.12,fitM,0,3.2,.12,.03,g);return{y:.5,z:.6}}
+const top=k==='stark'?3.9:3.55,q=new THREE.Group();q.position.set(0,top,0);q.rotation.x=Math.PI/2;g.add(q);const O=(y,w,h,z)=>[y*D,W*w,H*h,H*z,b.nb,b.nf],st=k==='stark',I=(y,s)=>{const w=st?.56:k==='lavinia'?.74:.8,h=st?.42:.82,z=st?.1:.07;return[y*D,W*w*s,H*h*s,H*(z+h*(1-s)*.62),st?2.4:b.nb,2.2]};
+loft([O(0,.002,.002,.5),O(0,.74,.8,.06),...smR([O(.02,.8,.86,.04),O(.35,.93,.95,.015),O(.72,1,1,0),O(.9,st?.9:1,st?.9:1,st?.04:0)]),O(.965,st?.8:.97,st?.78:.97,st?.07:.012),O(1,st?.7:.9,st?.6:.91,st?.07:.035),I(.995,1),I(.95,.96),...smR([I(.8,.93),I(.4,.82),I(.14,.55)]),I(.13,.002)],ceramic,q);
+Cy(.045,.045,.55,fitM,0,top-.06,.2,g,14);RB(.17,.24,.14,fitM,0,top+.42,.2,.03,g);Cy(.07,.09,.34,fitM,0,top-H-.3,.24,g,16);RB(.07,.07,.24,fitM,0,top-H-.28,.12,.02,g);return{y:top-H/2,z:D}}
+// kitchen sink: y = 0 is the top of the counter, middle of the sink at (0, 0)
+const sinkHole=()=>{const s=SINKS[FITS.sm];return[s.bw*MMF/2+.012,s.bl*MMF/2+.012]};
+function sinkBuild(g,k){const s=SINKS[k],W=s.W*MMF,L=s.L*MMF,D=s.D*MMF,w=s.bw*MMF,l=s.bl*MMF,n=s.nn,F=(y,a,b,m=n)=>[y,a,b,-b/2,m,m],h=n>9;
+loft([F(0,W,L,h?24:14),F(.012,W,L,h?24:14),F(.016,W-.02,L-.02,h?24:14),F(.016,w+.05,l+.05),F(.01,w+.012,l+.012),F(-.02,w,l),...smR([F(-.06,w*.998,l*.998),F(-D*.6,w*(h?.985:.95),l*(h?.985:.95)),F(-D*.9,w*(h?.97:.88),l*(h?.97:.88)),F(-D,w*(h?.9:.7),l*(h?.9:.7))]),F(-D-.012,.002,.002)],sinkM,g,h?88:64,h?.5:.7);
+const dk=fm('#55595c',.35,.9),y=-D-.008;if(h){RB(.36,.02,.36,sinkM,0,y,0,.02,g);B(.27,.004,.27,dk,0,y+.019,0,g);[-1,1].forEach(a=>[-1,1].forEach(c=>{const e=Math.hypot(w*.45,l*.45)-.2,m=B(e,.004,.008,dk,0,y+.013,0,g);m.rotation.y=-Math.atan2(c*l,a*w);m.position.x=a*w*.25;m.position.z=c*l*.25}))}else{Cy(.17,.17,.016,sinkM,0,y,0,g,28);Cy(.12,.12,.004,dk,0,y+.016,0,g,24)}return g}
+const sinkAt=(x,y,z,ry=0)=>{const g=grp(x,z,ry,y);sinkBuild(g,FITS.sm);return g};
+return { FITS, FINISH, TAPS, BTY, BASINS, VITS, WTY, WCS, SAN, SINKS, SINK, MMF, applyFits, ceramic, fitM, sinkM, tap, basin, basinBuild, bowlOn, wcBuild, sinkBuild };
+})();
+
+// Design 8 side: which surface keeps the choice, where each fixture goes, the baked ones it replaces
+const FX0 = { finish: 'chrome', tap: 'pillar', basin: 'round', vc: 'ablue', wc: 'iris', san: 'white', sink: 'steel', sm: 'hand' };
+const fxKey = () => RM.room === 'bathroom' && SM.vanity ? 'vanity' : RM.room === 'kitchen' && SM.counter ? 'counter' : null;
+const fxOf = () => ({ ...FX0, ...((state[fxKey()] || {}).fx || {}) });
+let fxG = [], fxHideHot = {};
+const FX_OLD = /^(Basin|Tap|Spout|Sink|WC_bowl|WC_seat|WC_plate|WC_btn)$/, FX_VAN = /^(VanityBody|VanityGroove|VanityTop|VanityLED)$/;
+function fxWall(names, backNames) {            // the point on the wall behind a fixture, and the way into the room
+  const b = objBox(...names); if (!b) return null;
+  const c = b.getCenter(new THREE.Vector3()), n = awayFromWall(c), bb = objBox(...(backNames || names)) || b;
+  let back = 1e9; for (const x of [bb.min.x, bb.max.x]) for (const z of [bb.min.z, bb.max.z]) back = Math.min(back, x * n.x + z * n.z);
+  const w = c.clone().addScaledVector(n, back - (c.x * n.x + c.z * n.z)); w.y = 0;
+  return { w, n, b, c, d: (c.x * n.x + c.z * n.z) - back };
+}
+function fxGroup(P) { const g = new THREE.Group(); g.position.copy(P.w); g.rotation.y = Math.atan2(P.n.x, P.n.z); g.scale.setScalar(FT); room.add(g); fxG.push(g); return g; }
+function fxBuild() {
+  fxG.forEach(g => { g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); g.removeFromParent(); }); fxG = []; fxHideHot = {};
+  const k = fxKey(); if (!k || RM.room !== 'bathroom') fxNoVan = 0; if (!k) return;
+  const o = fxOf(); Object.assign(FX.FITS, o); FX.applyFits();
+  const old = [], van = []; room.traverse(m => { if (m.isMesh) { if (FX_OLD.test(m.name)) old.push(m); else if (FX_VAN.test(m.name)) van.push(m); } });
+  if (RM.room === 'bathroom') {
+    const top = FX.BASINS[o.basin].t === 'top', Pb = fxWall(['Basin'], ['VanityTop']), Pw = fxWall(['WC_bowl', 'WC_plate']);
+    const vt = objBox('VanityTop'), ty = vt ? vt.max.y / FT : 2.75;
+    old.forEach(m => m.layers.set(1)); van.forEach(m => m.layers.set(top ? 0 : 1));
+    if (!top) fxHideHot.vanity = 1;
+    edgeBuild();
+    if (fxNoVan !== +!top) { fxNoVan = +!top; lmSwap(); }
+    if (Pb) {
+      const g = fxGroup(Pb);
+      if (top) { FX.basin(0, ty, Pb.d / FT, o.basin, g); FX.tap(0, ty, 0, .25, .6, .95, g); }
+      else { const r = FX.basinBuild(g, o.basin); FX.tap(r.tx, r.y - .005, 0, r.tz, Math.max(.3, r.z - r.tz - .05), .5, g); }
+    }
+    if (Pw) FX.wcBuild(fxGroup(Pw), o.wc, false);
+  } else {
+    const Ps = fxWall(['Sink'], ['TopL3']), top = objBox('TopL3'), sk = objBox('Sink');
+    old.forEach(m => m.layers.set(1));
+    if (Ps && top && sk) {
+      const g = fxGroup(Ps), ty = top.max.y / FT, s = sk.getSize(new THREE.Vector3()), along = (Math.abs(Ps.n.x) > 0.5 ? s.z : s.x) / FT, deep = (Math.abs(Ps.n.x) > 0.5 ? s.x : s.z) / FT;
+      const q = new THREE.Group(); q.position.set(0, ty, Ps.d / FT); g.add(q);
+      const S = FX.SINKS[o.sm], keep = { W: S.W, L: S.L }; S.W = Math.max(S.W, (along + .08) / FX.MMF); S.L = Math.max(S.L, (deep + .06) / FX.MMF);   // the rim covers the cut in the stone
+      try { FX.sinkBuild(q, o.sm); } finally { Object.assign(S, keep); }
+      FX.tap(0, ty, 0, .16, Math.min(.85, Ps.d / FT - .2), 1.1, g);
+    }
+  }
+  fxG.forEach(g => g.traverse(m => { if (m.isMesh) m.userData.fx = 1; }));
+}
+const fxName = (T, k) => T[k].n + (T[k].c ? ` <small>${T[k].c}</small>` : '');
+function fxHTML() {
+  const k = fxKey(); if (!k || cur !== k) return '';
+  const o = fxOf(), bath = RM.room === 'bathroom';
+  const chips = (key, list) => `<div class="chips">${list.map(([v, n]) => `<button data-fx="${key}" data-v="${v}" class="${o[key] === v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  const sws = (key, T) => `<div class="sws">${Object.entries(T).map(([v, c]) => `<button data-fx="${key}" data-v="${v}" title="${c[0]}" class="${o[key] === v ? 'on' : ''}" style="background:${c[1]}"></button>`).join('')}</div><div class="fxn">${T[o[key]][0]}</div>`;
+  let h = `<div class="dz fx"><h4>${bath ? 'Basin, WC &amp; tap' : 'Sink &amp; tap'}</h4>`;
+  if (bath) {
+    for (const t of ['top', 'wall', 'ped', 'one', 'vit']) {
+      const L = Object.entries(FX.BASINS).filter(([kk, b]) => b.t === t && !b.cor);
+      h += `<div class="lbl">Basin · ${FX.BTY[t]}</div>` + chips('basin', L.map(([kk]) => [kk, fxName(FX.BASINS, kk)]));
+    }
+    if (FX.BASINS[o.basin].t === 'vit') h += `<div class="lbl">Set colour</div>` + sws('vc', FX.VITS);
+    h += `<div class="lbl">Basin &amp; WC colour</div>` + sws('san', FX.SAN);
+    for (const t of Object.keys(FX.WTY)) h += `<div class="lbl">WC · ${FX.WTY[t]}</div>` + chips('wc', Object.entries(FX.WCS).filter(([, b]) => b.t === t).map(([kk]) => [kk, fxName(FX.WCS, kk)]));
+  } else {
+    h += `<div class="lbl">Sink</div>` + chips('sm', Object.entries(FX.SINKS).map(([kk, v]) => [kk, v.n]));
+    h += `<div class="lbl">Sink colour</div>` + sws('sink', FX.SINK);
+  }
+  h += `<div class="lbl">Tap</div>` + chips('tap', Object.entries(FX.TAPS)) + `<div class="lbl">Tap finish</div>` + sws('finish', FX.FINISH);
+  return h + `<p class="fintip">Sizes and models from the shop catalogue.${bath && FX.BASINS[o.basin].t !== 'top' ? ' This basin stands without the vanity counter.' : ''}</p></div>`;
+}
+function fxSet(key, v) {
+  const k = fxKey(); state[k].fx = { ...fxOf(), [key]: v };
+  holdFrame(); fxBuild(); releaseFrame(450); renderOpts(); writeHash(); invalidate();
+  const look = key === 'wc' ? 'wc' : RM.room === 'bathroom' ? 'basin' : 'sinkc';
+  if (VIEWS[look] && view !== look) goView(look);
+}
+
+/* ---- ready looks: one tap puts a matching set on every surface (kitchen sets after Design 7's stone sets) */
+const SL = (k, size = 'slab', x = {}) => ({ mode: 'stone', k, size, gw: size === 'slab' || size === 'bm' ? 0 : 1.5, ...x });
+const PT = c => ({ mode: 'paint', paint: c, f: 'm' });
+const LOOKS = {
+  kitchen: [
+    ['Galaxy + Ivory', { counter: SL('s7-galaxy'), splash: SL('ivory', '30x60', { pat: 1, gw: 2 }), shutter: PT('#efe6d6'), floor: SL('s7-calacatta', '60x60'), walls: SL('statuario', '60x120') }],
+    ['Cream + Matt black', { counter: SL('s7-botticino'), splash: SL('t-wallBeige', '30x60', { gw: 2 }), shutter: PT('#2b2a28'), floor: SL('t-vitrified', '60x60'), walls: PT('#ece4d4') }],
+    ['Steel grey + Ivory', { counter: SL('s7-steelGrey'), splash: SL('ivory', '30x60', { pat: 1, gw: 2 }), shutter: PT('#e9e3d6'), floor: SL('botticino', '60x60'), walls: PT('#ece4d4') }],
+    ['Tan brown', { counter: SL('s7-tanBrown'), splash: SL('s7-tanBrown', '30x60', { gw: 1 }), shutter: PT('#8b6a4f'), floor: SL('t-vitrified', '60x60'), walls: SL('t-wall', '30x60', { gw: 2 }) }],
+    ['Beige + Emperador', { counter: SL('s7-emperador'), splash: SL('t-wallBeige', '30x60', { gw: 2 }), shutter: PT('#e8dcc6'), floor: SL('botticino', '60x60'), walls: PT('#efe6d6') }],
+    ['Red + Galaxy', { counter: SL('s7-galaxy'), splash: SL('g-bright-red-granite', '30x60', { gw: 1 }), shutter: PT('#f2ecdf'), floor: SL('s7-calacatta', '60x60'), walls: PT('#f3e7a6') }],
+    ['Green + Galaxy', { counter: SL('verde'), splash: SL('s7-galaxy', '30x60', { gw: 1 }), shutter: PT('#f1ead8'), floor: SL('t-beige-slate', '60x60'), walls: PT('#f1e7c8') }],
+    ['White + Black marble', { counter: SL('statuario'), splash: SL('statuario', '60x120', { gw: 1 }), shutter: PT('#1f1f1f'), floor: SL('marquina', '60x60'), walls: PT('#f3f0ea') }],
+    ['Ruby red (our stock)', { counter: SL('g-jet-black-granite'), splash: SL('g-ruby-red-granite', '30x60', { gw: 1 }), shutter: PT('#efe6d6'), floor: SL('s7-makrana', '60x60'), walls: PT('#efe6d6') }],
+    ['Salt & pepper (our stock)', { counter: SL('g-black-pearl-granite'), splash: SL('g-salt-pepper-grey-granite', '30x60', { gw: 1 }), shutter: PT('#e4e1da'), floor: SL('t-armani-grey', '60x60'), walls: PT('#ecebe7') }],
+    ['Coffee (our stock)', { counter: SL('g-coffee-brown-granite'), splash: SL('botticino', '30x60', { gw: 2 }), shutter: PT('#d9c7a8'), floor: SL('botticino', '60x60'), walls: PT('#efe6d6') }],
+  ],
+  bathroom: [
+    ['White marble spa', { floor: SL('statuario', '60x60'), walls: SL('statuario', '60x120', { gw: 1 }), vanity: SL('marquina') }],
+    ['Warm beige', { floor: SL('botticino', '60x60'), walls: SL('ivory', '60x120', { gw: 1 }), wall_b: SL('emperador', 'bm'), vanity: SL('emperador') }],
+    ['Grey modern', { floor: SL('t-armani-grey', '60x60'), walls: SL('t-pietra-grey', '60x120', { gw: 1 }), vanity: SL('s7-absBlack') }],
+    ['Black & gold', { floor: SL('marquina', '60x60'), walls: SL('blacksilk', '60x120', { gw: 1 }), wall_b: SL('s7-noirGold', 'bm'), vanity: SL('statuario') }],
+    ['Sea green', { floor: SL('t-crema-beige', '60x60'), walls: SL('t-sea-green-marble', '60x120', { gw: 1 }), vanity: SL('s7-makrana') }],
+    ['Fresh blue', { floor: SL('t-antiskid', '60x60', { gw: 2 }), walls: SL('t-blue-vein-white', '60x120', { gw: 1 }), vanity: SL('s7-makrana') }],
+    ['Onyx glow', { floor: SL('travclassic', '60x60'), walls: SL('carrara', '60x120', { gw: 1 }), wall_b: SL('s7-onyx', 'bm'), vanity: SL('s7-onyx') }],
+  ],
+  living: [
+    ['Classic white', { floor: SL('statuario', '120x120'), walls: PT('#efe6d6'), feature: SL('marquina', 'bm'), console: SL('statuario') }],
+    ['Warm beige', { floor: SL('botticino', '120x120'), walls: PT('#ece0cc'), feature: SL('emperador', 'bm'), console: SL('s7-emperador') }],
+    ['Black & gold', { floor: SL('s7-calacatta', '120x120'), walls: PT('#f3f0ea'), feature: SL('s7-noirGold', 'bm'), console: SL('s7-nero') }],
+    ['Modern grey', { floor: SL('t-armani-grey', '60x120'), walls: PT('#e4e2de'), feature: SL('bardiglio', 'bm'), console: SL('s7-absBlack') }],
+    ['Green luxury', { floor: SL('s7-makrana', '120x120'), walls: PT('#efe9dc'), feature: SL('s7-verde', 'bm'), console: SL('s7-makrana') }],
+    ['Onyx feature', { floor: SL('carrara', '120x120'), walls: PT('#efe6d6'), feature: SL('s7-onyx', 'bm'), console: SL('statuario') }],
+  ],
+  bedroom: [
+    ['Soft white', { floor: SL('statuario', '120x120'), walls: PT('#efe6d6'), headboard: SL('emperador', 'bm') }],
+    ['Warm wood & beige', { floor: SL('t-chevron-wood', '60x120', { gw: 1 }), walls: PT('#ece0cc'), headboard: SL('s7-botticino', 'bm') }],
+    ['Black & gold', { floor: SL('s7-calacatta', '120x120'), walls: PT('#f3f0ea'), headboard: SL('s7-noirGold', 'bm') }],
+    ['Calm grey', { floor: SL('t-armani-grey', '60x120'), walls: PT('#dfe2e1'), headboard: SL('bardiglio', 'bm') }],
+    ['Blush pink', { floor: SL('botticino', '120x120'), walls: PT('#f2d9d3'), headboard: SL('s7-makrana', 'bm') }],
+    ['Green onyx', { floor: SL('s7-makrana', '120x120'), walls: PT('#efe9dc'), headboard: SL('t-sea-green-marble', '60x120', { gw: 1 }) }],
+  ],
+};
+const lookList = () => (LOOKS[RM.room] || []).map(([n, L]) => [n, L]);
+function lookFor(L, sf) {                        // what a look puts on one surface: its own entry, or the walls entry for a wall
+  const e = L[sf.k] || (sf.type === 'wall' && /^wall_/.test(sf.k) ? L.walls : null);
+  if (!e) return null;
+  if (e.mode === 'stone' && !IK[e.k]) return null;
+  if (e.mode === 'stone' && !sizesFor(sf).some(([v]) => v === e.size)) return { ...e, size: state[sf.k].size };
+  return e;
+}
+let lookOn = -1;
+function renderLooks() {
+  const box = $('#looks'), L = lookList();
+  if (!L.length) { box.innerHTML = ''; box.style.display = 'none'; return; }
+  box.style.display = '';
+  const sw = e => e ? (e.mode === 'paint' ? `background:${e.paint}` : `background-image:${thumb(e.k)}`) : 'background:#ddd';
+  box.innerHTML = `<div class="lkh">Ready looks <small>one tap sets every surface</small></div><div class="lks">${L.map(([n, S], i) => {
+    const main = RM.surfaces.filter(sf => lookFor(S, sf)).slice(0, 8), pick = [S.counter || S.vanity || S.feature || S.headboard, S.splash || S.wall_b || S.walls, S.floor, S.shutter || S.console || S.walls].filter(Boolean).slice(0, 3);
+    return `<button data-look="${i}" class="${lookOn === i ? 'on' : ''}"><span class="lsw">${pick.map(e => `<i style="${sw(e)}"></i>`).join('')}</span><b>${n}</b></button>`; }).join('')}</div>`;
+  box.querySelectorAll('[data-look]').forEach(b => b.onclick = () => applyReady(+b.dataset.look));
+  const on = box.querySelector('.on'), lr = box.querySelector('.lks'); if (on) lr.scrollLeft = on.offsetLeft - lr.offsetLeft - 2;
+}
+async function applyReady(i) {
+  const [n, S] = lookList()[i]; lookOn = i;
+  const ks = [];
+  for (const sf of RM.surfaces) { const e = lookFor(S, sf); if (!e) continue; state[sf.k] = { ...state[sf.k], ...JSON.parse(JSON.stringify(e)) }; ks.push(sf.k); }
+  holdFrame();
+  await Promise.all(ks.map(k => state[k].mode === 'stone' ? itemTex(state[k].k) : null));
+  await Promise.all(ks.map(k => applySurface(k, { instant: true })));
+  edgeBuild(); releaseFrame(700);
+  renderLooks(); renderAll(); writeHash(); invalidate(); setTimeout(updateEnv, 150);
+  toast(n + ' · every surface changed. Change any one below.');
+}
 /* ---- staircase railing: glass, marble pillars (as on the balcony), steel bars or wood; built here along the stair's glass panels */
 const SRS = {
   glass: ['Glass + steel', 'Clear glass with a steel handrail. Modern and open.'],
@@ -1364,7 +1689,7 @@ const srMats = {};
 function srStone(k) {
   if (!IK[k]) k = RLC.map(x => x[0]).find(x => IK[x]) || Object.keys(IK)[0];
   if (srMats['s' + k]) return srMats['s' + k];
-  const m = srMats['s' + k] = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, map: WHITE, envMapIntensity: 1 });
+  const m = srMats['s' + k] = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.82, 0.82, 0.82), roughness: 0.22, map: WHITE, envMapIntensity: 0.85 });
   itemTex(k).then(t0 => { const t = t0.clone(); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(1 / 0.9, 1 / 0.9); t.needsUpdate = true; m.map = t; m.needsUpdate = true; invalidate(); });
   return m;
 }
@@ -1546,6 +1871,9 @@ function applyFurn() {
   furnPill();
   if (!room) return;
   room.traverse(o => { if (o.isMesh && (isFurn(o) || isFurn(o.parent))) o.layers.set(noFurn ? 1 : 0); });
+  lmSwap();
+}
+function lmSwap() {
   for (const m of patched) {
     if (m.userData.lmg !== 'arch') continue;
     const k = lmKey('arch'); m.lightMap = LM[k].day;
@@ -1555,7 +1883,7 @@ function applyFurn() {
 }
 function setFurn(v) { if (v === noFurn) return; holdFrame(); noFurn = v; applyFurn(); releaseFrame(500); if (v && !LM.arche) toast('Furniture hidden · the empty-room light comes with the next studio bake'); }
 // which surface a view is about: a few by name, the rest by what is in the middle of the view
-const VIEW_SURF = { srail: 'tread', sfront: 'tread', sclose: 'tread', sedge: 'tread', sedge2: 'tread', sup: 'tread', staircase: 'tread', gallery: 'tread', sinkc: 'counter', hob: 'counter', cedge: 'counter', sink: 'counter', platform: 'counter', basin: 'vanity', vanity: 'vanity', console: 'console', headboard: 'headboard', feature: 'feature', floor: 'floor', close: 'floor', pildes: 'pildes', base: 'pilbase', railclose: 'rail', rail: 'rail', pil: 'pillar' };
+const VIEW_SURF = { wc: 'vanity', srail: 'tread', sfront: 'tread', sclose: 'tread', sedge: 'tread', sedge2: 'tread', sup: 'tread', staircase: 'tread', gallery: 'tread', sinkc: 'counter', hob: 'counter', cedge: 'counter', sink: 'counter', platform: 'counter', basin: 'vanity', vanity: 'vanity', console: 'console', headboard: 'headboard', feature: 'feature', floor: 'floor', close: 'floor', pildes: 'pildes', base: 'pilbase', railclose: 'rail', rail: 'rail', pil: 'pillar' };
 // the other way round: tapping a dot or a surface name turns the camera to it
 const SURF_VIEW = { tread: 'sfront', counter: 'sinkc', vanity: 'basin', console: 'console', headboard: 'headboard', pildes: 'pildes', rail: 'railclose' };
 function focusSurf(k) {
@@ -1844,7 +2172,7 @@ function edgeBuild() {
   if (edgeG) { edgeG.traverse(o => { if (o.geometry) o.geometry.dispose(); }); edgeG.removeFromParent(); edgeG = null; }
   if (!room || !RM) return;
   const V3 = THREE.Vector3, src = [];
-  room.traverse(o => { if (o.isMesh && EDGE_SURF[o.userData.surf] && o.geometry.attributes.uv1 && !/TopL[34]/.test(o.name)) src.push(o); });
+  room.traverse(o => { if (o.isMesh && EDGE_SURF[o.userData.surf] && o.geometry.attributes.uv1 && !/TopL[34]/.test(o.name) && o.layers.test(camera.layers)) src.push(o); });
   if (!src.length) return;
   room.updateMatrixWorld(true);
   const boxes = src.map(o => new THREE.Box3().setFromObject(o));
@@ -2136,6 +2464,7 @@ function addOwnPic(border) {
 /* ---- the designer box at the top of the options */
 const dzChip = (key, v, n, on) => `<button data-dz="${key}" data-v="${v}" class="${on ? 'on' : ''}">${n}</button>`;
 function designerHTML() {
+  const fx = fxHTML(); if (fx) return fx;
   if (!RM) return '';
   const pilK = ['pillar', 'pildes', 'pilbase'].includes(cur) && liveCount.pillar;
   if (pilK) {
@@ -2178,6 +2507,7 @@ function designerHTML() {
   return '';
 }
 function wireDesigner(el) {
+  el.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => fxSet(b.dataset.fx, b.dataset.v));
   el.querySelectorAll('[data-go]').forEach(a => a.onclick = e => { e.preventDefault(); selectSurf(a.dataset.go); });
   el.querySelectorAll('[data-dz]').forEach(b => b.onclick = () => {
     const k = b.dataset.dz, v = b.dataset.v;
@@ -2247,7 +2577,7 @@ function moreViews(R) {
       V.sedge = { n: 'Step edge moulding', p: C[0].clone().addScaledVector(dir, -0.85).addScaledVector(side, 0.1).setY(top(1) + 0.3), t: C[2].clone().addScaledVector(dir, -dd / 2).setY(top(2) - 0.06) };      // straight on, low: the step noses read best from the front
       V.sedge2 = { n: 'Step edge close up', p: C[1].clone().addScaledVector(dir, -dd / 2 - 0.3).addScaledVector(side, 0.22).setY(top(1) + 0.02), t: C[1].clone().addScaledVector(dir, -dd / 2).addScaledVector(side, -0.05).setY(top(1) - 0.04) };
       const gb = objBox('Glass1');
-      if (gb) { const c = gb.getCenter(new V3()); V.srail = { n: 'Railing close up', p: awayFromWall(c) && c.clone().addScaledVector(side, 2.1).addScaledVector(dir, -1.1).setY(c.y + 0.55), t: c.clone().addScaledVector(dir, 0.15).setY(c.y - 0.05) }; }
+      if (gb) { const c = gb.getCenter(new V3()); V.srail = { n: 'Railing close up', p: c.clone().addScaledVector(side, 2.1).addScaledVector(dir, -1.1).setY(c.y + 0.55), t: c.clone().addScaledVector(dir, 0.15).setY(c.y - 0.05) }; }
       const up = []; for (let i = 1; i < 30; i++) { const b = T(`S2_${i}_tread`); if (!b) break; up.push(b); }
       if (up.length > 1 && !R.views.gallery) { const a = up[0].getCenter(new V3()), z = up[up.length - 1].getCenter(new V3()), d2 = z.clone().sub(a).setY(0).normalize(); V.sup = { n: 'From upstairs', p: z.clone().addScaledVector(d2, 0.7).setY(up[up.length - 1].max.y + 1.55), t: C[0].clone() }; }
     }
@@ -2364,6 +2694,7 @@ function dotEdges() { const st = $('#stage').getBoundingClientRect(), d = $('.do
 function updateHot() {
   const mv = lookMoving(), w = canvas.clientWidth, h = canvas.clientHeight; const occl = !mv && (hotMv || (hotTick++ % 6) === 0); hotMv = mv;
   for (const [k, { b, p }] of Object.entries(hot)) {
+    b.style.visibility = fxHideHot[k] ? 'hidden' : '';
     v3.copy(p).project(camera);
     const sx = (v3.x * .5 + .5) * w, sy = (-v3.y * .5 + .5) * h;
     const vis = v3.z < 1 && Math.abs(v3.x) < 1.05 && sy > dotTop && sy < h - dotBot;   // not under the room tabs or the buttons
@@ -2418,8 +2749,10 @@ function renderSurfs() {
   $('#surfN').textContent = RM.surfaces.length + ' in this room';
   const W = wallKeys();
   $('#surfs').innerHTML = RM.surfaces.map(sf => { const st = state[sf.k]; return `<button data-s="${sf.k}" class="${sf.k === cur && !allW ? 'on' : ''}"><span class="sw" style="${swCss(st)}"></span><span><b>${sf.label}</b><small>${itemName(st)}</small></span></button>`; }).join('')
+    + (fxKey() ? `<button class="fxc ${cur === fxKey() ? 'on' : ''}" id="fxC"><span class="sw"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 4v4h6V6h3"/><path d="M3 12h18l-2 5a3 3 0 0 1-3 2H8a3 3 0 0 1-3-2z"/></svg></span><span><b>${RM.room === 'bathroom' ? 'Basin, WC & tap' : 'Sink & tap'}</b><small>${RM.room === 'bathroom' ? FX.BASINS[fxOf().basin].n : FX.SINK[fxOf().sink][0]}</small></span></button>` : '')
     + (W.length > 2 ? `<button class="all ${allW ? 'on' : ''}" id="allW" title="Put one stone or paint on every wall"><span class="sw"></span><span><b>All walls</b><small>${W.length} walls at once</small></span></button>` : '');
   $('#surfs').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { selectSurf(b.dataset.s); focusSurf(b.dataset.s); });
+  const fc = $('#fxC'); if (fc) fc.onclick = () => { selectSurf(fxKey()); const v = RM.room === 'bathroom' ? 'basin' : 'sinkc'; if (VIEWS[v]) goView(v); setTimeout(() => $('#dzBox').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); };
   const aw = $('#allW'); if (aw) aw.onclick = () => { selectSurf(W.includes(cur) ? cur : W[0]); allW = true; renderSurfs(); toast('Your next choice goes on all ' + W.length + ' walls'); };
   $('#s2').textContent = 'Material for ' + (allW ? 'all walls' : sf0label());
   const on = $('#surfs .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -2462,6 +2795,7 @@ function renderGrid() {
 let allW = false;
 const wallKeys = () => RM.surfaces.filter(sf => /^wall_/.test(sf.k)).map(sf => sf.k);
 function changed(opts) {
+  if (lookOn >= 0) { lookOn = -1; renderLooks(); }
   if (allW && /^wall_/.test(cur)) for (const k of wallKeys()) if (k !== cur) {
     const keep = state[k].pj; state[k] = JSON.parse(JSON.stringify(state[cur])); if (keep) state[k].pj = keep; else delete state[k].pj;
     applySurface(k, opts);
@@ -2548,7 +2882,7 @@ function renderOpts() {
   });
 }
 function sf0label() { return SF(cur).label.toLowerCase(); }
-function renderAll() { renderSurfs(); renderCats(); renderGrid(); renderOpts(); renderEst(); renderSaved(); }
+function renderAll() { renderLooks(); renderSurfs(); renderCats(); renderGrid(); renderOpts(); renderEst(); renderSaved(); }
 
 /* ------------------------------------------------------------------ estimate */
 const RATE_KEY = 'd8-rates';
@@ -2811,7 +3145,9 @@ async function init() {
   const tv = (location.search.match(/tapv=(\w+)/) || [])[1]; if (tv) setTimeout(() => { const b = $('#views').querySelector(`[data-v="${tv}"]`); if (b) b.click(); }, 300);
   const tk = (location.search.match(/tk=([\w-]+)/) || [])[1]; if (tk && IK[tk] && state.tread) { state.tread.k = tk; state.tread.mode = 'stone'; await applySurface('tread', { instant: true }); }
   const te = (location.search.match(/edge=(\w+)/) || [])[1]; if (te) { for (const k in EDGE_SURF) if (state[k]) { if (EDGES[te]) state[k].edge = te; if (/es=1/.test(location.search)) state[k].es = { ...esOf(k), on: true }; } edgeBuild(); renderOpts(); }
-  const tsr = (location.search.match(/srs=(\w+)/) || [])[1]; if (tsr && state.tread) { state.tread.sr = { ...srOf(), st: tsr }; srBuild(); renderOpts(); }
+  const tlk = (location.search.match(/look=(\d+)/) || [])[1]; if (tlk) await applyReady(+tlk);
+  const tfx = (location.search.match(/fx=([\w:,]+)/) || [])[1]; if (tfx && fxKey()) { state[fxKey()].fx = { ...fxOf(), ...Object.fromEntries(tfx.split(',').map(x => x.split(':'))) }; fxBuild(); renderOpts(); }
+  const tsr = (location.search.match(/srs=(\w+)/) || [])[1]; if (tsr && state.tread) { state.tread.sr = { ...srOf(), st: tsr, ...(/srk=([\w-]+)/.test(location.search) ? { k: location.search.match(/srk=([\w-]+)/)[1] } : {}) }; srBuild(); renderOpts(); }
   const tb = (location.search.match(/bit=(\w+)/) || [])[1]; if (tb && state.tread) { state.tread.bit = tb; edgeBuild(); }
   const oa = (location.search.match(/acc=(\w+)/) || [])[1]; if (oa) { openAcc = oa; renderOpts(); setTimeout(() => $('#opts').scrollIntoView(), 50); }
   window.__d8 = { setNight, goView, loadRoom, selectSurf, openPanel, state: () => state, applySurface, changed, tab, rooms,
