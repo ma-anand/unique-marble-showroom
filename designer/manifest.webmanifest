@@ -1,0 +1,22 @@
+{
+  "id": "./room-360.html",
+  "name": "Unique Marble 360° Rooms",
+  "short_name": "Marble 360°",
+  "description": "Try marble, granite and tiles in a 360° room and keep your designs.",
+  "start_url": "./room-360.html",
+  "scope": "./",
+  "display": "standalone",
+  "lang": "en-IN",
+  "background_color": "#f8f3ea",
+  "theme_color": "#0f4a3a",
+  "icons": [
+    { "src": "images/app/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "images/app/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "images/app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Kitchen", "url": "./room-360.html?room=kitchen" },
+    { "name": "Bathroom", "url": "./room-360.html?room=bathroom" },
+    { "name": "Staircase", "url": "./room-360.html?room=stairs" }
+  ]
+}

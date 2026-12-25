@@ -1,0 +1,270 @@
+{
+ "taken": "2026-12-19",
+ "from": "Real image/today",
+ "photos": [
+  {
+   "n": 1,
+   "group": "marble-look-tiles",
+   "file": "marble-look-tiles/01-pitra-mora-black.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.09.08 PM.jpeg",
+   "shows": "Black vitrified tile, label: size 64x32, design \"Pitra Mora\"",
+   "used": "Texture nPitraMora"
+  },
+  {
+   "n": 2,
+   "group": "marble-look-tiles",
+   "file": "marble-look-tiles/02-pietra-grey.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.09.32 PM.jpeg",
+   "shows": "Dark grey marble-look tile with white veins",
+   "used": "Texture nPietraGrey"
+  },
+  {
+   "n": 3,
+   "group": "slate-and-stone-tiles",
+   "file": "slate-and-stone-tiles/03-somany-chromia-ash-and-imp-chevron-wood.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.09.42 PM.jpeg",
+   "shows": "Top: Somany \"Chromia ash\" slate tile. Bottom: \"Imp chevron wood\" tile (label 183)",
+   "used": "Texture nChromia"
+  },
+  {
+   "n": 4,
+   "group": "slate-and-stone-tiles",
+   "file": "slate-and-stone-tiles/04-brown-slate.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.09.54 PM.jpeg",
+   "shows": "Brown-grey slate stone (rough, matt)",
+   "used": "Texture nBrownSlate"
+  },
+  {
+   "n": 5,
+   "group": "wood-tiles",
+   "file": "wood-tiles/05-imp-chevron-wood.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.09.55 PM (1).jpeg",
+   "shows": "Chevron wood tile",
+   "used": "Texture nChevron"
+  },
+  {
+   "n": 6,
+   "group": "slate-and-stone-tiles",
+   "file": "slate-and-stone-tiles/06-grey-blue-slate.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.09.55 PM.jpeg",
+   "shows": "Grey-blue slate stone (rough, matt)",
+   "used": "Texture nBlueSlate"
+  },
+  {
+   "n": 7,
+   "group": "borders-and-strips",
+   "file": "borders-and-strips/07-om-namah-shivaya-floral-chain.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.09.56 PM (1).jpeg",
+   "shows": "Gold \"Om Namah Shivaya\" strip, floral border, gold chain border",
+   "used": "Pictures bOm, bFloral, bChain"
+  },
+  {
+   "n": 8,
+   "group": "borders-and-strips",
+   "file": "borders-and-strips/08-gold-diya-strips.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.09.56 PM (2).jpeg",
+   "shows": "Two gold diya strips",
+   "used": "Picture bDiya"
+  },
+  {
+   "n": 9,
+   "group": "slate-and-stone-tiles",
+   "file": "slate-and-stone-tiles/09-beige-slate.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.09.56 PM.jpeg",
+   "shows": "Beige slate stone (rough, matt)",
+   "used": "Texture nBeigeSlate"
+  },
+  {
+   "n": 10,
+   "group": "god-and-picture-tiles",
+   "file": "god-and-picture-tiles/10-shiva-mandala-swans.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.09.57 PM (1).jpeg",
+   "shows": "Shiv Ji tile, blue mandala tile, two swans picture",
+   "used": "Pictures gShiva, gMandala, gSwans"
+  },
+  {
+   "n": 11,
+   "group": "god-and-picture-tiles",
+   "file": "god-and-picture-tiles/11-laxmi-ganesh-ram-kali.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.09.57 PM.jpeg",
+   "shows": "Laxmi, Ganesh, Laxmi with Ganesh and Saraswati, Ram Darbar, Kali, Ganesh",
+   "used": "Pictures gLaxmi, gGanesh, gLaxmi2, gRam, gKali"
+  },
+  {
+   "n": 12,
+   "group": "modular-kitchen",
+   "file": "modular-kitchen/12-red-black-kitchen-1.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.09.58 PM (1).jpeg",
+   "shows": "Red and black modular kitchen with green marble-look wall",
+   "used": "Reference only"
+  },
+  {
+   "n": 13,
+   "group": "marble-look-tiles",
+   "file": "marble-look-tiles/13-amazonite-and-wood-parquet-decor.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.09.58 PM.jpeg",
+   "shows": "Top: blue and gold amazonite tile. Bottom: wood parquet decor floor tiles",
+   "used": "Reference (Blue Amazonite uses photo 28)"
+  },
+  {
+   "n": 14,
+   "group": "sanitary-basins-and-taps",
+   "file": "sanitary-basins-and-taps/14-vanity-basins-and-taps.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.09.59 PM (1).jpeg",
+   "shows": "Vanity basins on wood cabinets, taps on display",
+   "used": "Reference only"
+  },
+  {
+   "n": 15,
+   "group": "modular-kitchen",
+   "file": "modular-kitchen/15-red-black-kitchen-2.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.09.59 PM.jpeg",
+   "shows": "Red and black wall cabinets, green marble-look wall",
+   "used": "Reference only"
+  },
+  {
+   "n": 16,
+   "group": "sanitary-basins-and-taps",
+   "file": "sanitary-basins-and-taps/16-tap-and-shower-display.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.10.00 PM (1).jpeg",
+   "shows": "Taps, showers and bathroom fittings board",
+   "used": "Reference only"
+  },
+  {
+   "n": 17,
+   "group": "shop-display-ideas",
+   "file": "shop-display-ideas/17-nitco-qr-display.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.10.00 PM.jpeg",
+   "shows": "Nitco \"natura\" stand: stone samples with QR codes",
+   "used": "Idea for the QR feature"
+  },
+  {
+   "n": 18,
+   "group": "sanitary-basins-and-taps",
+   "file": "sanitary-basins-and-taps/18-marble-print-pedestal-basins.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.10.01 PM (1).jpeg",
+   "shows": "Pedestal wash basins with marble print",
+   "used": "Reference only"
+  },
+  {
+   "n": 19,
+   "group": "marble-look-tiles",
+   "file": "marble-look-tiles/19-aqua-onyx.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.10.01 PM (2).jpeg",
+   "shows": "Light aqua onyx tile with gold lines",
+   "used": "Texture nAquaOnyx"
+  },
+  {
+   "n": 20,
+   "group": "balusters-and-railing",
+   "file": "balusters-and-railing/20-white-marble-baluster.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.10.01 PM.jpeg",
+   "shows": "White marble baluster (railing pillar)",
+   "used": "Shape used in the Balcony room"
+  },
+  {
+   "n": 21,
+   "group": "marble-look-tiles",
+   "file": "marble-look-tiles/21-armani-grey.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.10.02 PM (1).jpeg",
+   "shows": "Grey marble-look tile",
+   "used": "Texture nArmani"
+  },
+  {
+   "n": 22,
+   "group": "marble-look-tiles",
+   "file": "marble-look-tiles/22-crema-beige.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.10.02 PM.jpeg",
+   "shows": "Cream / beige marble-look tile",
+   "used": "Texture nCrema"
+  },
+  {
+   "n": 23,
+   "group": "marble-look-tiles",
+   "file": "marble-look-tiles/23-statuario-white.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.10.03 PM.jpeg",
+   "shows": "White tile with soft grey veins",
+   "used": "Texture nStatW"
+  },
+  {
+   "n": 24,
+   "group": "marble-look-tiles",
+   "file": "marble-look-tiles/24-calacatta-white.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.10.04 PM (1).jpeg",
+   "shows": "White tile with bold grey veins",
+   "used": "Texture nCalW"
+  },
+  {
+   "n": 25,
+   "group": "marble-look-tiles",
+   "file": "marble-look-tiles/25-blue-vein-white.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.10.04 PM.jpeg",
+   "shows": "White tile with blue veins",
+   "used": "Texture nBlueVein"
+  },
+  {
+   "n": 26,
+   "group": "marble-look-tiles",
+   "file": "marble-look-tiles/26-sea-green-marble.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.10.05 PM (1).jpeg",
+   "shows": "Light grey-green marble-look tile",
+   "used": "Texture nSeaGreen"
+  },
+  {
+   "n": 27,
+   "group": "elevation-and-cladding",
+   "file": "elevation-and-cladding/27-stone-brick-cladding.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.10.05 PM (2).jpeg",
+   "shows": "Grey stone brick cladding (front elevation)",
+   "used": "Texture nBrick"
+  },
+  {
+   "n": 28,
+   "group": "marble-look-tiles",
+   "file": "marble-look-tiles/28-blue-amazonite.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.10.05 PM.jpeg",
+   "shows": "Blue amazonite tile",
+   "used": "Texture nAmazonite"
+  },
+  {
+   "n": 29,
+   "group": "wall-highlighter-tiles",
+   "file": "wall-highlighter-tiles/29-feather-highlighter.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.10.06 PM (1).jpeg",
+   "shows": "Feather and stripes highlighter set",
+   "used": "Picture hFeather"
+  },
+  {
+   "n": 30,
+   "group": "wall-highlighter-tiles",
+   "file": "wall-highlighter-tiles/30-ripple-white-and-blue.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.10.06 PM.jpeg",
+   "shows": "White and blue ripple stripe wall tiles",
+   "used": "Textures nRippleW, nRippleB"
+  },
+  {
+   "n": 31,
+   "group": "wall-highlighter-tiles",
+   "file": "wall-highlighter-tiles/31-grey-damask.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.10.07 PM (1).jpeg",
+   "shows": "Grey damask highlighter tiles",
+   "used": "Picture hDamask"
+  },
+  {
+   "n": 32,
+   "group": "wall-highlighter-tiles",
+   "file": "wall-highlighter-tiles/32-tea-coffee-kitchen.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.10.07 PM.jpeg",
+   "shows": "Kitchen tiles: kettle, glasses, sugar coffee tea jars on white hexagons",
+   "used": "Picture hTea"
+  },
+  {
+   "n": 33,
+   "group": "wall-highlighter-tiles",
+   "file": "wall-highlighter-tiles/33-teapot-kitchen.jpg",
+   "original": "WhatsApp Image 2026-12-19 at 9.10.08 PM.jpeg",
+   "shows": "Kitchen tiles: teapots and mugs",
+   "used": "Picture hTeapot"
+  }
+ ]
+}

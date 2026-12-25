@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Showroom screen · Unique Marble &amp; Granite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500&family=Manrope:wght@500;600;700&family=Noto+Sans+Devanagari:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#d4b27a;--gold2:#a8854e;--ink:#f6f1e7;--ink2:rgba(246,241,231,.74);--display:'Fraunces',Georgia,serif;--ui:'Manrope','Segoe UI',system-ui,sans-serif;--hi:'Noto Sans Devanagari','Manrope',sans-serif;--ease:cubic-bezier(.22,.8,.24,1)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b0a09;overflow:hidden;color:var(--ink);font-family:var(--ui);cursor:none;user-select:none}
+/* everything is sized on a 1920×1080 grid and scaled to the screen */
+#tv{position:fixed;left:50%;top:50%;width:1920px;height:1080px;transform-origin:50% 50%}
+#stage{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0b0a09}
+.shade{position:absolute;inset:0;pointer-events:none;background:
+  linear-gradient(180deg,rgba(8,7,6,.55) 0,rgba(8,7,6,0) 17%),
+  linear-gradient(0deg,rgba(8,7,6,.78) 0,rgba(8,7,6,.32) 24%,rgba(8,7,6,0) 42%)}
+/* top bar */
+.brand{position:absolute;left:72px;top:54px;display:flex;align-items:center;gap:20px}
+.mark{width:58px;height:58px;border-radius:50%;border:1.5px solid var(--gold);display:grid;place-items:center;font:500 30px var(--display);color:var(--gold)}
+.brand b{display:block;font:600 22px var(--ui);letter-spacing:6px;text-transform:uppercase}
+.brand small{display:block;margin-top:5px;font:500 17px var(--ui);color:var(--ink2);letter-spacing:1.5px}
+.room{position:absolute;right:72px;top:58px;text-align:right;transition:opacity .8s var(--ease)}
+.room b{display:block;font:600 19px var(--ui);letter-spacing:5px;text-transform:uppercase;color:var(--gold)}
+.room span{display:block;margin-top:6px;font:500 21px var(--hi);color:var(--ink2)}
+.live{display:inline-flex;align-items:center;gap:10px;margin-top:14px;padding:8px 16px;border-radius:999px;background:rgba(10,9,8,.42);border:1px solid rgba(246,241,231,.16);font:600 15px var(--ui);letter-spacing:2px;text-transform:uppercase;color:var(--ink2)}
+.live i{width:9px;height:9px;border-radius:50%;background:#e3b15c;box-shadow:0 0 12px #e3b15c;animation:pulse 2.4s infinite}
+@keyframes pulse{50%{opacity:.35}}
+/* caption: what you see */
+.cap{position:absolute;left:72px;bottom:86px;max-width:1150px}
+.cap .what{font:600 19px var(--ui);letter-spacing:5px;text-transform:uppercase;color:var(--gold)}
+.cap .what em{font:500 21px var(--hi);font-style:normal;letter-spacing:0;color:var(--ink2);text-transform:none;margin-left:14px}
+.cap h1{margin:14px 0 0;font:300 92px/1.02 var(--display);letter-spacing:-1px;text-shadow:0 2px 30px rgba(0,0,0,.35)}
+.cap .rule{height:2px;width:0;margin:24px 0 20px;background:linear-gradient(90deg,var(--gold),rgba(212,178,122,0));transition:width 1.4s var(--ease) .25s}
+.cap.in .rule{width:420px}
+.cap p{margin:0;font:500 25px var(--ui);color:var(--ink2);letter-spacing:.3px}
+.cap>*{transition:opacity .7s var(--ease),transform .9s var(--ease)}
+.cap.out>*{opacity:0;transform:translateY(16px)}
+.cap .what{transition-delay:0s}.cap h1{transition-delay:.08s}.cap p{transition-delay:.18s}
+/* QR card */
+.qr{position:absolute;right:72px;bottom:80px;display:flex;align-items:center;gap:22px;padding:18px 26px 18px 18px;border-radius:22px;background:rgba(250,247,241,.96);color:#1d1b18;box-shadow:0 24px 60px rgba(0,0,0,.35);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+.qr .code{width:168px;height:168px}
+.qr .code svg{width:100%;height:100%;display:block}
+.qr b{display:block;font:700 23px/1.25 var(--ui);max-width:250px}
+.qr span{display:block;margin-top:8px;font:500 18px/1.35 var(--hi);color:#5b554c;max-width:250px}
+.qr small{display:block;margin-top:10px;font:700 14px var(--ui);letter-spacing:2px;text-transform:uppercase;color:var(--gold2)}
+.qr.hide{opacity:0;transform:translateY(20px)}
+/* time line */
+.bar{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(246,241,231,.08)}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold))}
+/* full-screen cards: room title, offers, stone close-up */
+.card{position:absolute;inset:0;overflow:hidden;background:#0b0a09;opacity:0;visibility:hidden;transition:opacity 1s var(--ease),visibility 0s 1s}
+.card.on{opacity:1;visibility:visible;transition:opacity 1s var(--ease)}
+.card .bg{position:absolute;inset:-4%;background-size:cover;background-position:center;transform:scale(1.02)}
+.card.on .bg{animation:kb var(--kb,14s) linear forwards}
+@keyframes kb{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.14) translate(-1.6%,-1%)}}
+.card .veil{position:absolute;inset:0;background:radial-gradient(120% 120% at 30% 60%,rgba(8,7,6,.25) 0,rgba(8,7,6,.82) 75%)}
+.card.spot .veil{background:linear-gradient(90deg,rgba(8,7,6,.86) 0,rgba(8,7,6,.5) 38%,rgba(8,7,6,0) 62%)}
+.card .txt{position:absolute;left:150px;top:50%;transform:translateY(-50%);max-width:1100px}
+.card .k{font:600 21px var(--ui);letter-spacing:7px;text-transform:uppercase;color:var(--gold)}
+.card h2{margin:22px 0 0;font:300 124px/1 var(--display);letter-spacing:-2px}
+.card .hi{margin-top:22px;font:500 40px var(--hi);color:var(--ink)}
+.card .rule{height:2px;width:0;margin:34px 0 28px;background:linear-gradient(90deg,var(--gold),rgba(212,178,122,0));transition:width 1.6s var(--ease) .5s}
+.card.on .rule{width:520px}
+.card .sub{font:500 30px/1.4 var(--ui);color:var(--ink2);max-width:960px}
+.card .txt>*{opacity:0;transform:translateY(24px);transition:opacity .9s var(--ease),transform 1.1s var(--ease)}
+.card.on .txt>*{opacity:1;transform:none}
+.card.on .txt>:nth-child(2){transition-delay:.12s}.card.on .txt>:nth-child(3){transition-delay:.24s}.card.on .txt>:nth-child(5){transition-delay:.4s}
+.card .qr{bottom:90px}
+#title .bg{filter:brightness(.85)}
+/* first seconds: which screen this is */
+.badge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:28px 44px;border-radius:24px;background:rgba(10,9,8,.8);border:1px solid rgba(246,241,231,.2);font:600 34px var(--ui);text-align:center;transition:opacity 1s;z-index:9}
+.badge small{display:block;margin-top:10px;font:500 20px var(--ui);color:var(--ink2)}
+.badge.gone{opacity:0}
+.err{position:absolute;left:72px;top:150px;font:600 18px var(--ui);color:#f0b090;opacity:.8}
+</style>
+</head>
+<body>
+<div id="tv">
+  <iframe id="stage" title="3D room" allow="fullscreen; screen-wake-lock"></iframe>
+  <div class="shade"></div>
+  <div class="brand"><div class="mark">U</div><div><b id="shopName">Unique Marble &amp; Granite</b><small id="shopLine"></small></div></div>
+  <div class="room" id="room"><b id="roomEn"></b><span id="roomHi"></span><div class="live"><i></i><span id="liveTx">Live 3D · real light</span></div></div>
+  <div class="cap out" id="cap"><div class="what"><span id="capWhat"></span><em id="capWhatHi"></em></div><h1 id="capName"></h1><div class="rule"></div><p id="capSub"></p></div>
+  <div class="qr hide" id="qr"><div class="code" id="qrCode"></div><div><b>Design this room on your phone</b><span>स्कैन करें — यही डिज़ाइन अपने फ़ोन पर बदलें</span><small>Scan · free</small></div></div>
+  <div class="bar"><i id="barI"></i></div>
+
+  <div class="card" id="title"><div class="bg" id="titleBg"></div><div class="veil"></div><div class="txt"><div class="k" id="titleK">Now showing</div><h2 id="titleH"></h2><div class="hi" id="titleHi"></div><div class="rule"></div><div class="sub" id="titleSub">Real stone · real light · see it day and evening</div></div></div>
+  <div class="card" id="offer"><div class="bg" id="offerBg"></div><div class="veil"></div><div class="txt"><div class="k" id="offerK"></div><h2 id="offerH"></h2><div class="hi" id="offerHi"></div><div class="rule"></div><div class="sub" id="offerSub"></div></div></div>
+  <div class="card spot" id="spot"><div class="bg" id="spotBg"></div><div class="veil"></div><div class="txt"><div class="k" id="spotK">Stone of the moment</div><h2 id="spotH"></h2><div class="hi" id="spotHi"></div><div class="rule"></div><div class="sub" id="spotSub"></div></div>
+    <div class="qr" id="spotQr"><div class="code" id="spotQrCode"></div><div><b>See this stone in a room</b><span>स्कैन करें — इस पत्थर को अपने कमरे में देखें</span><small>Scan · free</small></div></div></div>
+  <div class="badge" id="badge"></div>
+  <div class="err" id="err"></div>
+</div>
+
+<script src="showroom.js"></script>
+<script src="studio/assets/rooms.js"></script>
+<script src="studio/assets/meta.js"></script>
+<script src="studio/assets/catalog.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   The showroom player. Each screen opens
+     tv.html?screen=1   (2, 3 … 10)
+   Everything runs from the website; the screen only needs a browser.
+   Keys (keyboard or remote): F full screen · N next · R start again
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const C = window.SHOWROOM || {};
+const Q = new URLSearchParams(location.search);
+const SCREEN = Math.max(1, parseInt(Q.get('screen') || '1', 10) || 1);
+const NSCREENS = Math.max(SCREEN, parseInt(Q.get('screens') || C.screens || 1, 10) || 1);
+const MODE = Q.get('mode') || C.mode || 'spread';
+const ROOMS = window.D8ROOMS || {};
+const LS = +(Q.get('room') || C.roomSeconds || 72), CS = +(Q.get('card') || C.cardSeconds || 12);
+const BASE = new URL('.', location.href).href;
+const EPOCH = Date.UTC(2026, 0, 1) / 1000;
+const HIDE = new Set(C.hide || []);
+const NAMES = C.names || {};
+
+/* ---------- stones */
+const STONES = {};
+for (const s of window.D8STONES || []) STONES[s.k] = s;
+for (const s of (window.D8CAT || {}).stones || []) STONES[s.k] = s;
+for (const s of (window.D8CAT || {}).tiles || []) STONES[s.k] = { ...s, f: 'Tiles' };
+const ok = k => STONES[k] && !HIDE.has(k);
+const nameOf = k => NAMES[k] || (STONES[k] || {}).n || k;
+function famOf(k) {
+  const n = nameOf(k).toLowerCase(), f = (STONES[k] || {}).f || '';
+  if (/kota/.test(n)) return 'Natural Kota stone';
+  if (/sandstone/.test(n)) return 'Natural sandstone';
+  return { Marble: 'Natural marble', Onyx: 'Natural onyx · lets light through', Travertine: 'Natural travertine', Granite: 'Natural granite', Tiles: 'Designer tile', 'Marble look': 'Designer tile' }[f] || f;
+}
+const famHi = k => /kota/i.test(nameOf(k)) ? 'कोटा स्टोन' : /sandstone/i.test(nameOf(k)) ? 'सैंडस्टोन' : ({ Marble: 'मार्बल', Onyx: 'ओनिक्स', Travertine: 'ट्रैवर्टीन', Granite: 'ग्रेनाइट', Tiles: 'टाइल' }[(STONES[k] || {}).f] || '');
+const POOLS = Object.fromEntries(Object.entries(C.stones || {}).map(([k, l]) => [k, l.filter(ok)]));
+const pool = n => (POOLS[n] && POOLS[n].length ? POOLS[n] : Object.keys(STONES).filter(ok));
+const stoneImg = k => `studio/assets/stones/${k}.jpg`;
+
+/* ---------- what each room shows: [surface, view, pool] (only those the room has are used) */
+const HERO = {
+  living:   [['floor', 'overview', 'floor'], ['feature', 'wall', 'feature']],
+  bedroom:  [['floor', 'overview', 'floor'], ['headboard', 'headboard', 'feature']],
+  kitchen:  [['counter', 'platform', 'counter'], ['floor', 'overview', 'floor']],
+  bathroom: [['wall_b', 'wall', 'feature'], ['vanity', 'vanity', 'counter']],
+  stairs:   [['tread', 'stairs', 'steps'], ['floor', 'overview', 'floor']],
+  parking:  [['floor', 'room', 'parking'], ['pillar', 'pil', 'outside']],
+  balcony:  [['floor', 'side', 'floor'], ['coping', 'rail', 'counter']],
+  house:    [['efeat', 'street', 'outside'], ['eporch', 'porch', 'floor'], ['epark', 'park', 'parking']],
+  pooja:    [['mandir', 'front', 'temple'], ['floor', 'room', 'floor']],
+  poojat:   [['mandir', 'front', 'temple'], ['floor', 'room', 'floor']],
+};
+const EVE = { living: 'overview', bedroom: 'overview', kitchen: 'overview', bathroom: 'overview', stairs: 'overview', house: 'street', balcony: 'side' };   // the evening view
+const SURF_HI = { floor: 'फर्श', feature: 'फ़ीचर वॉल', headboard: 'बेड के पीछे की दीवार', counter: 'किचन प्लेटफ़ॉर्म', wall_b: 'बाथरूम की दीवार', vanity: 'वैनिटी टॉप', tread: 'सीढ़ियाँ', pillar: 'खंभे', coping: 'रेलिंग टॉप', efeat: 'एलिवेशन', eporch: 'पोर्च', epark: 'पार्किंग', mandir: 'मंदिर' };
+const RLABEL = { house: 'Full house', living: 'Living room', bedroom: 'Bedroom', kitchen: 'Kitchen', bathroom: 'Bathroom', pooja: 'Pooja room', poojat: 'Pooja room', balcony: 'Balcony', stairs: 'Staircase & lobby', parking: 'Parking & pillars' };
+const RHINDI = { living: 'ड्राइंग रूम', bedroom: 'बेडरूम', kitchen: 'किचन', bathroom: 'बाथरूम', stairs: 'सीढ़ी और लॉबी', pooja: 'पूजा घर', poojat: 'पूजा घर', balcony: 'बालकनी', parking: 'पार्किंग', house: 'पूरा घर' };
+
+/* ---------- the playlist of this screen, and the clock that keeps all screens in step */
+let LIST = ((C.perScreen || {})[SCREEN] || C.playlist || ['living-M', 'spot']).filter(x => !/^\w+-[SML]$/.test(x) || ROOMS[x]);
+if (!LIST.length) LIST = Object.keys(ROOMS).slice(0, 4);
+const durOf = x => ROOMS[x] ? LS : CS;
+const STARTS = []; let CYCLE = 0;
+for (const x of LIST) { STARTS.push(CYCLE); CYCLE += durOf(x); }
+let OFFSET = 0;
+if (MODE !== 'same' && !(C.perScreen || {})[SCREEN]) {
+  const roomsIdx = LIST.map((x, i) => ROOMS[x] ? i : -1).filter(i => i >= 0);
+  const step = Math.max(1, Math.floor(roomsIdx.length / NSCREENS));
+  if (roomsIdx.length) OFFSET = STARTS[roomsIdx[((SCREEN - 1) * step) % roomsIdx.length]];
+}
+let skew = 0;                                    // 'N' moves on by hand
+function where(nowMs = Date.now()) {
+  const t = ((nowMs / 1000 - EPOCH + OFFSET + skew) % CYCLE + CYCLE) % CYCLE;
+  let i = STARTS.length - 1; while (STARTS[i] > t) i--;
+  const loop = Math.floor((nowMs / 1000 - EPOCH + OFFSET + skew) / CYCLE);
+  return { i, tau: t - STARTS[i], loop };
+}
+
+/* ---------- the 3D room page in the frame */
+const frame = $('#stage');
+const D = () => { try { return frame.contentWindow && frame.contentWindow.__d8; } catch { return null; } };
+let firstRoom = LIST.find(x => ROOMS[x]) || 'living-M';
+function loadFrame(id) {
+  const pr = Q.get('pr') ? '&pr=' + Q.get('pr') : '';
+  frame.src = `studio/index.html?show${pr}#r=${id}`;
+  frameAt = Date.now(); lastBeat = -1; beatAt = Date.now();
+}
+let frameAt = 0, lastBeat = -1, beatAt = Date.now();
+async function d8() {                                         // wait for the room page to be ready
+  for (let n = 0; n < 900; n++) { const d = D(); if (d) return d; await sleep(100); }
+  throw new Error('the 3D page did not start');
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let loading = null, loadingId = null;
+async function ensureRoom(id) {                               // one room loads at a time
+  const d = await d8();
+  if (d.roomId() === id) return d;
+  if (loading && loadingId === id) { await loading; return d; }
+  while (loading) await loading.catch(() => {});
+  if (d.roomId() === id) return d;
+  loadingId = id;
+  loading = (async () => { d.setNight(0, true); await d.loadRoom(id); })();
+  try { await loading; } finally { loading = null; loadingId = null; }
+  return d;
+}
+
+/* ---------- scaling to the screen, wake lock, full screen */
+function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); $('#tv').style.transform = `translate(-50%,-50%) scale(${s})`; }
+addEventListener('resize', fit); fit();
+async function wake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') await navigator.wakeLock.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', wake); wake();
+addEventListener('click', () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); });
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'f') document.documentElement.requestFullscreen().catch(() => {});
+  if (k === 'n' || k === 'arrowright') { const w = where(); skew += durOf(LIST[w.i]) - w.tau + 0.05; }
+  if (k === 'r') location.reload();
+});
+
+/* ---------- text on screen */
+const shop = C.shop || {};
+$('#shopName').textContent = shop.name || 'Unique Marble & Granite';
+$('#shopLine').textContent = shop.line || '';
+function caption(what, whatHi, name, sub) {
+  const el = $('#cap'), same = $('#capName').textContent === name && $('#capWhat').textContent === what;
+  if (same) { $('#capSub').textContent = sub; return; }
+  el.classList.add('out'); el.classList.remove('in');
+  setTimeout(() => { $('#capWhat').textContent = what; $('#capWhatHi').textContent = whatHi || ''; $('#capName').textContent = name; $('#capSub').textContent = sub; el.classList.remove('out'); el.classList.add('in'); }, 650);
+}
+function qrSvg(el, url) {
+  try { const q = qrcode(0, 'L'); q.addData(url); q.make(); el.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
+  catch { el.innerHTML = ''; }
+}
+const studioURL = h => BASE + 'studio/#' + h + '&src=tv';
+function show(id, on) { $(id).classList.toggle('on', on); }
+function restartKB(el, secs) { const bg = el.querySelector('.bg'); el.style.setProperty('--kb', secs + 's'); bg.style.animation = 'none'; void bg.offsetWidth; bg.style.animation = ''; }
+
+/* ---------- the plan for one room: when each stone, view and the evening come */
+function planRoom(id, loop) {
+  const R = ROOMS[id], hero = (HERO[R.room] || [['floor', 'overview', 'floor']]).filter(h => R.surfaces.some(s => s.k === h[0])).slice(0, 2);
+  const beats = [], t0 = 4.5, tEve = LS - 13, per = (tEve - t0) / hero.length;
+  hero.forEach(([surf, view, pk], hi) => {
+    const P = pool(pk), n = Math.max(1, Math.round(per / 9.5));
+    for (let j = 0; j < n; j++) {
+      const k = P[(loop * n + j + hi * 3 + SCREEN) % P.length];
+      beats.push({ t: t0 + hi * per + j * per / n, surf, view: j === 0 ? view : null, stone: k, drift: j === 0 ? per : 0 });
+    }
+  });
+  beats.push({ t: tEve, night: 1, view: EVE[R.room] || Object.keys(R.views || {})[0] || 'overview' });
+  return { id, R, beats, hero };
+}
+
+/* ---------- running one item */
+let cur = null;                                // { key, kind, … }
+async function startItem(w) {
+  const x = LIST[w.i], key = w.loop + ':' + w.i;
+  if (cur && cur.key === key) return;
+  cur = { key, x, done: new Set(), t0: Date.now() - w.tau * 1000 };
+  const me = cur;
+  $('#qr').classList.add('hide');
+  if (ROOMS[x]) {
+    const R = ROOMS[x], plan = planRoom(x, w.loop);
+    me.plan = plan; me.kind = 'room';
+    // the title card covers the room while it loads
+    const bgK = plan.beats[0].stone;
+    $('#titleBg').style.backgroundImage = `url(${stoneImg(bgK)})`;
+    $('#titleK').textContent = 'Now showing'; $('#titleH').textContent = RLABEL[R.room] || R.label;
+    $('#titleHi').textContent = RHINDI[R.room] || ''; $('#titleSub').textContent = 'Real stone · real light · see it day and evening';
+    restartKB($('#title'), 8); show('#title', true); show('#offer', false); show('#spot', false);
+    $('#roomEn').textContent = (RLABEL[R.room] || R.label); $('#roomHi').textContent = RHINDI[R.room] || '';
+    $('#cap').classList.add('out');
+    try {
+      const d = await ensureRoom(x);
+      if (cur !== me) return;
+      me.ready = true;
+      await sleep(Math.max(1600, 3800 - (Date.now() - me.t0)));
+      if (cur !== me) return;
+      show('#title', false);
+      $('#err').textContent = '';
+    } catch (e) { $('#err').textContent = 'Room could not open: ' + e.message; me.failed = true; }
+    return;
+  }
+  // a card: show it, and load the next room behind it
+  me.kind = 'card';
+  const nextRoom = LIST.slice(w.i + 1).concat(LIST).find(y => ROOMS[y]);
+  if (x === 'spot') {
+    const all = [...new Set(Object.values(POOLS).flat())].filter(ok);
+    const k = all[(w.loop * 7 + w.i * 3 + SCREEN * 5) % all.length];
+    $('#spotBg').style.backgroundImage = `url(${stoneImg(k)})`;
+    $('#spotH').textContent = nameOf(k); $('#spotHi').textContent = famHi(k) ? famHi(k) + ' · आज का रेट काउंटर पर पूछें' : 'आज का रेट काउंटर पर पूछें';
+    $('#spotSub').textContent = famOf(k) + ' · Ask for today’s rate at the counter';
+    qrSvg($('#spotQrCode'), studioURL(`r=living-M&v=floor&s=floor.${k}`));
+    restartKB($('#spot'), CS + 2); show('#spot', true); show('#offer', false); show('#title', false);
+  } else {
+    const c = (C.cards || {})[x.replace(/^card:/, '')] || { title: shop.name, sub: shop.line };
+    $('#offerBg').style.backgroundImage = c.bg && STONES[c.bg] ? `url(${stoneImg(c.bg)})` : 'none';
+    $('#offerK').textContent = shop.name || ''; $('#offerH').textContent = c.title || ''; $('#offerHi').textContent = c.hi || ''; $('#offerSub').textContent = c.sub || '';
+    restartKB($('#offer'), CS + 2); show('#offer', true); show('#spot', false); show('#title', false);
+  }
+  $('#cap').classList.add('out');
+  if (nextRoom) setTimeout(() => { if (cur === me) ensureRoom(nextRoom).catch(() => {}); }, 1500);
+}
+
+function heroCaption(d, plan, surf, k) {
+  const sf = plan.R.surfaces.find(s => s.k === surf) || {};
+  caption(sf.label || surf, SURF_HI[surf] || '', nameOf(k), famOf(k));
+}
+function qrForRoom(d, plan) {
+  const st = d.state(), parts = [];
+  for (const [surf] of plan.hero) { const s = st[surf]; if (!s) continue; parts.push(surf + '.' + (s.mode === 'paint' ? s.paint.slice(1) : s.k)); }
+  qrSvg($('#qrCode'), studioURL(`r=${plan.id}&m=${d.night()}&s=${parts.join('~')}`));
+  $('#qr').classList.remove('hide');
+}
+// camera: glide to the view, then drift slowly (a little turn and a slow zoom) until the next view
+function cinema(d, vk, secs, night) {
+  const V = d.views(); const v = V[vk] || V.overview || V.room || Object.values(V)[0]; if (!v) return;
+  const a = d.dirOf(v.p, v.t), dir = (Math.random() < 0.5 ? -1 : 1);
+  d.spin(false);
+  d.glideTo(v.p, a, 1, 2600, () => {
+    if (vk === 'centre' && V.centre) { d.look.spinV = 0.00006 * dir; d.spin(true); return; }
+    d.glideTo(v.p, { yaw: a.yaw + dir * 0.16, pitch: a.pitch - 0.02 }, 0.9, Math.max(4000, secs * 1000 - 2600));
+  });
+}
+
+async function runBeats(w) {
+  const me = cur; if (!me || me.kind !== 'room' || !me.ready) return;
+  const d = D(); if (!d || d.roomId() !== me.x) return;
+  const due = me.plan.beats.filter((b, i) => b.t <= w.tau && !me.done.has(i));
+  if (!due.length) return;
+  me.plan.beats.forEach((b, i) => { if (b.t <= w.tau) me.done.add(i); });
+  const last = due[due.length - 1];
+  const many = due.length > 1;
+  // every stone that should be on by now (only the latest per surface), quick if we are catching up
+  const latest = {};
+  for (const b of due) if (b.stone) latest[b.surf] = b.stone;
+  const views = due.filter(b => b.view);
+  for (const [surf, k] of Object.entries(latest)) {
+    await d.setStone(surf, k, null, { ms: many ? 400 : 900 });
+    if (!many) setTimeout(() => d.glow(surf), 700);
+  }
+  if (last.night) {
+    d.setNight(1);
+    const lastStone = me.plan.beats.filter(b => b.stone).pop();
+    caption('Evening light', 'शाम की रोशनी', 'Same room, after sunset', 'Warm lamps · cove light · the stone keeps its shine');
+    cinema(d, last.view, LS - w.tau, 1);
+  } else {
+    const b = [...due].reverse().find(x => x.stone);
+    if (b) heroCaption(d, me.plan, b.surf, b.stone);
+    if (views.length) { const v = views[views.length - 1]; cinema(d, v.view, v.drift || 9, 0); }
+  }
+  if (me.plan.beats.some(b => b.night) && !last.night && d.night()) d.setNight(0);
+  qrForRoom(d, me.plan);
+}
+
+/* ---------- the clock */
+let ticking = false;
+async function tick() {
+  if (ticking) return; ticking = true;
+  try {
+    const w = where();
+    $('#barI').style.width = (100 * w.tau / durOf(LIST[w.i])).toFixed(2) + '%';
+    await startItem(w);
+    await runBeats(w);
+  } catch (e) { $('#err').textContent = String(e.message || e); }
+  ticking = false;
+}
+
+/* ---------- looking after itself: frozen page, new settings, a fresh start every night */
+let configText = null;
+async function checkConfig() {
+  try {
+    const t = await (await fetch('showroom.js?ts=' + Date.now(), { cache: 'no-store' })).text();
+    if (configText === null) configText = t;
+    else if (t !== configText) { waitCardThen(() => location.reload()); }
+  } catch {}
+}
+function waitCardThen(fn) {                        // restart only while a card is on screen
+  const iv = setInterval(() => { if (!cur || cur.kind === 'card' || !Object.keys(ROOMS).length) { clearInterval(iv); fn(); } }, 2000);
+}
+function watchdog() {
+  let b = -1; try { b = frame.contentWindow.__beat || 0; } catch {}
+  if (b !== lastBeat) { lastBeat = b; beatAt = Date.now(); return; }
+  if (Date.now() - beatAt > 45000 && Date.now() - frameAt > 60000) {     // the 3D page has stopped: open it again
+    $('#err').textContent = 'Restarting the 3D view…';
+    const w = where(); loadFrame(LIST[w.i] && ROOMS[LIST[w.i]] ? LIST[w.i] : firstRoom); cur = null;
+  }
+}
+const bootAt = Date.now();
+setInterval(() => {
+  const h = new Date();
+  if (Date.now() - bootAt > 3600e3 && h.getHours() === 4 && h.getMinutes() < 2) location.reload();      // fresh start at 4 am
+  if (Date.now() - frameAt > 4 * 3600e3) waitCardThen(() => { const w = where(); const n = LIST.slice(w.i + 1).concat(LIST).find(y => ROOMS[y]); loadFrame(n || firstRoom); cur = null; });
+}, 60000);
+
+/* ---------- offline: keep every file on the screen, so it keeps running when the internet drops */
+if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') {
+  navigator.serviceWorker.register('sw.js?v=' + (C.assetVersion || 1)).catch(() => {});
+}
+function warmCache() {                                   // fetch the rooms of this screen in the quiet time
+  const files = new Set();
+  for (const x of LIST) {
+    const R = ROOMS[x]; if (!R) continue;
+    files.add(`studio/assets/rooms/${x}/room.glb`);
+    for (const h of R.has || []) files.add(`studio/assets/rooms/${x}/lm_${h}.jpg`);
+  }
+  for (const k of Object.values(POOLS).flat()) { files.add(stoneImg(k)); }
+  const L = [...files]; let i = 0;
+  const next = () => { if (i >= L.length) return; fetch(L[i++]).catch(() => {}).finally(() => setTimeout(next, 1500)); };
+  next();
+}
+
+/* ---------- start */
+const badge = $('#badge');
+badge.innerHTML = `Screen ${SCREEN} of ${NSCREENS}<small>${MODE === 'same' ? 'All screens show the same' : 'Each screen shows a different room'} · press F for full screen</small>`;
+setTimeout(() => badge.classList.add('gone'), 9000);
+{ const w = where(); const x = LIST[w.i]; loadFrame(ROOMS[x] ? x : (LIST.slice(w.i + 1).concat(LIST).find(y => ROOMS[y]) || firstRoom)); }
+setInterval(tick, 250);
+setInterval(watchdog, 5000);
+setInterval(checkConfig, 10 * 60e3); checkConfig();
+setTimeout(warmCache, 5 * 60e3);
+</script>
+</body>
+</html>
