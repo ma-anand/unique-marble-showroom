@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Unique Marble &amp; Granite · See your stone in a real room</title>
+<meta name="claude:search" content="Home page of a marble and granite showroom: see marble, granite and tiles in real-light 3D rooms before you buy, open any room, or start the self-running showroom screen player for LCD TVs. Dark hero photo of a lit living room, room cards, and links to a full design maker.">
 <meta name="description" content="See marble, granite and tiles in real, lit 3D rooms before you buy. Change the floor, walls, kitchen platform and stairs, day and evening.">
 <meta name="theme-color" content="#12372d">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -89,7 +90,7 @@ footer{padding:34px 0 46px;color:var(--ink3);font-size:14px}
     <div class="hi">ख़रीदने से पहले अपना पत्थर असली कमरे में देखें</div>
     <p class="lead">Pick a marble, granite or tile and watch it on the floor, walls, kitchen platform and stairs, in daylight and in the evening.</p>
     <div class="btns">
-      <a class="btn p" href="studio/">Open the 3D rooms <span aria-hidden="true">→</span></a>
+      <a class="btn p" href="studio/index.html">Open the 3D rooms <span aria-hidden="true">→</span></a>
       <a class="btn g" href="designer/room-360.html">Full design maker</a>
     </div>
   </div>
@@ -109,7 +110,7 @@ footer{padding:34px 0 46px;color:var(--ink3);font-size:14px}
     <div class="tool"><img src="img/tool-studio.jpg" alt="Kitchen with a granite platform in the 3D room studio" loading="lazy"><div class="in">
       <h3>3D Room Studio</h3><p>Rooms lit like a photo. Best for seeing how a stone really looks.</p>
       <ul><li>10 rooms, small, medium and large</li><li>Day and evening light</li><li>Estimate, save and share</li></ul>
-      <a class="btn d" href="studio/">Open Room Studio</a></div></div>
+      <a class="btn d" href="studio/index.html">Open Room Studio</a></div></div>
     <div class="tool"><img src="img/tool-designer.jpg" alt="Design maker with many design options" loading="lazy"><div class="in">
       <h3>Full Design Maker</h3><p>Every design option the shop offers, for a detailed plan.</p>
       <ul><li>Kitchen platform, staircase, pooja and railing designers</li><li>Your room size, tile count and boxes</li><li>Try a stone on a photo of your own room</li></ul>
@@ -142,11 +143,15 @@ footer{padding:34px 0 46px;color:var(--ink3);font-size:14px}
 const R = [['living-L', 'Living room', 'ड्राइंग रूम'], ['kitchen-M', 'Kitchen', 'किचन'], ['bathroom-M', 'Bathroom', 'बाथरूम'], ['bedroom-L', 'Bedroom', 'बेडरूम'],
   ['stairs-M', 'Staircase & lobby', 'सीढ़ी और लॉबी'], ['house-M', 'Full house', 'पूरा घर'], ['parking-M', 'Parking & pillars', 'पार्किंग'], ['balcony-M', 'Balcony', 'बालकनी'], ['poojat-M', 'Pooja room', 'पूजा घर']];
 document.getElementById('roomGrid').innerHTML = R.map(([id, n, h]) =>
-  `<a class="room" href="studio/#r=${id}"><img src="img/r-${id.split('-')[0]}.jpg" alt="${n}" loading="lazy" onerror="this.src='studio/assets/rooms/${id}/card.jpg'"><div><b>${n}</b><span>${h}</span></div></a>`).join('');
+  `<a class="room" href="studio/index.html#r=${id}"><img src="img/r-${id.split('-')[0]}.jpg" alt="${n}" loading="lazy" onerror="this.src='studio/assets/rooms/${id}/card.jpg'"><div><b>${n}</b><span>${h}</span></div></a>`).join('');
 const N = Math.max(2, (window.SHOWROOM || {}).screens || 2);
 let s = '';
 for (let i = 1; i <= 10; i++) s += `<a href="tv.html?screen=${i}" target="_blank" rel="noopener">Screen ${i}<small>${i <= N ? 'in use' : 'spare'}</small></a>`;
 document.getElementById('sgrid').innerHTML = s;
+if (window.claude) {                     // the claude.ai copy has no design maker: it opens on the website
+  const W = ((window.SHOWROOM || {}).publicURL || '').replace(/\/?$/, '/');
+  if (W.length > 1) document.querySelectorAll('a[href^="designer/"]').forEach(a => { a.href = W + a.getAttribute('href'); a.target = '_blank'; a.rel = 'noopener'; });
+}
 </script>
 </body>
 </html>

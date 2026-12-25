@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="claude:search" content="Self-running showroom TV screen: 3D rooms play by themselves while marble and granite stones change on floors, walls and counters, then the evening light comes on, with English and Hindi captions, offer cards and a QR code to carry the design to a phone. Digital signage, attract loop, kiosk display.">
 <title>Showroom screen · Unique Marble &amp; Granite</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500&family=Manrope:wght@500;600;700&family=Noto+Sans+Devanagari:wght@500;600&display=swap" rel="stylesheet">
@@ -232,7 +233,7 @@ function qrSvg(el, url) {
   try { const q = qrcode(0, 'L'); q.addData(url); q.make(); el.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
   catch { el.innerHTML = ''; }
 }
-const studioURL = h => BASE + 'studio/#' + h + '&src=tv';
+const studioURL = h => (C.publicURL || BASE).replace(/\/?$/, '/') + 'studio/index.html#' + h + '&src=tv';
 function show(id, on) { $(id).classList.toggle('on', on); }
 function restartKB(el, secs) { const bg = el.querySelector('.bg'); el.style.setProperty('--kb', secs + 's'); bg.style.animation = 'none'; void bg.offsetWidth; bg.style.animation = ''; }
 

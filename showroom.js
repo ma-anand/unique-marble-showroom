@@ -58,6 +58,10 @@ window.SHOWROOM = {
     temple:  ['s7-makrana', 'statuario', 's7-calacatta', 'ivory', 'botticino'],
   },
 
+  // The live website. QR codes on the screens always open this address, so they also work
+  // when the screens run from a copy (the claude.ai page or a PC).
+  publicURL: 'https://ma-anand.github.io/unique-marble-showroom/',
+
   // Change this number after replacing room or stone files, so screens download them again.
   assetVersion: 1,
 };

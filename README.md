@@ -62,6 +62,21 @@ Stone keys: marbles `statuario carrara ivory botticino rosebeige taupe bardiglio
 travertine `travclassic travwalnut`, the shop's own (from Design 7) `s7-calacatta s7-statuario s7-makrana s7-botticino s7-onyx s7-emperador s7-noirGold s7-nero s7-verde s7-galaxy s7-absBlack s7-tanBrown s7-steelGrey s7-kota s7-sandstone`,
 and the shop's granite photos `g-…` (see `studio/assets/catalog.js` and `studio/assets/meta.js`).
 
+## Taking in new work from Design 7 and Design 8
+
+Designs 7 and 8 keep changing in their own folders. To bring the latest into this site:
+
+```
+python tools/sync_designs.py
+git add -A && git commit -m "Sync Design 7 and 8" && git push
+```
+
+The script copies `../design-7-photoreal-3d` into `designer/` and `../design-8-real-room` into `studio/`.
+It takes the god picture tiles out and adds the showroom hooks again. It prints what changed.
+If Design 8's code has moved so much that a hook no longer fits, it stops and says which one.
+
+The claude.ai copy holds the home page, the screen player and the 3D rooms. Its "Full design maker" button opens the website.
+
 ## Notes
 
 * The marble names of the ambientCG textures are sample names. Rename them in `showroom.js` (`names`) to the shop's real slab names.
