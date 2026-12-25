@@ -439,6 +439,7 @@ html.show #c{cursor:none}
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -1088,7 +1089,7 @@ async function loadRoom(id, first) {
   const lm = {};
   const hdOK = (SHOW || /[?&]hd=1/.test(location.search)) && meta.hd; meta._hdOn = !!(hdOK && meta.hd.length);
   const lmP = meta.has.map(h => { const [g, m] = h.split('_'); return T(loadTex(base + 'lm_' + h + (hdOK && meta.hd.includes(h) ? '_hd' : '') + '.jpg', { linear: true, flip: false, clamp: true }).then(t => { t.channel = 1; (lm[g] ||= {})[m] = t; }), 'Light baked in the studio'); });
-  const glbP = T(asset(base + 'room.glb').then(u => new GLTFLoader().loadAsync(u)), 'Room and furniture');
+  const glbP = T(asset(base + 'room.glb').then(u => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(u)), 'Room and furniture');
   const dk = dkey(meta.room);
   if (!designs[dk]) designs[dk] = {};
   const D = designs[dk];
