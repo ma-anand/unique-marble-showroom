@@ -1,0 +1,176 @@
+"""Bring the latest Design 7 and Design 8 into this showroom folder.
+
+    python tools/sync_designs.py            (from the design-9-showroom folder)
+
+- designer/  <- ../design-7-photoreal-3d   (all files except the .js model copies)
+- studio/    <- ../design-8-real-room      (index.html + assets, without the .js copies, the baker or the v1 room)
+Then, in the copies only:
+- the god picture tiles are taken out (this is a public website); mandala, swans and borders stay
+- studio gets the showroom hooks: local three.js, ?show mode for tv.html, short QR links, setStone, heartbeat
+Designs 7 and 8 themselves are never changed. Prints what changed."""
+import hashlib, json, pathlib, re, shutil, sys
+
+HERE = pathlib.Path(__file__).resolve().parent.parent
+D7 = HERE.parent / 'design-7-photoreal-3d'
+D8 = HERE.parent / 'design-8-real-room'
+GODS = ['ganesh', 'laxmi', 'laxmi-ganesh-saraswati', 'ram-darbar', 'kali-mata', 'shiva', 'om-namah-shivaya']
+GOD_RE = re.compile(r'(^|/)(' + '|'.join(map(re.escape, GODS)) + r')(_th)?\.jpg$')
+
+
+def md5(p):
+    return hashlib.md5(p.read_bytes()).hexdigest()
+
+
+def mirror(src, dst, keep, label):
+    """Copy the files keep(rel) accepts from src to dst; delete files in dst that are no longer wanted."""
+    want = {}
+    for f in src.rglob('*'):
+        if f.is_file():
+            rel = f.relative_to(src).as_posix()
+            if keep(rel):
+                want[rel] = f
+    new = changed = gone = 0
+    for rel, f in want.items():
+        t = dst / rel
+        if not t.exists():
+            new += 1
+        elif t.stat().st_size != f.stat().st_size or md5(t) != md5(f):
+            changed += 1
+        else:
+            continue
+        t.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(f, t)
+    if dst.exists():
+        for t in list(dst.rglob('*')):
+            if t.is_file() and t.relative_to(dst).as_posix() not in want:
+                t.unlink(); gone += 1
+    print(f'{label}: {len(want)} files, {new} new, {changed} changed, {gone} removed')
+
+
+# ---------------------------------------------------------------- copy
+def keep7(rel):
+    if GOD_RE.search(rel) or rel == 'images/shop/pics.js':
+        return False
+    if rel.startswith('models/') and rel.endswith('.js'):
+        return False
+    return True
+
+
+def keep8(rel):
+    if rel == 'index.html':
+        return True
+    if not rel.startswith('assets/') or GOD_RE.search(rel):
+        return False
+    if rel in ('assets/room.glb',) or rel.startswith('assets/lm/'):
+        return False                                   # the first prototype's room, not used by the page
+    if rel.endswith('.js'):
+        return rel in ('assets/rooms.js', 'assets/catalog.js', 'assets/meta.js')
+    return True
+
+
+# ---------------------------------------------------------------- god pictures out of the code
+KEYS = r'(?:gGanesh|gLaxmi2|gLaxmi|gRam|gKali|gShiva|bOm)'
+ENTRY = re.compile(KEYS + r":\s*\[[^\]]*\],?\s*")
+SWAP = {"'gGanesh'": "'gMandala'", "'gLaxmi'": "'gSwans'", "'gShiva'": "'gMandala'"}
+
+
+def strip_gods(s):
+    s = ENTRY.sub('', s)
+    for a, b in SWAP.items():
+        s = s.replace(a, b)
+    left = re.findall(KEYS + r'\b', s)
+    if left:
+        raise SystemExit('god picture keys still in the page: ' + ', '.join(sorted(set(left))))
+    return s
+
+
+# ---------------------------------------------------------------- showroom hooks in studio/index.html
+def patch_studio(s):
+    def rep(old, new):
+        nonlocal s
+        n = s.count(old)
+        if n != 1:
+            raise SystemExit(f'Design 8 has changed where the showroom hook goes ({n} matches): {old[:80]!r}')
+        s = s.replace(old, new)
+
+    rep('{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}',
+        '{"imports":{"three":"../vendor/three/build/three.module.js","three/addons/":"../vendor/three/jsm/"}}')
+    rep('</head>', """<script>if (/[?&]show/.test(location.search)) document.documentElement.classList.add('show');</script>
+<style>
+html.show .hdr,html.show #panel,html.show .rtabs,html.show #inside,html.show #hint,html.show .dock,html.show #hot,
+html.show #toast,html.show #busy,html.show #guide,html.show #loader{display:none!important}
+html.show .app{top:0}
+html.show .stage{height:100%!important}
+html.show #c{cursor:none}
+</style>
+</head>""")
+    rep("const SHOT = /[?&]shot/.test(location.search);",
+        "const SHOT = /[?&]shot/.test(location.search);\nconst SHOW = /[?&]show/.test(location.search);              // the showroom TV player drives this page")
+    rep("const PR_MAX = Math.min(devicePixelRatio, MOB ? 1.5 : 2); let prNow = PR_MAX;",
+        "const QPR = parseFloat((location.search.match(/[?&]pr=([\\d.]+)/) || [])[1]);\n"
+        "const PR_MAX = QPR > 0 ? QPR : SHOW ? Math.min(devicePixelRatio, 1) : Math.min(devicePixelRatio, MOB ? 1.5 : 2); let prNow = PR_MAX;")
+    rep("const canvas = $('#c');",
+        "const canvas = $('#c');\ncanvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (SHOW) setTimeout(() => location.reload(), 1200); });")
+    rep("if (k === 'centre' && !SHOT && view === 'centre')", "if (k === 'centre' && !SHOT && !SHOW && view === 'centre')")
+    rep("if (!guided && !SHOT) setTimeout", "if (!guided && !SHOT && !SHOW && !fromTV) setTimeout")
+    rep("function writeHash() { if (ART || !roomId) return;", "function writeHash() { if (ART || SHOW || !roomId) return;")
+    rep("if (look.spin && !look.drag && !look.glide) { look.yaw += 0.00011 * dt; applyLook(); }",
+        "if (look.spin && !look.drag && !look.glide) { look.yaw += (look.spinV || 0.00011) * dt; applyLook(); }")
+    rep("""  if (id && P.get('d')) { try { designs[dkey(ROOMS[id].room)] = JSON.parse(unb64(P.get('d'))); } catch {} }
+  return id;""", """  if (id && P.get('d')) { try { designs[dkey(ROOMS[id].room)] = JSON.parse(unb64(P.get('d'))); } catch {} }
+  if (id && P.get('s')) {
+    const D = designs[dkey(ROOMS[id].room)] ||= {};
+    for (const part of P.get('s').split('~')) {
+      const [k, v] = part.split('.'), sf = ROOMS[id].surfaces.find(x => x.k === k);
+      if (sf && v) D[k] = stoneState(D[k] || defState(ROOMS[id].room, sf), v);
+    }
+  }
+  fromTV = P.get('src') === 'tv';
+  return id;""")
+    rep("let started = false;", """let started = false, fromTV = false;
+// put a stone (or a paint, '#rrggbb' / 6 hex digits) on a surface state
+function stoneState(st, v, extra) {
+  if (IK[v]) st = { ...st, mode: 'stone', k: v, ...(st.mode === 'paint' ? { f: 'p', size: 'bm', gw: 0 } : {}) };
+  else if (/^#?[0-9a-f]{6}$/i.test(v)) st = { ...st, mode: 'paint', paint: v[0] === '#' ? v : '#' + v, f: 'm' };
+  return { ...st, ...(extra || {}) };
+}
+async function setStone(k, v, extra, o = {}) {
+  const sf = SF(k); if (!sf) return false;
+  state[k] = stoneState(state[k] || defState(RM.room, sf), v, extra);
+  await applySurface(k, o); return true;
+}""")
+    rep("  window.__d8 = { setNight, goView, loadRoom, selectSurf, openPanel, state: () => state, applySurface, changed, tab, rooms };",
+        """  window.__d8 = { setNight, goView, loadRoom, selectSurf, openPanel, state: () => state, applySurface, changed, tab, rooms,
+    setStone, glow, spin, look, glideTo, dirOf, surfView, snapshot, items: IK, roomList: ROOMS, label: RLABEL, hindi: HINDI,
+    views: () => VIEWS, meta: () => RM, roomId: () => roomId, night: () => night, camera: () => camera };
+  if (fromTV) setTimeout(() => toast('This is the design from our showroom screen · change anything you like'), 1200);""")
+    rep("  const dt = Math.min(64, now - lastT); lastT = now;",
+        "  const dt = Math.min(64, now - lastT); lastT = now; window.__beat = (window.__beat || 0) + 1;")
+    return s
+
+
+def fix_text(path, fn):
+    s = path.read_text(encoding='utf-8')
+    path.write_text(fn(s), encoding='utf-8', newline='\n')
+
+
+def main():
+    for d in (D7, D8):
+        if not d.exists():
+            raise SystemExit('Not found: ' + str(d))
+    before = {p: md5(p) for p in (HERE / 'designer/room-360.html', HERE / 'studio/index.html') if p.exists()}
+    mirror(D7, HERE / 'designer', keep7, 'designer (Design 7)')
+    mirror(D8, HERE / 'studio', keep8, 'studio (Design 8)')
+    fix_text(HERE / 'designer/room-360.html', strip_gods)
+    fix_text(HERE / 'studio/index.html', lambda s: patch_studio(strip_gods(s)))
+    off = HERE / 'designer/offline-files.json'
+    J = json.loads(off.read_text(encoding='utf-8'))
+    J['files'] = [f for f in J['files'] if (HERE / 'designer' / f).exists()]
+    off.write_text(json.dumps(J, indent=1), encoding='utf-8', newline='\n')
+    for p, h in before.items():
+        print(p.relative_to(HERE).as_posix(), 'changed' if md5(p) != h else 'same')
+    print('done')
+
+
+if __name__ == '__main__':
+    main()
