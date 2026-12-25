@@ -105,15 +105,15 @@ html.show #c{cursor:none}
 </style>
 </head>""")
     rep("const SHOT = /[?&]shot/.test(location.search);",
-        "const SHOT = /[?&]shot/.test(location.search);\nconst SHOW = /[?&]show/.test(location.search);              // the showroom TV player drives this page")
+        "const SHOT = /[?&]shot/.test(location.search);\nconst TVSHOW = /[?&]show/.test(location.search);              // the showroom TV player drives this page")
     rep("const PR_MAX = Math.min(devicePixelRatio, MOB ? 1.5 : 2); let prNow = PR_MAX;",
         "const QPR = parseFloat((location.search.match(/[?&]pr=([\\d.]+)/) || [])[1]);\n"
-        "const PR_MAX = QPR > 0 ? QPR : SHOW ? Math.min(devicePixelRatio, 1) : Math.min(devicePixelRatio, MOB ? 1.5 : 2); let prNow = PR_MAX;")
+        "const PR_MAX = QPR > 0 ? QPR : TVSHOW ? Math.min(devicePixelRatio, 1) : Math.min(devicePixelRatio, MOB ? 1.5 : 2); let prNow = PR_MAX;")
     rep("const canvas = $('#c');",
-        "const canvas = $('#c');\ncanvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (SHOW) setTimeout(() => location.reload(), 1200); });")
-    rep("if (k === 'centre' && !SHOT && view === 'centre')", "if (k === 'centre' && !SHOT && !SHOW && view === 'centre')")
-    rep("if (!guided && !SHOT) setTimeout", "if (!guided && !SHOT && !SHOW && !fromTV) setTimeout")
-    rep("function writeHash() { if (ART || !roomId) return;", "function writeHash() { if (ART || SHOW || !roomId) return;")
+        "const canvas = $('#c');\ncanvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (TVSHOW) setTimeout(() => location.reload(), 1200); });")
+    rep("if (k === 'centre' && !SHOT && view === 'centre')", "if (k === 'centre' && !SHOT && !TVSHOW && view === 'centre')")
+    rep("if (!guided && !SHOT) setTimeout", "if (!guided && !SHOT && !TVSHOW && !fromTV) setTimeout")
+    rep("function writeHash() { if (ART || !roomId) return;", "function writeHash() { if (ART || TVSHOW || !roomId) return;")
     rep("if (look.spin && !look.drag && !look.glide) { look.yaw += 0.00011 * dt; applyLook(); }",
         "if (look.spin && !look.drag && !look.glide) { look.yaw += (look.spinV || 0.00011) * dt; applyLook(); }")
     rep("""  if (id && P.get('d')) { try { designs[dkey(ROOMS[id].room)] = JSON.parse(unb64(P.get('d'))); } catch {} }
