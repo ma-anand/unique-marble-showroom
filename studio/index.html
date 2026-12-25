@@ -43,6 +43,7 @@ body.night .hdr{background:#0f0e0c}
 .seg{position:relative;display:flex;padding:4px;border-radius:999px;gap:2px;background:rgba(255,255,255,.1)}
 .seg button{position:relative;z-index:1;border:0;background:none;padding:7px 14px;border-radius:999px;font-weight:700;font-size:13.5px;display:flex;gap:7px;align-items:center;color:#e9e3d6;transition:color .5s}
 .seg button.on{color:#1b1712}
+#furnSeg{margin-left:8px}
 .seg .pill{position:absolute;top:4px;bottom:4px;border-radius:999px;background:#d7b878;transition:left .6s var(--ease),width .6s var(--ease)}
 .ib{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:0;flex:none}
 .ib svg,.seg svg{width:17px;height:17px}
@@ -147,6 +148,14 @@ body.night .chips button.on{color:#1b1712}
 .cust{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12.5px;color:var(--ink2)}
 .cust input{width:74px;border:1px solid var(--line2);background:var(--glass2);border-radius:9px;padding:7px 9px;font-size:13px;outline:none}
 .sws{display:flex;gap:7px;flex-wrap:wrap}
+.cpick{display:inline-flex;align-items:center;gap:9px;margin-top:10px;padding:5px 12px 5px 5px;border:1px solid var(--line2);border-radius:999px;font-size:12.5px;font-weight:650;cursor:pointer}
+.cpick.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.cpick .cw{position:relative;width:26px;height:26px;border-radius:50%;background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);overflow:hidden}
+.cpick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
+.estog{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;border:1px solid var(--line2);background:var(--glass2);border-radius:14px;padding:10px 12px;text-align:left;color:var(--ink);transition:border-color .3s}
+.estog canvas{width:110px;height:16px;border-radius:3px;flex:none;box-shadow:0 0 0 5px #9a958c inset}
+.estog b{display:block;font-size:13px}.estog small{display:block;font-size:11.5px;color:var(--ink3);margin-top:2px}
+.estog.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 .sws button{width:28px;height:28px;border-radius:50%;border:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);transition:transform .25s var(--ease)}
 .sws button.on{box-shadow:0 0 0 2px var(--glass),0 0 0 4px var(--acc)}
 .sws button:hover{transform:scale(1.1)}
@@ -328,6 +337,10 @@ html.show #c{cursor:none}
   <div class="seg" id="tod"><span class="pill"></span>
     <button data-m="0" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg><span>Day</span></button>
     <button data-m="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span>Evening</span></button>
+  </div>
+  <div class="seg" id="furnSeg" title="Show the room with or without furniture"><span class="pill"></span>
+    <button data-f="0" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 11V8.5A2.5 2.5 0 0 1 7.5 6h9A2.5 2.5 0 0 1 19 8.5V11"/><path d="M3.5 11.5a1.5 1.5 0 0 1 3 0V14h11v-2.5a1.5 1.5 0 0 1 3 0V17h-17z"/><path d="M5.5 17v2M18.5 17v2"/></svg><span>Furnished</span></button>
+    <button data-f="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 20V7l7-3 7 3v13"/></svg><span>Empty</span></button>
   </div>
   <div class="tools">
     <button class="ib" id="snapBtn" title="Save a picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
@@ -609,17 +622,21 @@ const STONE_MAP = `
   diffuseColor *= col;`;
 
 const patched = [];
+let noFurn = 0;
+const lmKey = g => (g === 'arch' && noFurn && LM.arche) ? 'arche' : g;       // empty room: the light baked without the furniture
 function patch(mat, o) {
-  if (o.lm) { mat.lightMap = LM[o.lm].day; mat.lightMapIntensity = 1; }
+  if (o.lm) { mat.lightMap = LM[lmKey(o.lm)].day; mat.lightMapIntensity = 1; mat.userData.lmg = o.lm; }
   mat.onBeforeCompile = sh => {
+    mat.userData.sh = sh;
     sh.uniforms.uNight = G.uNight;
     let vs = sh.vertexShader, fs = sh.fragmentShader;
     vs = vs.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;' + (o.refl ? '\nuniform mat4 uReflMat; varying vec4 vReflCoord;' : ''))
            .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;' + (o.refl ? '\nvReflCoord = uReflMat * vec4(vWPos, 1.0);' : ''));
     let pre = '\nvarying vec3 vWPos; uniform float uNight;' + HASH;
     if (o.lm) {
-      sh.uniforms.lightMap2 = { value: LM[o.lm].night };
-      sh.uniforms.uLmS = { value: new THREE.Vector2(LMS[o.lm + '_day'], LMS[o.lm + '_night']) };
+      const lk = lmKey(o.lm);
+      sh.uniforms.lightMap2 = { value: LM[lk].night };
+      sh.uniforms.uLmS = { value: new THREE.Vector2(LMS[lk + '_day'], LMS[lk + '_night']) };
       pre += '\nuniform sampler2D lightMap2; uniform vec2 uLmS;';
     }
     if (o.box) {
@@ -1036,6 +1053,7 @@ async function loadRoom(id, first) {
     for (const g in LM) for (const m in LM[g]) LM[g][m].dispose();
   }
   patched.length = 0; floors.length = 0; hideForProbe.length = 0;
+  for (const c of [bitMats, ESM]) for (const k in c) { c[k].dispose(); delete c[k]; }        // they hold the old room's light
   for (const k in SM) delete SM[k];
   RM = meta; roomId = id; roomType = meta.room; LM = lm; LMS = meta.scale; state = D;
   const X = meta.W / 2, Y = meta.D / 2;
@@ -1090,6 +1108,9 @@ async function loadRoom(id, first) {
   mirrorMeshes.forEach(makeMirror);
   for (const k in liveArea) delete liveArea[k];
   liveBuild();
+  tvBuild();
+  srFind(); srBuild();
+  if (noFurn) applyFurn();
   await Promise.all(RM.surfaces.map(sf => applySurface(sf.k, { instant: true })));
   if (RM.extra && RM.extra.pooja) await pjApply();
   scene.add(room);
@@ -1099,7 +1120,7 @@ async function loadRoom(id, first) {
   if (RM.room === 'stairs') VIEWS.overview = { n: 'Overview', p: B2T(-X + 0.45, -Y + 0.4, 1.65), t: B2T(X * 0.5, Y * 0.3, 1.75) };
   Object.assign(VIEWS, moreViews(RM));
   {                                                     // the order of the view buttons, like Design 7
-    const FIRST = ['room', 'centre', 'sfront', 'sclose', 'sedge', 'sup', 'sinkc', 'hob', 'cedge', 'basin', 'wc'], O = {};
+    const FIRST = ['room', 'centre', 'sfront', 'sclose', 'sedge', 'sedge2', 'srail', 'sup', 'sinkc', 'hob', 'cedge', 'basin', 'wc'], O = {};
     for (const k of FIRST) if (VIEWS[k]) O[k] = VIEWS[k];
     for (const k in VIEWS) if (k.startsWith('edge_')) O[k] = VIEWS[k];
     for (const k in VIEWS) if (!O[k] && k !== 'overview') O[k] = VIEWS[k];
@@ -1328,9 +1349,233 @@ function clampCam() {
   p.z = clampN(p.z, -Y + m, Y - m);
 }
 function placeCamera(v) { stopGlide(); setLookFrom(v.p, v.t); }
+/* ---- staircase railing: glass, marble pillars (as on the balcony), steel bars or wood; built here along the stair's glass panels */
+const SRS = {
+  glass: ['Glass + steel', 'Clear glass with a steel handrail. Modern and open.'],
+  glasswood: ['Glass + wood', 'Clear glass with a wooden handrail on top.'],
+  marble: ['Marble pillars', 'Turned stone pillars with a stone handrail and base, like the balcony.'],
+  steel: ['Steel bars', 'Steel bars with a round steel handrail.'],
+  wood: ['Wooden', 'Square wooden pillars with a wooden handrail.'],
+};
+const SR0 = { st: 'glass', sh: 'ring', sp: 'n', k: 's7-makrana' };
+const srOf = () => ({ ...SR0, ...((state.tread || {}).sr || {}) });
+let srG = null, srRuns = [], srBaked = [], srN = 0;
+const srMats = {};
+function srStone(k) {
+  if (!IK[k]) k = RLC.map(x => x[0]).find(x => IK[x]) || Object.keys(IK)[0];
+  if (srMats['s' + k]) return srMats['s' + k];
+  const m = srMats['s' + k] = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, map: WHITE, envMapIntensity: 1 });
+  itemTex(k).then(t0 => { const t = t0.clone(); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(1 / 0.9, 1 / 0.9); t.needsUpdate = true; m.map = t; m.needsUpdate = true; invalidate(); });
+  return m;
+}
+const srWood = () => srMats.wood ||= new THREE.MeshStandardMaterial({ color: new THREE.Color(1.15, 1, 0.9), roughness: 0.45, map: matTex.woodC });
+const srSteel = () => srMats.steel ||= new THREE.MeshStandardMaterial({ color: new THREE.Color(0.7, 0.7, 0.7), roughness: 0.2, metalness: 1 });
+function srFind() {               // each glass panel of the baked stair → a run: bottom line A→B, height, side towards the room
+  srRuns = []; srBaked = [];
+  room.traverse(o => { if (o.isMesh && /^(Glass\d|Rail\d|Post\d)$/.test(o.name)) srBaked.push(o); });
+  for (const o of srBaked) {
+    if (!/^Glass/.test(o.name)) continue;
+    const p = o.geometry.attributes.position, P = [];
+    for (let i = 0; i < p.count; i++) P.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld));
+    const b = new THREE.Box3().setFromPoints(P), ax = b.max.x - b.min.x > b.max.z - b.min.z ? 'x' : 'z', lo = b.min[ax], hi = b.max[ax];
+    const end = v => { const Q = P.filter(q => Math.abs(q[ax] - v) < 0.02); return [Math.min(...Q.map(q => q.y)), Math.max(...Q.map(q => q.y)), Q[0]]; };
+    const [ya, ta, qa] = end(lo), [yb, tb, qb] = end(hi);
+    const A = qa.clone().setY(ya), B = qb.clone().setY(yb), d = B.clone().sub(A).setY(0).normalize();
+    let n = new THREE.Vector3(-d.z, 0, d.x); if (n.dot(A.clone().add(B).multiplyScalar(-0.5).setY(0)) < 0) n.negate();
+    srRuns.push({ A, B, h: Math.min(ta - ya, tb - yb), n });
+  }
+}
+function srBuild() {
+  if (srG) { srG.traverse(o => { if (o.geometry) o.geometry.dispose(); }); srG.removeFromParent(); srG = null; }
+  if (!srRuns.length) return;
+  const o = srOf(), st = o.st, glassOn = st === 'glass' || st === 'glasswood';
+  srBaked.forEach(m => m.layers.set(glassOn && (st === 'glass' || /^(Glass|Post)/.test(m.name)) ? 0 : 1));
+  srN = 0;
+  if (st === 'glass') return;
+  const G = { stone: [], wood: [], steel: [] }, Y = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4();
+  const metricUV = (g, su, sv) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * su, u.getY(i) * sv); return g; };
+  const beam = (r, y0, w, h, ext, mat) => {      // a straight piece along the run's slope, its top or bottom y0 above the bottom line
+    const A = r.A.clone().addScaledVector(r.B.clone().sub(r.A).normalize(), -ext), B = r.B.clone().addScaledVector(r.B.clone().sub(r.A).normalize(), ext);
+    const ex = B.clone().sub(A), L = ex.length(); ex.normalize(); const ey = r.n.clone().cross(ex).normalize();
+    const g = metricUV(new THREE.BoxGeometry(L, h, w), L, h);
+    M.makeBasis(ex, ey, r.n).setPosition(A.clone().add(B).multiplyScalar(0.5).setY((A.y + B.y) / 2 + y0 + h / 2)); g.applyMatrix4(M); G[mat].push(g);
+  };
+  const tube = (r, y0, rad, mat) => {
+    const ex = r.B.clone().sub(r.A), L = ex.length(); ex.normalize();
+    const g = new THREE.CylinderGeometry(rad, rad, L + 0.04, 14); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Y, ex));
+    g.translate((r.A.x + r.B.x) / 2, (r.A.y + r.B.y) / 2 + y0, (r.A.z + r.B.z) / 2); G[mat].push(g);
+  };
+  const along = (r, gap, fn) => { const L = Math.hypot(r.B.x - r.A.x, r.B.z - r.A.z), c = Math.max(2, Math.round(L / gap)); for (let i = 0; i < c; i++) fn(r.A.clone().lerp(r.B, (i + 0.5) / c)); return c; };
+  const posts = [], post = (p, w, h, mat) => { if (posts.some(q => q.distanceTo(p) < 0.1)) return; posts.push(p.clone()); const g = metricUV(new THREE.BoxGeometry(w, h, w), w, h); g.translate(p.x, p.y + h / 2, p.z); G[mat].push(g); };
+  let tmpl = null;
+  if (st === 'marble') {           // the balcony's turned pillar between a stone base and a stone handrail
+    const f = RLS[o.sh] ? RLS[o.sh][1] : RLS.ring[1], L = (0.9 - 0.1) / FT, bh = .22, Ls = L - 2 * bh, parts = [];
+    if (f) { const lg = new THREE.LatheGeometry(f(Ls).map(([q, y]) => new THREE.Vector2(q, y)), 24), u = lg.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 2 * Math.PI * .15, lg.attributes.position.getY(i) + bh); lg.translate(0, bh, 0); parts.push(flat(lg)); lg.dispose(); }
+    else { const b = new THREE.BoxGeometry(.24, Ls, .24); b.translate(0, bh + Ls / 2, 0); parts.push(flat(metricUV(b, .24, Ls))); b.dispose(); }
+    for (const [y, hh] of [[-.15, bh + .15], [bh + Ls, bh + .15]]) { const b = new THREE.BoxGeometry(.4, hh, .4); b.translate(0, y + hh / 2, 0); parts.push(flat(metricUV(b, .4, hh))); b.dispose(); }
+    tmpl = toMetric(mergeGeometries(parts)); parts.forEach(g => g.dispose());
+  }
+  for (const r of srRuns) {
+    if (st === 'glasswood') { beam(r, r.h - 0.005, 0.075, 0.05, 0.03, 'wood'); continue; }
+    if (st === 'marble') {
+      beam(r, 0, 0.2, 0.1, 0.1, 'stone'); beam(r, 0.9, 0.2, 0.09, 0.1, 'stone');
+      srN += along(r, RLG[o.sp][1] * FT, p => { const g = tmpl.clone(); g.translate(p.x, p.y + 0.1, p.z); G.stone.push(g); });
+      post(r.A, 0.24, 1.06, 'stone'); post(r.B, 0.24, 1.06, 'stone');
+    } else if (st === 'steel') {
+      tube(r, 0.95, 0.026, 'steel'); tube(r, 0.06, 0.012, 'steel');
+      along(r, 0.11, p => { const g = new THREE.CylinderGeometry(0.008, 0.008, 0.89, 8); g.translate(p.x, p.y + 0.06 + 0.445, p.z); G.steel.push(g); });
+      for (const p of [r.A, r.B]) if (!posts.some(q => q.distanceTo(p) < 0.1)) { posts.push(p.clone()); const g = new THREE.CylinderGeometry(0.025, 0.025, 0.97, 14); g.translate(p.x, p.y + 0.485, p.z); G.steel.push(g); }
+    } else if (st === 'wood') {
+      beam(r, 0, 0.09, 0.07, 0.05, 'wood'); beam(r, 0.88, 0.09, 0.065, 0.06, 'wood');
+      srN += along(r, 0.14, p => { const g = metricUV(new THREE.BoxGeometry(0.045, 0.84, 0.045), 0.045, 0.84); g.translate(p.x, p.y + 0.05 + 0.42, p.z); G.wood.push(g); });
+      post(r.A, 0.1, 1.02, 'wood'); post(r.B, 0.1, 1.02, 'wood');
+    }
+  }
+  if (tmpl) tmpl.dispose();
+  srG = new THREE.Group(); srG.name = 'stairRail'; room.add(srG);
+  const mat = { stone: srStone(o.k), wood: srWood(), steel: srSteel() };
+  for (const [k, list] of Object.entries(G)) if (list.length) { const g = mergeGeometries(list.map(x => x.index ? x.toNonIndexed() : x)); list.forEach(x => x.dispose()); srG.add(new THREE.Mesh(g, mat[k])); }
+}
+function srHTML() {
+  if (cur !== 'tread' || !srRuns.length) return '';
+  const o = srOf(), ch = (key, list) => `<div class="chips">${list.map(([v, n]) => `<button data-sr="${key}" data-v="${v}" class="${String(o[key]) === String(v) ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  let h = `<div class="ico c3">${Object.entries(SRS).map(([k, [n]]) => `<button data-sr="st" data-v="${k}" class="${o.st === k ? 'on' : ''}">${srIcon(k)}<span>${n}</span></button>`).join('')}</div>`;
+  if (o.st === 'marble') h += `<div class="lbl">Pillar shape</div><div class="ico c3">${Object.entries(RLS).map(([k, [n]]) => `<button data-sr="sh" data-v="${k}" class="${o.sh === k ? 'on' : ''}">${rlIcon(k)}<span>${n}</span></button>`).join('')}</div>
+    <div class="lbl">Stone</div><div class="pics">${RLC.filter(([k]) => IK[k]).map(([k, n]) => `<button data-sr="k" data-v="${k}" class="${o.k === k ? 'on' : ''}"><i style="background-image:${thumb(k)}"></i><span>${n}</span></button>`).join('')}</div>
+    <div class="lbl">Gap between pillars</div>` + ch('sp', Object.entries(RLG).map(([k, [n]]) => [k, n]));
+  return acc('srail', 'Staircase railing', SRS[o.st][0] + (o.st === 'marble' ? ' · ' + ((RLC.find(x => x[0] === o.k) || [])[1] || '') : ''), h + `<p class="fintip">${SRS[o.st][1]}${srN ? ` <b>${srN} pillars.</b>` : ''}</p>`);
+}
+function srIcon(k) {
+  const c = 'currentColor', rail = (y, w = 4) => `<rect x="3" y="${y}" width="28" height="${w}" rx="1.5" fill="${c}"/>`;
+  const body = {
+    glass: `<rect x="5" y="9" width="24" height="36" rx="1" fill="${c}" opacity=".25"/>${rail(5, 3)}`,
+    glasswood: `<rect x="5" y="9" width="24" height="36" rx="1" fill="${c}" opacity=".25"/><rect x="3" y="4" width="28" height="5" rx="2" fill="#8a5a33"/>`,
+    marble: `${rail(4)}${rail(45)}${[9, 17, 25].map(x => `<path d="M${x - 2} 9h4l-1 6c3 4 3 12 0 18l1 12h-4l1-12c-3-6-3-14 0-18z" fill="${c}"/>`).join('')}`,
+    steel: `<rect x="3" y="4" width="28" height="3" rx="1.5" fill="${c}"/>${[7, 11, 15, 19, 23, 27].map(x => `<rect x="${x}" y="7" width="1.4" height="38" fill="${c}"/>`).join('')}<rect x="3" y="44" width="28" height="2" fill="${c}"/>`,
+    wood: `<rect x="3" y="4" width="28" height="5" rx="2" fill="#8a5a33"/>${[8, 15, 22].map(x => `<rect x="${x}" y="9" width="4" height="36" fill="#8a5a33"/>`).join('')}<rect x="3" y="44" width="28" height="4" fill="#8a5a33"/>`,
+  }[k];
+  return `<svg width="30" height="50" viewBox="0 0 34 54" aria-hidden="true">${body}</svg>`;
+}
+/* ---- the TV plays the shop's own screen: shop logo, then RISMAC, with a "Powered by RISMAC GLOBAL" line */
+let tvS = null, rismacImg = null, earthImg = null;
+const imgOK = im => im && im.complete && im.naturalWidth;
+const TVN = [[60, 120], [180, 60], [250, 210], [120, 330], [330, 380], [70, 470], [700, 70], [820, 150], [640, 230], [930, 300], [860, 420]], TVL = [[0, 1], [1, 2], [0, 2], [2, 3], [3, 4], [3, 5], [6, 7], [7, 8], [6, 8], [8, 9], [9, 10], [8, 10]];
+function tvBuild() {
+  if (tvS) { tvS.mesh.geometry.dispose(); tvS.mesh.material.dispose(); tvS.tex.dispose(); tvS.mesh.removeFromParent(); tvS = null; }
+  let tv = null; room.traverse(o => { if (!tv && o.isMesh && o.name === 'TV') tv = o; });
+  if (!tv) return;
+  if (!rismacImg) { rismacImg = new Image(); rismacImg.onload = () => { if (tvS) { drawTV(SHOT ? +((location.search.match(/tvt=([\d.]+)/) || [])[1] || 2) : (performance.now() - tvS.t0) / 1000); invalidate(); } }; asset('brand/rismac.png').then(u => rismacImg.src = u).catch(() => {}); }
+  if (!earthImg) { earthImg = new Image(); earthImg.onload = rismacImg.onload; asset('brand/earth.webp').then(u => earthImg.src = u).catch(() => {}); }
+  const b = new THREE.Box3().setFromObject(tv), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
+  const n = awayFromWall(c), wide = Math.abs(n.x) > 0.5 ? z.z : z.x, deep = Math.abs(n.x) > 0.5 ? z.x : z.z;
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 576;
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(wide - 0.03, z.y - 0.03), new THREE.MeshBasicMaterial({ map: tex, color: 0xe8e8e8 }));
+  m.position.copy(c).addScaledVector(n, deep / 2 + 0.002); m.lookAt(m.position.clone().add(n)); m.name = 'TVScreen';
+  room.add(m); tvS = { mesh: m, cv, g: cv.getContext('2d'), tex, last: -1e9, t0: performance.now() };
+  drawTV(SHOT ? +((location.search.match(/tvt=([\d.]+)/) || [])[1] || 2) : 0);
+}
+function drawTV(t) {
+  const { g, cv } = tvS, W = cv.width, H = cv.height, ss = x => x * x * (3 - 2 * x);
+  const bg = g.createRadialGradient(W * .5, H * .45, 40, W * .5, H * .5, W * .75); bg.addColorStop(0, '#16503f'); bg.addColorStop(1, '#04140f');
+  g.globalAlpha = 1; g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 4; i++) {                                    // slow gold light drifting behind
+    const x = W * (.5 + .42 * Math.sin(t * .23 + i * 1.7)), y = H * (.5 + .35 * Math.cos(t * .19 + i * 2.3)), r = 160 + 60 * Math.sin(t * .3 + i);
+    const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(215,184,120,.16)'); gr.addColorStop(1, 'rgba(215,184,120,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  }
+  const P = 8, k = (t % (2 * P)) / P, slide = Math.floor(k), f = k - slide;
+  const a = f < .12 ? ss(f / .12) : f > .88 ? ss((1 - f) / .12) : 1;   // fade in and out
+  g.globalAlpha = a; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const rise = (1 - a) * 18;
+  if (slide === 0) {
+    const cx = W / 2, cy = H * .36 + rise, R = 70;
+    const mg = g.createRadialGradient(cx - 20, cy - 25, 5, cx, cy, R); mg.addColorStop(0, '#ffffff'); mg.addColorStop(.5, '#e9e4da'); mg.addColorStop(1, '#c9c1b2');
+    g.fillStyle = mg; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+    g.strokeStyle = '#d7b878'; g.lineWidth = 5; g.beginPath(); g.arc(cx, cy, R + 7, 0, 7); g.stroke();
+    g.fillStyle = '#2a2620'; g.font = '560 78px Fraunces, Georgia, serif'; g.fillText('U', cx, cy + 4);
+    g.fillStyle = '#f4efe4'; g.font = '560 64px Fraunces, Georgia, serif'; g.fillText('Unique Marble & Granite', cx, H * .64 + rise);
+    g.fillStyle = '#d7b878'; g.font = '600 25px Manrope, Arial, sans-serif'; g.fillText('M A R B L E   ·   G R A N I T E   ·   T I L E S', cx, H * .75 + rise);
+    const sx = ((t % P) / P) * (W + 600) - 300, sh = g.createLinearGradient(sx - 120, 0, sx + 120, 0);   // a shine passing over the name
+    sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(.5, 'rgba(255,255,255,.22)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = sh; g.fillRect(0, H * .55, W, H * .26);
+  } else {
+    // as on the RISMAC GLOBAL home page: navy, the night Earth with its glow, gold network lines
+    const nv = g.createLinearGradient(0, 0, W, H); nv.addColorStop(0, '#0d2140'); nv.addColorStop(1, '#071326');
+    g.fillStyle = nv; g.fillRect(0, 0, W, H);
+    const gx = W * .8 + 10 * Math.sin(t * .2), gy = H * .5, GR = 300 * (1 + .015 * Math.sin(t * .5));
+    const at = g.createRadialGradient(gx, gy, GR * .9, gx, gy, GR * 1.25); at.addColorStop(0, 'rgba(90,150,230,.35)'); at.addColorStop(1, 'rgba(90,150,230,0)');
+    g.fillStyle = at; g.fillRect(0, 0, W, H);
+    if (imgOK(earthImg)) { g.save(); g.globalAlpha = a * .85; g.filter = 'blur(1.5px)'; g.drawImage(earthImg, gx - GR * 1.06, gy - GR * 1.06, GR * 2.12, GR * 2.12); g.restore(); g.globalAlpha = a; }
+    const sh = g.createLinearGradient(0, 0, W * .75, 0); sh.addColorStop(0, 'rgba(7,19,38,.92)'); sh.addColorStop(.55, 'rgba(7,19,38,.55)'); sh.addColorStop(1, 'rgba(7,19,38,0)');
+    g.fillStyle = sh; g.fillRect(0, 0, W, H);                       // keeps the words clear of the globe
+    g.strokeStyle = 'rgba(212,175,55,.28)'; g.lineWidth = 1.2; g.beginPath(); TVL.forEach(([p, q]) => { g.moveTo(...TVN[p]); g.lineTo(...TVN[q]); }); g.stroke();
+    TVN.forEach(([x, y], i) => { g.fillStyle = `rgba(212,175,55,${(i % 3 ? .45 : .75) * (.6 + .4 * Math.sin(t * 2 + i))})`; g.beginPath(); g.arc(x, y, i % 3 ? 3 : 5, 0, 7); g.fill(); });
+    const lx = 70, LR = 62, ly = H * .34 + rise;
+    g.fillStyle = 'rgba(212,175,55,.18)'; g.beginPath(); g.arc(lx + LR, ly, LR + 12, 0, 7); g.fill();
+    if (imgOK(rismacImg)) { g.save(); g.beginPath(); g.arc(lx + LR, ly, LR, 0, 7); g.clip(); g.drawImage(rismacImg, lx - 2, ly - LR - 2, 2 * LR + 4, 2 * LR + 4); g.restore(); }
+    g.textAlign = 'left'; g.fillStyle = '#9fb0c8'; g.font = '600 24px Manrope, Arial, sans-serif'; g.fillText('POWERED BY', lx + 2 * LR + 28, ly - 30);
+    g.font = '800 62px Manrope, Arial, sans-serif'; const w1 = g.measureText('RISM').width, w2 = g.measureText('A').width, w3 = g.measureText('C GLOBAL').width, x0 = lx + 2 * LR + 26, y0 = ly + 22;
+    g.fillStyle = '#ffffff'; g.fillText('RISM', x0, y0); g.fillStyle = '#22c38e'; g.fillText('A', x0 + w1, y0); g.fillStyle = '#ffffff'; g.fillText('C GLOBAL', x0 + w1 + w2, y0);
+    g.fillStyle = '#d4af37'; g.font = '500 44px Manrope, Arial, sans-serif'; g.fillText('Holdings', x0, y0 + 60);
+    g.fillStyle = '#c9d3e2'; g.font = '500 25px Manrope, Arial, sans-serif'; g.fillText('Enterprise Platforms & Subsidiary Divisions', lx, H * .74 + rise);
+    g.strokeStyle = 'rgba(212,175,55,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(lx, H * .66 + rise); g.lineTo(lx + 120, H * .66 + rise); g.stroke();
+  }
+  g.globalAlpha = 1; g.textAlign = 'right';                       // the line that stays at the bottom
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, H - 44, W, 44);
+  g.fillStyle = '#d7b878'; g.fillRect(0, H - 44, W * ((t % P) / P), 2);
+  if (imgOK(rismacImg)) { g.save(); g.beginPath(); g.arc(W - 30, H - 22, 15, 0, 7); g.clip(); g.drawImage(rismacImg, W - 46, H - 38, 32, 32); g.restore(); }
+  g.fillStyle = '#e9e3d6'; g.font = '600 19px Manrope, Arial, sans-serif'; g.fillText('Powered by RISMAC GLOBAL', W - 54, H - 21);
+  tvS.tex.needsUpdate = true;
+}
+function tvStep(now) {
+  if (!tvS || SHOT || now - tvS.last < 80) return;
+  tvS.last = now;
+  const sp = new THREE.Sphere(tvS.mesh.getWorldPosition(new THREE.Vector3()), 1), fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  if (!fr.intersectsSphere(sp)) return;                              // only while the TV is on screen
+  drawTV((now - tvS.t0) / 1000); invalidate(1);
+}
+/* ---- furniture on / off */
+const FURN_RE = /^(Sofa|SofaLeg|Pillow|Rug|Mat|OutRug|BedBase|BedPlinth|Headboard$|Mattress|Duvet|Throw|Cushion|TableTop|TableLeg|Board|Canister|CanLid|Kettle|Jar|Plate|Bowl|Utensil|UtHead|UtRail|Bottle|Soap|Tumbler|Brush|Roll|Towel$|Towel2|ToiletRoll|Books|KeyBowl|ScooterCover|SHandle|SMirror|SStand|SWheel|CarCover|Wheel|Chowki|Urli|HangPot|HangRope|RailPot|RailFlowers|HoseReel|HoseCore|Clock|Pic|ArtCanvas|ArtFrame|StairPic|DoorPic|potted_plant)/;
+const isFurn = n => !!n && n !== room && (n.userData.furn || n.userData.lm === 'furn' || FURN_RE.test(n.name || ''));
+function furnPill() {
+  const p = $('#furnSeg .pill'), bs = $('#furnSeg').querySelectorAll('button'), b = bs[noFurn];
+  bs.forEach((x, i) => x.classList.toggle('on', i === noFurn));
+  if (b && b.offsetWidth) { p.style.left = b.offsetLeft + 'px'; p.style.width = b.offsetWidth + 'px'; }
+}
+function applyFurn() {
+  furnPill();
+  if (!room) return;
+  room.traverse(o => { if (o.isMesh && (isFurn(o) || isFurn(o.parent))) o.layers.set(noFurn ? 1 : 0); });
+  for (const m of patched) {
+    if (m.userData.lmg !== 'arch') continue;
+    const k = lmKey('arch'); m.lightMap = LM[k].day;
+    const sh = m.userData.sh; if (sh && sh.uniforms.lightMap2) { sh.uniforms.lightMap2.value = LM[k].night; sh.uniforms.uLmS.value.set(LMS[k + '_day'], LMS[k + '_night']); }
+  }
+  invalidate(); setTimeout(updateEnv, 60);
+}
+function setFurn(v) { if (v === noFurn) return; holdFrame(); noFurn = v; applyFurn(); releaseFrame(500); if (v && !LM.arche) toast('Furniture hidden · the empty-room light comes with the next studio bake'); }
+// which surface a view is about: a few by name, the rest by what is in the middle of the view
+const VIEW_SURF = { srail: 'tread', sfront: 'tread', sclose: 'tread', sedge: 'tread', sedge2: 'tread', sup: 'tread', staircase: 'tread', gallery: 'tread', sinkc: 'counter', hob: 'counter', cedge: 'counter', sink: 'counter', platform: 'counter', basin: 'vanity', vanity: 'vanity', console: 'console', headboard: 'headboard', feature: 'feature', floor: 'floor', close: 'floor', pildes: 'pildes', base: 'pilbase', railclose: 'rail', rail: 'rail', pil: 'pillar' };
+// the other way round: tapping a dot or a surface name turns the camera to it
+const SURF_VIEW = { tread: 'sfront', counter: 'sinkc', vanity: 'basin', console: 'console', headboard: 'headboard', pildes: 'pildes', rail: 'railclose' };
+function focusSurf(k) {
+  if (!SM[k] || !VIEWS) return;
+  let v = SURF_VIEW[k] && VIEWS[SURF_VIEW[k]] ? SURF_VIEW[k] : Object.keys(VIEWS).find(x => x !== '_sel' && !/^edge_|edge/.test(x) && (VIEW_SURF[x] === k || x === k));
+  if (!v) { const sv = surfView(k); if (!sv) return; VIEWS._sel = sv; v = '_sel'; }
+  if (view !== v) goView(v);
+}
+function viewSurf(k) {
+  const v = VIEWS[k]; if (!v) return null;
+  for (const c of [VIEW_SURF[k], /^edge_/.test(k) ? k.slice(5) : null, SM[k] ? k : null]) if (c && SM[c]) return c;
+  if (/floor/i.test(v.n) && SM.floor) return 'floor';
+  if (/^(centre|overview)$/.test(k)) return null;                                     // the whole room: keep what is picked
+  ray.set(v.p, v.t.clone().sub(v.p).normalize()); ray.far = 30;
+  const hit = ray.intersectObject(room, true).find(x => x.object.userData.surf && SM[x.object.userData.surf] && !x.object.material.transparent);
+  return hit ? hit.object.userData.surf : null;
+}
 function goView(k, dur) {
   const v = VIEWS[k]; if (!v) return; view = k;
-  if (k !== '_sel' && typeof viewGroup === 'function') { const g = viewGroup(k, v); if (g !== vgOpen) { vgOpen = g; renderViews(); } }
+  if (typeof viewGroup === 'function') { const g = k === '_sel' ? 'close' : viewGroup(k, v); if (g !== vgOpen) { vgOpen = g; renderViews(); } }
   markView(k);
   const d = camera.position.distanceTo(v.p);
   glideTo(v.p, dirOf(v.p, v.t), 1, dur || clampN(700 + d * 260, 900, 1900), () => { writeHash(); if (k === 'centre' && !SHOT && !SHOW && view === 'centre') { spin(true); toast('Turning slowly so you see every wall · touch to stop'); } });
@@ -1506,7 +1751,7 @@ function railParts(rails, runs, add) {
 // a profile is drawn side-on: x = distance back from the front, y = height (0 = underside, t = top)
 const arcP = (cx, cy, r, a0, a1, n = 10) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
 const EDGES = {
-  single: ['Single moulding', 'Top corner rounded. The most common step edge.', t => { const r = t * 0.85; return [[0, 0], ...arcP(r, t - r, r, Math.PI, Math.PI / 2)]; }],
+  single: ['Single moulding', 'Top corner rounded. The most common edge for steps and counters.', t => { const r = t * 0.85; return [[0, 0], ...arcP(r, t - r, r, Math.PI, Math.PI / 2)]; }],
   double: ['Double moulding', 'A second strip under the front: twice as thick, two rounded beads.', t => [...arcP(t / 2, -t / 2, t / 2, -Math.PI / 2, -1.5 * Math.PI), ...arcP(t / 2, t / 2, t / 2, -Math.PI / 2, -1.5 * Math.PI).slice(1)]],
   full: ['Full round', 'The whole front is rounded (bullnose).', t => arcP(t / 2, t / 2, t / 2, -Math.PI / 2, -1.5 * Math.PI, 12)],
   hpolish: ['H polish', 'Straight cut with small polished bevels on both corners.', t => { const c = t * 0.3; return [[c, 0], [0, c], [0, t - c], [c, t]]; }],
@@ -1517,6 +1762,64 @@ const EDGES = {
 };
 const EDGE_SURF = { tread: 'single', counter: 'single', vanity: 'single', console: 'square' };
 const edgeOf = k => (state[k] && EDGES[state[k].edge]) ? state[k].edge : EDGE_SURF[k];
+/* ---- step bit (as in Design 7's step lines): a 1-inch strip of another stone set into each step near the front, or grooves, or a metal anti-skid strip */
+const IN = 0.0254;
+const BITS = { none: ['None', 'Plain step top.'], bit: ['Stone bit', 'A strip of a second stone set into every step near the front edge.'], groove: ['Grooves', 'Cut lines near the front: they stop feet slipping.'], metal: ['Metal strip', 'A brass or steel anti-skid strip set into every step.'] };
+const BIT0 = { bit: 'none', bw: 1, bo: 2, bn: 2, bm: 'gold' };
+const bitOf = () => ({ ...BIT0, ...Object.fromEntries(Object.keys(BIT0).filter(k => state.tread && state.tread[k] != null).map(k => [k, state.tread[k]])) });
+function bitLines(o) {          // [from, to] in metres back from the front face of the step
+  const a = o.bo * IN;
+  if (o.bit === 'bit') return [[a, a + o.bw * IN]];
+  if (o.bit === 'groove') return Array.from({ length: o.bn }, (_, i) => [a + i * 0.016, a + i * 0.016 + 0.004]);
+  if (o.bit === 'metal') return [[a, a + 1.5 * IN]];
+  return [];
+}
+const bitMats = {};
+function bitMat(o) {
+  if (o.bit === 'metal') return MT[o.bm === 'steel' ? 'steel' : 'gold'];
+  if (o.bit === 'groove') return bitMats.groove ||= patch(plainMat([0.07, 0.07, 0.07], 0.8), { lm: 'arch' });
+  const k = IK[state.tread.k2] ? state.tread.k2 : 'marquina';
+  if (bitMats[k]) return bitMats[k];
+  const m = bitMats[k] = patch(plainMat([1, 1, 1], 0.16, { map: WHITE }), { lm: 'arch', box: true });
+  itemTex(k).then(t0 => { const t = t0.clone(); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(1 / 0.9, 1 / 0.9); t.needsUpdate = true; m.map = t; m.needsUpdate = true; invalidate(); });
+  return m;
+}
+/* ---- coloured strip between two stones (as in Design 7): cream base with glitter pieces */
+const ESP = { slant: 'Slanted pieces', box: 'Straight pieces', dia: 'Diamonds', tri: 'Triangles', plain: 'One colour' };
+const ESB = { cream: ['Cream', '#ead9bd'], white: ['White', '#f3f0ea'], black: ['Black', '#191817'], grey: ['Grey', '#8a8782'], gold: ['Gold stone', '#c9a45c'] };
+const ESC = { green: ['Green', '#0b4a26', '#169a4c', '#7df0a4'], red: ['Red', '#6d1408', '#d5341c', '#ff9a7a'], gold: ['Gold', '#5c4308', '#b98d1c', '#ffe58a'], blue: ['Blue', '#0b2566', '#2a5bd0', '#9cc0ff'], silver: ['Silver', '#6c7074', '#b9bec3', '#ffffff'], copper: ['Copper', '#5d2a12', '#b8643a', '#ffc39c'], purple: ['Purple', '#36124f', '#7b35b0', '#d9a5ff'], pink: ['Pink', '#7a1544', '#dc4b8c', '#ffc0dd'], black: ['Black', '#0b0b0c', '#2c2c30', '#a9a9b2'] };
+const ESH = [[6, '¼ inch'], [9, '⅜ inch'], [12, '½ inch'], [19, '¾ inch']];
+const ESS = [['Green, red, gold', ['green', 'red', 'gold']], ['All gold', ['gold', 'gold', 'gold']], ['Red and gold', ['red', 'gold', 'red']], ['Blue and silver', ['blue', 'silver', 'blue']], ['All silver', ['silver', 'silver', 'silver']]];
+const ES0 = { ip: 'slant', ib: 'cream', i1: 'green', i2: 'red', i3: 'gold', ih: 9 }, ESL = 0.183;     // ESL = metres until the colours start again
+const esOf = k => ({ ...ES0, ...((state[k] && state[k].es) || {}) });
+const esIsOn = k => !!(state[k] && ((state[k].es || {}).on || state[k].edge === 'inlay'));       // the strip goes with any edge profile
+function esDraw(g, w, h, o, per) {
+  let sd = 31; const r = () => (sd = (sd * 9301 + 49297) % 233280) / 233280, C = [o.i1, o.i2, o.i3], u = per / 3;
+  g.fillStyle = ESB[o.ib][1]; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < w * h / 90; i++) { g.fillStyle = r() < .5 ? 'rgba(255,255,255,.10)' : 'rgba(70,45,15,.07)'; g.fillRect(r() * w, r() * h, 1 + r() * 5, 1); }
+  const spark = (pts, k, x0, x1) => {
+    g.save(); g.beginPath(); pts.forEach(([X, Y], j) => j ? g.lineTo(X, Y) : g.moveTo(X, Y)); g.closePath(); g.clip();
+    const [, a, b, c] = ESC[k]; g.fillStyle = b; g.fillRect(x0, 0, x1 - x0, h);
+    const sz = Math.max(1, h / 34); for (let i = 0; i < (x1 - x0) * h / (sz * sz * 2.1); i++) { const q = r(); g.fillStyle = q < .46 ? a : q < .86 ? b : c; const z = sz * (.7 + r() * 1.1); g.fillRect(x0 + r() * (x1 - x0), r() * h, z, z); }
+    const t = g.createLinearGradient(0, 0, 0, h); t.addColorStop(0, 'rgba(0,0,0,.42)'); t.addColorStop(.3, 'rgba(0,0,0,0)'); g.fillStyle = t; g.fillRect(x0, 0, x1 - x0, h); g.restore();
+  };
+  if (o.ip === 'plain') { spark([[0, 0], [w, 0], [w, h], [0, h]], o.i1, 0, w); return; }
+  const n = Math.ceil(w / u) + 1;
+  for (let i = -1; i < n; i++) {
+    const x = i * u, k = C[((i % 3) + 3) % 3];
+    if (o.ip === 'slant') { const sl = h * .62; spark([[x + u * .2 + sl, 0], [x + u * .66 + sl, 0], [x + u * .66, h], [x + u * .2, h]], k, x + u * .2, x + u * .66 + sl); }
+    else if (o.ip === 'box') spark([[x + u * .27, 0], [x + u * .73, 0], [x + u * .73, h], [x + u * .27, h]], k, x + u * .27, x + u * .73);
+    else { const m = Math.max(1, Math.round(u / (h * 1.9))), q = u / m; for (let j = 0; j < m; j++) { const X = x + j * q; if (o.ip === 'dia') spark([[X + q / 2, h * .03], [X + q * .96, h / 2], [X + q / 2, h * .97], [X + q * .04, h / 2]], k, X, X + q); else spark([[X, h], [X + q / 2, 0], [X + q, h]], k, X, X + q); } }
+  }
+}
+const ESM = {};
+function esMat(o) {
+  const key = [o.ip, o.ib, o.i1, o.i2, o.i3, o.ih].join(); if (ESM[key]) return ESM[key];
+  const c = document.createElement('canvas'); c.width = 2048; c.height = Math.max(40, Math.round(2048 * o.ih / 1000 / ESL)); esDraw(c.getContext('2d'), c.width, c.height, o, c.width);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8;
+  return ESM[key] = patch(plainMat([1, 1, 1], 0.16, { map: t }), { lm: 'arch' });
+}
+const esGlit = k => `radial-gradient(circle at 30% 30%,${ESC[k][3]} 0 8%,transparent 9%),radial-gradient(circle at 68% 60%,${ESC[k][3]} 0 7%,transparent 8%),radial-gradient(circle at 45% 78%,${ESC[k][1]} 0 10%,transparent 11%),${ESC[k][2]}`;
 // the strip that sits in front of the flat front face: f = how far it stands out, h = height
 function edgeStrip(edge, t) {
   const pts = EDGES[edge][2](t), P = Math.max(...pts.map(p => p[0]));
@@ -1548,7 +1851,13 @@ function edgeBuild() {
   edgeG = new THREE.Group(); edgeG.name = 'edges'; room.add(edgeG);
   src.forEach((o, si) => {
     const k = o.userData.surf, edge = edgeOf(k), b = boxes[si], t = Math.min(0.06, b.max.y - b.min.y);
-    const poly = edgeStrip(edge, t); if (!poly || t < 0.01) return;
+    let poly = edgeStrip(edge, t); if (t < 0.01) return;
+    const esOn = esIsOn(k), sH0 = esOf(k).ih / 1000;
+    if (poly && esOn && edge === 'double') {                          // the lower bead moves down; the strip sits in the groove between the beads
+      const j = poly.findIndex(([f, h]) => Math.abs(h) < 1e-6);
+      poly = poly.map(([f, h]) => [f, h < -1e-6 ? h - sH0 : h]);
+      if (j > 0) poly.splice(j, 0, [poly[j][0], -sH0]);
+    }
     const c = b.getCenter(new V3()), D = edgeDir(o, k, c), A = new V3(D.z !== 0 ? 1 : 0, 0, D.x !== 0 ? 1 : 0);
     const front = D.x + D.z > 0 ? (D.x ? b.max.x : b.max.z) : (D.x ? b.min.x : b.min.z);
     const a0 = A.x ? b.min.x : b.min.z, a1 = A.x ? b.max.x : b.max.z;
@@ -1562,10 +1871,10 @@ function edgeBuild() {
     }
     // light: the lightmap along the top front edge of this piece
     // (only the flat top face, a little in from its edges, so the light comes from inside one patch of the lightmap)
-    const g0 = o.geometry, pos = g0.attributes.position, nor = g0.attributes.normal, uv1 = g0.attributes.uv1, w = new V3(), nw = new V3(), nm = new THREE.Matrix3().getNormalMatrix(o.matrixWorld);
+    const g0 = o.geometry, pos = g0.attributes.position, nor = g0.attributes.normal, uv1 = g0.attributes.uv1, uv0 = g0.attributes.uv, w = new V3(), nw = new V3(), nm = new THREE.Matrix3().getNormalMatrix(o.matrixWorld);
     const top = []; for (let i = 0; i < pos.count; i++) {
       nw.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize(); if (nw.y < 0.95) continue;
-      w.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); top.push([D.x ? w.x : w.z, A.x ? w.x : w.z, uv1.getX(i), uv1.getY(i)]);
+      w.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); top.push([D.x ? w.x : w.z, A.x ? w.x : w.z, uv1.getX(i), uv1.getY(i), uv0.getX(i), uv0.getY(i)]);
     }
     if (top.length < 3) return;
     const fr = sg_ => top.reduce((m, q) => sg_ > 0 ? Math.max(m, q[0]) : Math.min(m, q[0]), sg_ > 0 ? -1e9 : 1e9);
@@ -1575,28 +1884,85 @@ function edgeBuild() {
     const qa = pick(amin), qb = pick(amax), qc = top.reduce((m, q) => Math.abs(q[0] - fBack) < Math.abs(m[0] - fBack) ? q : m, top[0]);
     const inset = (q, k_) => [q[2] + (qc[2] - q[2]) * k_, q[3] + (qc[3] - q[3]) * k_];         // 8% towards the back edge
     const lo = [qa[1], inset(qa, 0.08)], hi = [qb[1], inset(qb, 0.08)];
+    // stone pattern: carry on from the top's own front edge, over and down the edge (as the slab really is), so each piece shows its own veins
+    const pickB = aEnd => { let best = null, bd = 1e9; for (const q of top) { const d = Math.abs(q[0] - fBack) * 4 + Math.abs(q[1] - aEnd); if (d < bd) { bd = d; best = q; } } return best; };
+    const qaB = pickB(amin), dep = Math.max(0.05, Math.abs(fEdge - fBack)), uo = [(qa[4] - qaB[4]) / dep, (qa[5] - qaB[5]) / dep];
+    const U0 = (a, f, h) => { const s_ = hi[0] - lo[0] > 1e-4 ? THREE.MathUtils.clamp((a - lo[0]) / (hi[0] - lo[0]), 0, 1) : 0, d = (t - h) + f; return [qa[4] + (qb[4] - qa[4]) * s_ + uo[0] * d, qa[5] + (qb[5] - qa[5]) * s_ + uo[1] * d]; };
     const P = [], UV = [], UV1 = [], sg = D.x + D.z > 0 ? 1 : -1;
     const at = (a, f, h) => { const q = new V3().addScaledVector(A, a); if (D.x) q.x = front + sg * f; else q.z = front + sg * f; q.y = b.max.y - t + h; return q; };
     const l1 = a => { const s_ = hi[0] - lo[0] > 1e-4 ? THREE.MathUtils.clamp((a - lo[0]) / (hi[0] - lo[0]), 0, 1) : 0; return [lo[1][0] + (hi[1][0] - lo[1][0]) * s_, lo[1][1] + (hi[1][1] - lo[1][1]) * s_]; };
-    const fc = poly.reduce((s_, p) => s_ + p[0], 0) / poly.length, hc = poly.reduce((s_, p) => s_ + p[1], 0) / poly.length;
+    const fc = poly ? poly.reduce((s_, p) => s_ + p[0], 0) / poly.length : 0, hc = poly ? poly.reduce((s_, p) => s_ + p[1], 0) / poly.length : 0;
     const tri = (p1, p2, p3, a1_, a2_, a3_, uvs, out) => {          // wound so that it faces `out` (or away from the strip's middle)
       const n = p2.clone().sub(p1).cross(p3.clone().sub(p1));
       const o_ = out || p1.clone().add(p2).add(p3).divideScalar(3).sub(at((a1_ + a2_ + a3_) / 3, fc, hc));
       let L = [[p1, a1_, uvs[0]], [p2, a2_, uvs[1]], [p3, a3_, uvs[2]]]; if (n.dot(o_) < 0) L = [L[0], L[2], L[1]];
       for (const [q, a, uv] of L) { P.push(q.x, q.y, q.z); UV.push(...uv); UV1.push(...l1(a)); }
     };
-    for (const [s0, s1] of spans) {
+    // orientation of the outline (closed along the front face): +1 counter-clockwise, -1 clockwise in (f, h)
+    const pOri = poly ? (poly.reduce((A_, p, i) => { const q = poly[(i + 1) % poly.length]; return A_ + p[0] * q[1] - q[0] * p[1]; }, 0) > 0 ? 1 : -1) : 1;
+    if (poly) for (const [s0, s1] of spans) {
       if (s1 - s0 < 0.02) continue;
       for (let i = 0; i < poly.length - 1; i++) {
         const [f0, h0] = poly[i], [f1, h1] = poly[i + 1];
         const q00 = at(s0, f0, h0), q01 = at(s0, f1, h1), q10 = at(s1, f0, h0), q11 = at(s1, f1, h1);
-        const v0 = h0 + f0, v1 = h1 + f1;
         if (f0 < 1e-4 && f1 < 1e-4) continue;                         // against the stone's own front face: hidden
-        tri(q00, q10, q11, s0, s1, s1, [[s0, v0], [s1, v0], [s1, v1]]); tri(q00, q11, q01, s0, s1, s0, [[s0, v0], [s1, v1], [s0, v1]]);
+        // outward side from the outline itself (a guess from the middle fails on notched outlines, e.g. double moulding with the strip)
+        const nf = (h1 - h0) * pOri, nh = -(f1 - f0) * pOri, ow = new V3(D.x * nf, nh, D.z * nf);
+        tri(q00, q10, q11, s0, s1, s1, [U0(s0, f0, h0), U0(s1, f0, h0), U0(s1, f1, h1)], ow); tri(q00, q11, q01, s0, s1, s0, [U0(s0, f0, h0), U0(s1, f1, h1), U0(s0, f1, h1)], ow);
       }
       const cap = THREE.ShapeUtils.triangulateShape(poly.map(([f, h]) => new THREE.Vector2(f, h)), []);
       for (const [a_, out] of [[s0, A.clone().negate()], [s1, A.clone()]]) for (const [x, y, z] of cap)
-        tri(at(a_, ...poly[x]), at(a_, ...poly[y]), at(a_, ...poly[z]), a_, a_, a_, [[poly[x][0], poly[x][1]], [poly[y][0], poly[y][1]], [poly[z][0], poly[z][1]]], out);
+        tri(at(a_, ...poly[x]), at(a_, ...poly[y]), at(a_, ...poly[z]), a_, a_, a_, [U0(a_, ...poly[x]), U0(a_, ...poly[y]), U0(a_, ...poly[z])], out);
+    }
+    // coloured strip: a second stone under the front with the glitter strip between the two
+    if (esOn && poly) {
+      const eo = esOf(k), sH = eo.ih / 1000, dbl = edge === 'double', Pn = Math.max(...poly.map(p => p[0])), dep2 = 0.11, lowT = t;
+      const SP = [], SU = [], S1 = [];
+      const quad = (q0, q1, q2, q3, as_, uvs, out) => { tri(q0, q1, q2, as_[0], as_[1], as_[2], [uvs[0], uvs[1], uvs[2]], out); tri(q0, q2, q3, as_[0], as_[2], as_[3], [uvs[0], uvs[2], uvs[3]], out); };
+      const up = new V3(0, 1, 0), dn = new V3(0, -1, 0), Dv = new V3(D.x, 0, D.z);
+      for (const [s0, s1] of spans) {
+        if (s1 - s0 < 0.02) continue;
+        const h0 = -sH - lowT, h1 = -sH, fb = Pn - dep2, fr_ = Pn;
+        if (!dbl) {
+        // lower stone: front, underside, back of the pocket top and both ends
+        quad(at(s0, fr_, h0), at(s1, fr_, h0), at(s1, fr_, h1), at(s0, fr_, h1), [s0, s1, s1, s0], [U0(s0, fr_, h0), U0(s1, fr_, h0), U0(s1, fr_, h1), U0(s0, fr_, h1)], Dv);
+        quad(at(s0, fb, h0), at(s1, fb, h0), at(s1, fr_, h0), at(s0, fr_, h0), [s0, s1, s1, s0], [U0(s0, fb, h0), U0(s1, fb, h0), U0(s1, fr_, h0), U0(s0, fr_, h0)], dn);
+        quad(at(s0, fb, h1), at(s1, fb, h1), at(s1, fr_, h1), at(s0, fr_, h1), [s0, s1, s1, s0], [U0(s0, fb, h1), U0(s1, fb, h1), U0(s1, fr_, h1), U0(s0, fr_, h1)], up);
+        for (const [a_, out] of [[s0, A.clone().negate()], [s1, A.clone()]]) quad(at(a_, fb, h0), at(a_, fr_, h0), at(a_, fr_, h1), at(a_, fb, h1), [a_, a_, a_, a_], [U0(a_, fb, h0), U0(a_, fr_, h0), U0(a_, fr_, h1), U0(a_, fb, h1)], out);
+        }
+        // the glitter strip, a little back in its pocket (with double moulding: in the groove between the beads)
+        const fs = dbl ? 0.0005 : Pn - 0.002, c = [at(s0, fs, -sH), at(s1, fs, -sH), at(s1, fs, 0), at(s0, fs, 0)], as_ = [s0, s1, s1, s0];
+        const uu = a => (a - s0) / ESL, uvs = [[uu(s0), 0], [uu(s1), 0], [uu(s1), 1], [uu(s0), 1]];
+        const nn = c[1].clone().sub(c[0]).cross(c[2].clone().sub(c[0])), ord = nn.dot(Dv) > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
+        for (const ix of ord) { SP.push(c[ix].x, c[ix].y, c[ix].z); SU.push(...uvs[ix]); S1.push(...l1(as_[ix])); }
+      }
+      if (SP.length) {
+        const sg2 = new THREE.BufferGeometry();
+        sg2.setAttribute('position', new THREE.Float32BufferAttribute(SP, 3)); sg2.setAttribute('uv', new THREE.Float32BufferAttribute(SU, 2)); sg2.setAttribute('uv1', new THREE.Float32BufferAttribute(S1, 2));
+        sg2.computeVertexNormals();
+        const sm = new THREE.Mesh(sg2, esMat(eo)); sm.name = o.name + '_glitter'; sm.userData.surf = k; edgeG.add(sm);
+      }
+    }
+    // the step bit: flat strips just above the top, from one end of the step to the other
+    const bo = bitOf(), lines = k === 'tread' ? bitLines(bo) : [];
+    if (lines.length) {
+      const BP = [], BU = [], B1 = [], yb = b.max.y + 0.0012;
+      const atT = (a, d) => { const q = new V3().addScaledVector(A, a); if (D.x) q.x = front - sg * d; else q.z = front - sg * d; q.y = yb; return q; };
+      for (const [s0, s1] of spans) {
+        if (s1 - s0 < 0.12) continue;
+        const e0 = s0 + 0.02, e1 = s1 - 0.02;
+        for (const [d0, d1] of lines) {
+          const c = [atT(e0, d0), atT(e1, d0), atT(e1, d1), atT(e0, d1)], as = [e0, e1, e1, e0], ds = [d0, d0, d1, d1];
+          const up = c[1].clone().sub(c[0]).cross(c[2].clone().sub(c[0])).y > 0;
+          for (const ix of up ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) { BP.push(c[ix].x, c[ix].y, c[ix].z); BU.push(as[ix], ds[ix] + b.min.y * 3.1); B1.push(...l1(as[ix])); }
+        }
+      }
+      if (BP.length) {
+        const bg = new THREE.BufferGeometry();
+        bg.setAttribute('position', new THREE.Float32BufferAttribute(BP, 3)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(BU, 2)); bg.setAttribute('uv1', new THREE.Float32BufferAttribute(B1, 2));
+        bg.computeVertexNormals();
+        const bm = new THREE.Mesh(bg, bitMat(bo)); bm.userData.surf = k; bm.name = o.name + '_bit'; edgeG.add(bm);
+      }
     }
     if (!P.length) return;
     let g = new THREE.BufferGeometry();
@@ -1608,7 +1974,31 @@ function edgeBuild() {
 function edgeHTML() {
   if (!EDGE_SURF[cur] || !SM[cur] || state[cur].mode === 'paint') return '';
   const e = edgeOf(cur);
-  return acc('edge', 'Edge moulding', EDGES[e][0], `<div class="ico">${Object.entries(EDGES).map(([k, [n]]) => `<button data-edge="${k}" class="${k === e ? 'on' : ''}" title="${EDGES[k][1]}">${edgeIcon(k)}${n}</button>`).join('')}</div><p class="fintip">${EDGES[e][1]}</p>`);
+  let es = '';
+  const eon = esIsOn(cur);
+  if (eon) {
+    const o = esOf(cur), ch = (key, list) => `<div class="sizes">${list.map(([v, n]) => `<button class="size${String(o[key]) === String(v) ? ' on' : ''}" data-es="${key}" data-v="${v}">${n}</button>`).join('')}</div>`;
+    const dots = key => `<div class="sws">${Object.keys(ESC).map(c => `<button data-es="${key}" data-v="${c}" title="${ESC[c][0]}" class="${o[key] === c ? 'on' : ''}" style="background:${esGlit(c)}"></button>`).join('')}</div>`;
+    es = `<div class="lbl">Pattern in the strip</div>` + ch('ip', Object.entries(ESP));
+    if (o.ip === 'plain') es += `<div class="lbl">Colour</div>` + dots('i1');
+    else es += `<div class="lbl">Ready colours</div><div class="sizes">${ESS.map(([n, c], i) => `<button class="size${c.join() === [o.i1, o.i2, o.i3].join() ? ' on' : ''}" data-ess="${i}">${n}</button>`).join('')}</div>` +
+      `<div class="lbl">First piece</div>` + dots('i1') + `<div class="lbl">Second piece</div>` + dots('i2') + `<div class="lbl">Third piece</div>` + dots('i3') +
+      `<div class="lbl">Stone between the pieces</div><div class="sws">${Object.entries(ESB).map(([k2, [n, c]]) => `<button data-es="ib" data-v="${k2}" title="${n}" class="${o.ib === k2 ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div>`;
+    es += `<div class="lbl">Height of the strip</div>` + ch('ih', ESH) + `<div class="sizes" style="margin-top:8px"><button class="size" data-elook="1">Look at it close up</button></div>`;
+  }
+  const sub = eon ? EDGES[e][0] + ' + strip · ' + (esOf(cur).ip === 'plain' ? ESC[esOf(cur).i1][0] : [...new Set([esOf(cur).i1, esOf(cur).i2, esOf(cur).i3])].map(c => ESC[c][0]).join(', ')) : EDGES[e][0];
+  return acc('edge', 'Edge moulding', sub, `<div class="ico">${Object.entries(EDGES).map(([k, [n]]) => `<button data-edge="${k}" class="${k === e ? 'on' : ''}" title="${EDGES[k][1]}">${edgeIcon(k)}${n}</button>`).join('')}</div><p class="fintip">${EDGES[e][1]}</p>` + `<button class="estog${eon ? ' on' : ''}" data-estog="1"><canvas data-esprev="1" width="440" height="30"></canvas><span><b>Coloured strip between two stones</b><small>${eon ? 'On · tap to take it off' : 'Tap to add it to this edge (goes with double moulding too)'}</small></span></button>` + es);
+}
+function bitHTML() {
+  if (cur !== 'tread' || state[cur].mode === 'paint') return '';
+  const o = bitOf(), st = state[cur], ch = (key, list) => `<div class="sizes">${list.map(([v, n]) => `<button class="size${o[key] === v ? ' on' : ''}" data-bit="${key}" data-v="${v}">${n}</button>`).join('')}</div>`;
+  const sub = o.bit === 'bit' ? `${['½', '1', '1½', '2'][[0.5, 1, 1.5, 2].indexOf(o.bw)]}" · ${(IK[st.k2] || {}).n || ''}` : o.bit === 'groove' ? o.bn + (o.bn > 1 ? ' grooves' : ' groove') : o.bit === 'metal' ? (o.bm === 'steel' ? 'Steel' : 'Brass') + ' strip' : 'None';
+  let h = ch('bit', Object.entries(BITS).map(([k, [n]]) => [k, n]));
+  if (o.bit === 'bit') h += `<div class="lbl">Width</div>` + ch('bw', [[0.5, '½ inch'], [1, '1 inch'], [1.5, '1½ inch'], [2, '2 inch']]) + secondBtn(st, 'Bit stone');
+  if (o.bit === 'groove') h += `<div class="lbl">How many</div>` + ch('bn', [[1, '1 groove'], [2, '2 grooves'], [3, '3 grooves']]);
+  if (o.bit === 'metal') h += `<div class="lbl">Metal</div>` + ch('bm', [['gold', 'Brass'], ['steel', 'Steel']]);
+  if (o.bit !== 'none') h += `<div class="lbl">Distance from the front</div>` + ch('bo', [[1, '1 inch'], [2, '2 inch'], [3, '3 inch']]);
+  return acc('bit', 'Step bit', sub, h + `<p class="fintip">${BITS[o.bit][1]}</p>`);
 }
 function liveBuild() {
   edgeBuild();
@@ -1854,7 +2244,10 @@ function moreViews(R) {
       V.sfront = { n: 'Stairs: front', p: C[0].clone().addScaledVector(dir, -1.7).setY(1.5), t: C[Math.min(5, C.length - 1)].clone().setY(top(Math.min(5, C.length - 1)) + 0.4) };
       V.sclose = { n: 'Steps close up', p: C[0].clone().addScaledVector(dir, -0.6).addScaledVector(side, 0.25).setY(top(0) + 1.05), t: C[2].clone().setY(top(2)) };
       const s3 = steps[2].getSize(new V3()), dd = Math.abs(dir.x) > 0.5 ? s3.x : s3.z;
-      V.sedge = { n: 'Step edge moulding', p: C[2].clone().addScaledVector(side, 0.85).addScaledVector(dir, -dd * 0.9).setY(top(2) + 0.32), t: C[2].clone().addScaledVector(dir, -dd / 2).setY(top(2) - 0.02) };
+      V.sedge = { n: 'Step edge moulding', p: C[0].clone().addScaledVector(dir, -0.85).addScaledVector(side, 0.1).setY(top(1) + 0.3), t: C[2].clone().addScaledVector(dir, -dd / 2).setY(top(2) - 0.06) };      // straight on, low: the step noses read best from the front
+      V.sedge2 = { n: 'Step edge close up', p: C[1].clone().addScaledVector(dir, -dd / 2 - 0.3).addScaledVector(side, 0.22).setY(top(1) + 0.02), t: C[1].clone().addScaledVector(dir, -dd / 2).addScaledVector(side, -0.05).setY(top(1) - 0.04) };
+      const gb = objBox('Glass1');
+      if (gb) { const c = gb.getCenter(new V3()); V.srail = { n: 'Railing close up', p: awayFromWall(c) && c.clone().addScaledVector(side, 2.1).addScaledVector(dir, -1.1).setY(c.y + 0.55), t: c.clone().addScaledVector(dir, 0.15).setY(c.y - 0.05) }; }
       const up = []; for (let i = 1; i < 30; i++) { const b = T(`S2_${i}_tread`); if (!b) break; up.push(b); }
       if (up.length > 1 && !R.views.gallery) { const a = up[0].getCenter(new V3()), z = up[up.length - 1].getCenter(new V3()), d2 = z.clone().sub(a).setY(0).normalize(); V.sup = { n: 'From upstairs', p: z.clone().addScaledVector(d2, 0.7).setY(up[up.length - 1].max.y + 1.55), t: C[0].clone() }; }
     }
@@ -1960,7 +2353,7 @@ function buildHot() {
   $('#hot').innerHTML = ''; for (const k in hot) delete hot[k];
   for (const sf of RM.surfaces) {
     const b = document.createElement('button'); b.className = 'hs'; b.innerHTML = `<span class="d"></span><span class="lb glass">${sf.label}</span>`;
-    b.onclick = () => selectSurf(sf.k, true); $('#hot').appendChild(b); hot[sf.k] = { b, p: B2T(...sf.hot) };
+    b.onclick = () => { selectSurf(sf.k, true); focusSurf(sf.k); }; $('#hot').appendChild(b); hot[sf.k] = { b, p: B2T(...sf.hot) };
   }
 }
 const ray = new THREE.Raycaster(), v3 = new THREE.Vector3();
@@ -2026,7 +2419,7 @@ function renderSurfs() {
   const W = wallKeys();
   $('#surfs').innerHTML = RM.surfaces.map(sf => { const st = state[sf.k]; return `<button data-s="${sf.k}" class="${sf.k === cur && !allW ? 'on' : ''}"><span class="sw" style="${swCss(st)}"></span><span><b>${sf.label}</b><small>${itemName(st)}</small></span></button>`; }).join('')
     + (W.length > 2 ? `<button class="all ${allW ? 'on' : ''}" id="allW" title="Put one stone or paint on every wall"><span class="sw"></span><span><b>All walls</b><small>${W.length} walls at once</small></span></button>` : '');
-  $('#surfs').querySelectorAll('[data-s]').forEach(b => b.onclick = () => selectSurf(b.dataset.s));
+  $('#surfs').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { selectSurf(b.dataset.s); focusSurf(b.dataset.s); });
   const aw = $('#allW'); if (aw) aw.onclick = () => { selectSurf(W.includes(cur) ? cur : W[0]); allW = true; renderSurfs(); toast('Your next choice goes on all ' + W.length + ' walls'); };
   $('#s2').textContent = 'Material for ' + (allW ? 'all walls' : sf0label());
   const on = $('#surfs .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -2073,6 +2466,7 @@ function changed(opts) {
     const keep = state[k].pj; state[k] = JSON.parse(JSON.stringify(state[cur])); if (keep) state[k].pj = keep; else delete state[k].pj;
     applySurface(k, opts);
   }
+  if (cur === 'tread' && bitOf().bit === 'bit') edgeBuild();
   applySurface(cur, opts); renderSurfs(); renderOpts(); renderEst(); writeHash(); if (cat !== 'Paint' || pick) renderGrid(); else renderGrid(); }
 
 function acc(id, title, sub, body) {
@@ -2095,10 +2489,10 @@ function renderOpts() {
     if (sizes.length > 1) h += acc('size', sf.type === 'wall' ? 'Size & layout' : 'Size', info(sf, st).split(' · ').slice(2, 3).join('') || '',
       chipRow('size', sizes, st.size) + (st.size === 'c' ? `<div class="cust"><input type="number" min="5" max="400" id="cw" value="${st.cw}"> × <input type="number" min="5" max="400" id="ch" value="${st.ch}"> cm</div>` : ''));
     if (tiles) h += acc('pat', 'Laying pattern', PATS[st.pat], chipRow('pat', PATS.map((n, i) => [i, n]), st.pat));
-    if (L.L.w < 1.5) h += acc('joint', 'Joints', st.gw ? st.gw + ' mm · ' + (GROUT.find(g => g[0] === st.gc) || [0, 'custom'])[1] : 'No joint',
+    if (L.L.w < 1.5) h += acc('joint', 'Joints', st.gw ? st.gw + ' mm · ' + (GROUT.find(g => g[0] === st.gc) || [0, 'your colour'])[1] : 'No joint',
       `<div class="lbl">Width</div>` + chipRow('gw', [[0, 'No joint'], [1, '1 mm'], [1.5, '1.5 mm'], [2, '2 mm'], [3, '3 mm'], [5, '5 mm'], [8, '8 mm']], st.gw) +
-      `<div class="lbl">Colour</div>` + swRow('gc', GROUT, st.gc));
-    const eh = edgeHTML(), hasEB = eh || sf.k === 'floor' || sf.type === 'wall';
+      `<div class="lbl">Colour</div>` + swRow('gc', GROUT, st.gc) + `<label class="cpick${GROUT.some(g => g[0] === st.gc) ? '' : ' on'}"><span class="cw"${GROUT.some(g => g[0] === st.gc) ? '' : ` style="background:${st.gc}"`}><input type="color" id="gcPick" value="${st.gc}"></span>Pick any colour</label>`);
+    const eh = edgeHTML() + bitHTML(), hasEB = eh || sf.k === 'floor' || sf.type === 'wall';
     if (tiles && sf.type !== 'slab') h += acc('mix', 'Mix two tiles', MIXES[st.mix], chipRow('mix', MIXES.map((n, i) => [i, n]), st.mix) + (st.mix ? secondBtn(st, 'Second tile') : ''));
     if (hasEB) h += '<div class="ogrp">Edges &amp; borders</div>' + eh;
     if (sf.k === 'floor') h += acc('border', 'Border & medallion', [st.border ? 'Border ' + st.border + ' cm' : '', st.med ? 'Medallion' : ''].filter(Boolean).join(' · ') || 'None',
@@ -2111,6 +2505,7 @@ function renderOpts() {
       (st.dado ? `<div class="lbl">Paint above</div>` + swRow('dp', PAINTS.flatMap(([, l]) => l.map(([n, x]) => [x, n])), st.dpaint) +
         `<div class="lbl">Border strip on top</div>` + chipRow('dband', [[0, 'None'], [5, '5 cm'], [8, '8 cm'], [15, '15 cm']], st.dband) + (st.dband ? secondBtn(st, 'Strip stone') : '') : ''));
   }
+  const sr = srHTML(); if (sr) h += '<div class="ogrp">Railing</div>' + sr;
   h = h.replace(/<div class="ogrp">[^<]*<\/div>(?=<div class="ogrp">|$)/g, '');           // no empty headings
   el.innerHTML = h;
   el.querySelectorAll('.acc>button').forEach(b => b.onclick = () => { const a = b.parentElement.dataset.a; openAcc = openAcc === a ? null : a; el.querySelectorAll('.acc').forEach(x => x.classList.toggle('open', x.dataset.a === openAcc)); });
@@ -2125,7 +2520,28 @@ function renderOpts() {
   el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { pick = true; if (cat === 'Paint') cat = 'All'; renderCats(); renderGrid(); renderSurfs(); $('#dScroll').scrollTo({ top: 0, behavior: 'smooth' }); });
   const cw = $('#cw'), ch = $('#ch');
   if (cw) [cw, ch].forEach(i => i.onchange = () => { const s = state[cur]; s.cw = THREE.MathUtils.clamp(+cw.value || 60, 5, 400); s.ch = THREE.MathUtils.clamp(+ch.value || 60, 5, 400); changed(); });
+  const gp = $('#gcPick'); if (gp) { gp.oninput = () => { gp.parentElement.style.background = gp.value; state[cur].gc = gp.value; applySurface(cur, { instant: true }); }; gp.onchange = () => { state[cur].gc = gp.value; changed(); }; }
   const pt = $('#patti'); if (pt) pt.onchange = () => { state[cur].patti = pt.checked ? 1 : 0; changed(); };
+  const esSet = v => { state[cur].es = { ...esOf(cur), ...v }; openAcc = 'edge'; holdFrame(); edgeBuild(); releaseFrame(500); renderOpts(); renderEst(); writeHash(); invalidate(); };
+  el.querySelectorAll('[data-es]').forEach(b => b.onclick = () => { const v = b.dataset.v; esSet({ [b.dataset.es]: isNaN(+v) ? v : +v }); });
+  el.querySelectorAll('[data-elook]').forEach(b => b.onclick = () => { const v = cur === 'tread' ? 'sedge2' : cur === 'counter' ? 'cedge' : 'edge_' + cur; if (VIEWS[v]) goView(v); });
+  el.querySelectorAll('[data-estog]').forEach(b => b.onclick = () => {
+    const on = !esIsOn(cur); if (state[cur].edge === 'inlay') state[cur].edge = 'single';
+    esSet({ on }); if (on) { const v = cur === 'tread' ? 'sedge2' : cur === 'counter' ? 'cedge' : 'edge_' + cur; if (VIEWS[v]) goView(v); }
+  });
+  el.querySelectorAll('canvas[data-esprev]').forEach(c => esDraw(c.getContext('2d'), c.width, c.height, esOf(cur), 260));
+  el.querySelectorAll('[data-ess]').forEach(b => b.onclick = () => { const c = ESS[+b.dataset.ess][1]; esSet({ i1: c[0], i2: c[1], i3: c[2] }); });
+  el.querySelectorAll('[data-sr]').forEach(b => b.onclick = () => {
+    const key = b.dataset.sr, v = b.dataset.v; state.tread.sr = { ...srOf(), [key]: v };
+    openAcc = 'srail'; holdFrame(); srBuild(); releaseFrame(400); renderOpts(); writeHash(); invalidate();
+    if (VIEWS.srail && view !== 'srail') goView('srail');
+  });
+  el.querySelectorAll('[data-bit]').forEach(b => b.onclick = () => {
+    const key = b.dataset.bit, v = b.dataset.v; state.tread[key] = isNaN(+v) ? v : +v;
+    if (state.tread.bit === 'bit' && !state.tread.k2) state.tread.k2 = 'marquina';
+    openAcc = 'bit'; holdFrame(); edgeBuild(); releaseFrame(500); renderOpts(); renderEst(); writeHash(); invalidate();
+    const bv = VIEWS.sclose ? 'sclose' : 'sedge'; if (VIEWS[bv] && view !== bv) goView(bv);
+  });
   el.querySelectorAll('[data-edge]').forEach(b => b.onclick = () => {
     state[cur].edge = b.dataset.edge; openAcc = 'edge'; holdFrame(); edgeBuild(); releaseFrame(500); renderOpts(); renderEst(); writeHash(); invalidate();
     const v = cur === 'tread' ? 'sedge' : cur === 'counter' ? 'cedge' : 'edge_' + cur; if (VIEWS[v] && view !== v) goView(v);
@@ -2269,7 +2685,7 @@ function segPill() {
 // the view buttons come in groups (Room · Close-ups · Moulding) so the bar stays short
 const VGROUPS = [['room', 'Room'], ['close', 'Close-ups'], ['edge', 'Moulding']];
 function viewGroup(k, v) {
-  if (/^edge_|^cedge$|^sedge$/.test(k)) return 'edge';
+  if (/^edge_|^cedge$|^sedge2?$/.test(k)) return 'edge';
   if (/^(sinkc|hob|basin|wc|sclose|console|vanity|tv|sink|pics|close|pildes|base|railclose|floor|headboard|wardrobe|platform|front|green|back|rail|pil)$/.test(k) || /close|from above/i.test(v.n)) return 'close';
   return 'room';
 }
@@ -2283,7 +2699,12 @@ function renderViews() {
   $('#views').innerHTML = tabs + (sel && vgOpen === 'close' ? `<button data-v="_sel" class="selv" title="Look at the surface you chose">◎ ${sel}</button>` : '')
     + all.filter(([k, v]) => viewGroup(k, v) === vgOpen).map(([k, v]) => `<button data-v="${k}">${v.n.replace(/: edge moulding$/, '').replace(/ edge moulding$/, ' edge')}</button>`).join('');
   $('#views').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { vgOpen = b.dataset.g; renderViews(); });
-  $('#views').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { if (b.dataset.v === '_sel') { const v = surfView(cur); if (!v) return; VIEWS._sel = v; } goView(b.dataset.v); });
+  $('#views').querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
+    const k = b.dataset.v;
+    if (k === '_sel') { const v = surfView(cur); if (!v) return; VIEWS._sel = v; goView(k); return; }
+    goView(k);
+    const sf = viewSurf(k); if (sf && sf !== cur) selectSurf(sf, false);         // the options follow the view: stairs front → steps, sink → counter, …
+  });
   markView(view); try { dotEdges(); } catch {}
 }
 function markView(k) { $('#views').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === k)); }
@@ -2303,6 +2724,8 @@ function updateWA() {
 function bindUI() {
   $('#q').oninput = e => { q = e.target.value.trim().toLowerCase(); renderGrid(); };
   $('#tod').querySelectorAll('button').forEach(b => b.onclick = () => { const n = +b.dataset.m; if (n !== night) setNight(n); });
+  $('#furnSeg').querySelectorAll('button').forEach(b => b.onclick = () => setFurn(+b.dataset.f));
+  requestAnimationFrame(() => applyFurn());
   $('.tabs').querySelectorAll('[data-t]').forEach(b => b.onclick = () => tab(b.dataset.t));
   $('#pickDone').onclick = () => { pick = null; renderAll(); };
   $('#dotsBtn').onclick = () => { const off = document.body.classList.toggle('nodots'); $('#dotsBtn').classList.toggle('on', off); toast(off ? 'White dots hidden' : 'White dots shown'); };
@@ -2383,6 +2806,13 @@ async function init() {
   if (ui === 'rooms') rooms(true); else if (ui) tab(ui);
   const sel = (location.search.match(/sel=(\w+)/) || [])[1]; if (sel && SM[sel]) selectSurf(sel, true);
   if (/estall/.test(location.search)) { estAll = true; renderEst(); }
+  if (/[?&]empty=1/.test(location.search)) { noFurn = 1; applyFurn(); }
+  const td = (location.search.match(/tapd=(\w+)/) || [])[1]; if (td) setTimeout(() => { const b = hot[td] && hot[td].b; if (b) b.click(); }, 300);
+  const tv = (location.search.match(/tapv=(\w+)/) || [])[1]; if (tv) setTimeout(() => { const b = $('#views').querySelector(`[data-v="${tv}"]`); if (b) b.click(); }, 300);
+  const tk = (location.search.match(/tk=([\w-]+)/) || [])[1]; if (tk && IK[tk] && state.tread) { state.tread.k = tk; state.tread.mode = 'stone'; await applySurface('tread', { instant: true }); }
+  const te = (location.search.match(/edge=(\w+)/) || [])[1]; if (te) { for (const k in EDGE_SURF) if (state[k]) { if (EDGES[te]) state[k].edge = te; if (/es=1/.test(location.search)) state[k].es = { ...esOf(k), on: true }; } edgeBuild(); renderOpts(); }
+  const tsr = (location.search.match(/srs=(\w+)/) || [])[1]; if (tsr && state.tread) { state.tread.sr = { ...srOf(), st: tsr }; srBuild(); renderOpts(); }
+  const tb = (location.search.match(/bit=(\w+)/) || [])[1]; if (tb && state.tread) { state.tread.bit = tb; edgeBuild(); }
   const oa = (location.search.match(/acc=(\w+)/) || [])[1]; if (oa) { openAcc = oa; renderOpts(); setTimeout(() => $('#opts').scrollIntoView(), 50); }
   window.__d8 = { setNight, goView, loadRoom, selectSurf, openPanel, state: () => state, applySurface, changed, tab, rooms,
     setStone, glow, spin, look, glideTo, dirOf, surfView, snapshot, items: IK, roomList: ROOMS, label: RLABEL, hindi: HINDI,
@@ -2402,6 +2832,7 @@ function resize() {
   invalidate(); if (started) segPill(); try { dotEdges(); } catch {}
 }
 addEventListener('resize', resize);
+addEventListener('resize', () => furnPill()); if (document.fonts) document.fonts.ready.then(() => furnPill());
 try { new ResizeObserver(() => resize()).observe($('#stage')); } catch {}
 // if the device cannot keep up while you look around, draw fewer pixels (once every 2 s at most)
 const PR_MIN = Math.min(PR_MAX, MOB ? 1 : 0.85), perf = { last: 0, prev: false, s: [], drop: 0 };
@@ -2422,6 +2853,7 @@ renderer.setAnimationLoop(now => {
   }
   lookStep(now, dt);
   clampCam();
+  tvStep(now);
   if (tweens.length || lookMoving()) invalidate();
   let drew = false;
   if (dirty > 0 && room) {
