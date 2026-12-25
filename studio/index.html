@@ -48,6 +48,33 @@ body.night .hdr{background:#0f0e0c}
 .kdr{display:grid;grid-template-columns:1fr 1fr;gap:6px}.kdr button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--glass2);border-radius:12px;padding:5px;text-align:left;min-width:0}.kdr i{width:34px;height:34px;flex:none;border-radius:8px;background:#ddd center/cover}.kdr b{display:block;font-size:12px}.kdr small{display:block;font-size:10.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kdr span{min-width:0}.kdr button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}.kdp{margin-top:8px}
 .ib.wide{width:auto;padding:0 14px;gap:7px;display:flex;border-radius:20px;background:rgba(255,255,255,.08);font:600 13.5px var(--ui)}
 @media (max-width:760px){.ib.wide span{display:none}.ib.wide{padding:0 10px}}
+/* house plan, walk-in veil, presentation caption and mini plan */
+#plan{display:none}body.house #plan{display:block;margin:4px 0 14px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--glass2)}
+.planh b{font:600 15px var(--display)}.planh small{display:block;color:var(--ink3);font-size:12px;margin:2px 0 6px}
+svg.plan{width:100%;height:auto;display:block;font-family:var(--ui)}
+.plan .pf{font-size:.95px;font-weight:800;fill:var(--ink2);letter-spacing:.02px}.plan .pf .ph{font-weight:600;fill:var(--ink3)}
+.plan .road{fill:#4a4844}.plan .pr{font-size:.6px;fill:#ddd8cf;text-anchor:middle;font-weight:700}
+.plan .foot{fill:none;stroke:var(--ink3);stroke-width:.05;stroke-dasharray:.25 .2}
+.plan .terr{fill:rgba(140,133,122,.12);stroke:none}.plan .dim{fill:var(--ink3);font-weight:600}
+.plan .pr0 rect{fill:#eee8dc;stroke:#8c857a;stroke-width:.09}.plan .pr0.out rect{fill:#e3e7df;stroke-dasharray:.3 .18}
+.plan .pr0.can{cursor:pointer}.plan .pr0.can:hover rect{fill:#f3e3bd}.plan .pr0:not(.can){opacity:.55}
+.plan .pr0.on rect{fill:#d7b878;stroke:#8a6a2c;stroke-width:.14}
+.plan .pt{font-size:.84px;font-weight:750;fill:#2a2722;text-anchor:middle}.plan .ph{font-size:.66px;fill:#6b6459;text-anchor:middle}.plan.sm .pt{font-size:.95px}
+.plan .pn{fill:#1f4d3f}.plan .pnt{font-size:.62px;fill:#fff;text-anchor:middle;font-weight:800}
+.plan .door{stroke:#fbf9f5;stroke-width:.22}.plan .walk{fill:none;stroke:#c08a2e;stroke-width:.13;stroke-dasharray:.32 .2;stroke-linecap:round;stroke-linejoin:round}
+.plan .wk0{fill:#c08a2e}.plan .pg{font-size:.66px;fill:#8a6a2c;font-weight:800}
+.planb{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.planb button{flex:1;min-width:140px;display:flex;align-items:center;justify-content:center;gap:7px;height:40px;border-radius:12px;border:1px solid var(--line2);background:var(--glass);font-weight:700;font-size:13px}
+.planb .pri{background:#1f4d3f;color:#fff;border-color:#1f4d3f}
+#fade{position:absolute;inset:0;z-index:7;background:#fbf9f5;opacity:0;pointer-events:none;transition:opacity .7s ease}
+body.walk #hot,body.walk .inside,body.walk .dock,body.walk .hint{opacity:0;pointer-events:none;transition:opacity .4s}
+#cap{display:none}body.show #cap,body.walk #cap{display:block;position:absolute;left:22px;bottom:84px;z-index:5;max-width:min(560px,60vw);padding:14px 22px 15px;border-left:3px solid #d7b878;border-radius:4px 16px 16px 4px;background:linear-gradient(90deg,rgba(14,22,18,.78),rgba(14,22,18,.38));backdrop-filter:blur(6px);color:#f4efe4;pointer-events:none}
+#cap small{display:block;font:700 12px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:#d7b878}#cap small i{font-style:normal;letter-spacing:0;text-transform:none;color:#e9dcc0;margin-left:4px}
+#cap b{display:block;font:500 30px/1.15 var(--display);margin-top:4px}#cap span{display:block;font:600 15px var(--ui);color:#e4ddd0;margin-top:5px}
+#cap.in{animation:capIn .9s var(--ease)}@keyframes capIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+body:not(.show) #cap{bottom:auto;top:84px}
+#mplan{display:none}body.show #mplan{display:block;position:absolute;right:22px;top:20px;z-index:5;width:min(330px,30vw);padding:8px 10px 4px;border-radius:14px;background:rgba(251,249,245,.86);backdrop-filter:blur(8px);transition:opacity .5s}
+body.show.idle #mplan{opacity:.82}
+@media (max-width:760px){body.show #mplan{display:none}#cap b{font-size:22px}}
 #showBrand,#showRis,#showBar{display:none}
 body.show .hdr,body.show #panel,body.show .rtabs,body.show #inside,body.show .hint,body.show .dock,body.show #hot{display:none!important}
 body.show .app{top:0!important}body.show .stage{height:100%!important;flex:1!important}
@@ -378,6 +405,7 @@ html.show #c{cursor:none}
   <div id="hot"></div>
   <nav class="rtabs" id="rtabs"></nav>
   <nav class="inside glass" id="inside"></nav>
+  <div id="fade"></div><div id="cap"></div><div id="mplan"></div>
   <div id="showBrand"><span class="mark">U</span><b>Unique Marble &amp; Granite</b></div>
   <div id="showRis"><img alt="" id="risImg"><span>Powered by <b>RISM<i>A</i>C GLOBAL</b></span></div>
   <div id="showBar"><button data-sb="prev" title="Previous view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button data-sb="tour" class="tour"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5l12 7-12 7z"/></svg><span>Auto tour</span></button><button data-sb="next" title="Next view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><button data-sb="night" title="Day / evening"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span>Day / Evening</span></button><button data-sb="room" title="Next room"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5L12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/></svg><span>Next room</span></button><button data-sb="exit" title="Leave big screen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Exit</span></button></div>
@@ -400,6 +428,7 @@ html.show #c{cursor:none}
   <div class="pane on" id="pDesign">
     <div class="scroll" id="dScroll">
       <div class="rhd"><h2 id="rTitle">Room</h2><p id="rHelp">Pick a surface, then choose a stone, tile or paint. Double-tap the floor to walk there.</p><div class="sizes" id="sizes"></div></div>
+      <div id="plan"></div>
       <div class="looks" id="looks"></div>
       <div class="step"><div class="sh"><i>1</i><b>Surface</b><em id="surfN" style="font-style:normal;text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink3)"></em></div><div class="surfs" id="surfs"></div></div>
       <div class="cur"><div class="big" id="curSw"></div><div style="min-width:0"><h3 id="curName">—</h3><p id="curInfo"></p></div></div>
@@ -1153,6 +1182,7 @@ async function loadRoom(id, first) {
     } else {
       const m = o.material;
       if (lmg === 'furn' && LM.furn) patch(m, { lm: 'furn', box: true });
+      else if (lmg === 'far' && LM.far) patch(m, { lm: 'far' });
       else m.envMapIntensity = 0.9;
       if (m.map) m.map.anisotropy = 8;
     }
@@ -1183,13 +1213,15 @@ async function loadRoom(id, first) {
     if (VIEWS.overview) O.overview = { ...VIEWS.overview, n: RM.room === 'house' ? VIEWS.overview.n : 'Corner view' };
     VIEWS = O;
   }
+  if (RM.room === 'house' && VIEWS.drone) VIEWS.drone.z = 0.8;                       // a longer lens from above: a real drone photo, not a model on a table
   if (!VIEWS[view]) view = Object.keys(VIEWS)[0];
   lastSize[dk] = RM.size;
   document.body.classList.toggle('house', RM.room === 'house');
   renderInside();
   resize(); updateEnv(); updateEnv();
   buildHot(); renderAll(); renderViews(); renderRoomBtn();
-  if (first) introCamera(); else { placeCamera(VIEWS[view]); releaseFrame(950); $('#busy').classList.remove('on'); }
+  if (first) introCamera(); else if (enterAnim) { releaseFrame(950); $('#busy').classList.remove('on'); enterCamera(); tourT = performance.now(); } else { placeCamera(VIEWS[view]); releaseFrame(950); $('#busy').classList.remove('on'); }
+  mplanUpdate(); if (SHOW && !enterAnim) capShow(view);
   writeHash();
 }
 
@@ -1276,7 +1308,7 @@ function setNight(n, instant) {
 /* ------------------------------------------------------------------ camera: stand in the room and look around (drag, glide, pinch to zoom) */
 const look = { yaw: 0, pitch: 0, vy: 0, vp: 0, z: 1, base: 56, drag: false, glide: null, spin: false, keys: new Set() };
 const PITCH = 1.42, clampN = THREE.MathUtils.clamp;
-const lookMoving = () => look.drag || !!look.glide || look.spin || Math.abs(look.vy) + Math.abs(look.vp) > 1e-5 || look.keys.size > 0;
+const lookMoving = () => look.drag || !!look.glide || !!walking || look.spin || Math.abs(look.vy) + Math.abs(look.vp) > 1e-5 || look.keys.size > 0;
 function applyLook() {
   look.pitch = clampN(look.pitch, -PITCH, PITCH);
   camera.rotation.set(look.pitch, look.yaw, 0, 'YXZ');
@@ -1404,7 +1436,7 @@ function clampCam() {
   p.y = clampN(p.y, 0.35, (RM.room === 'stairs' ? RM.H - 0.4 : RM.band || RM.H) - 0.12);
   p.z = clampN(p.z, -Y + m, Y - m);
 }
-function placeCamera(v) { stopGlide(); setLookFrom(v.p, v.t); }
+function placeCamera(v) { stopGlide(); setLookFrom(v.p, v.t); if (v.z) { look.z = v.z; applyLook(); } }
 /* ---- tap, basin, WC and kitchen sink: Design 7's catalogue shapes (units: feet), built in a group scaled to metres */
 const FX = (() => {
 const room = null, mc = {};
@@ -1726,7 +1758,7 @@ async function applyReady(i) {
 /* ---- big screen: full screen, no panels, best quality, automatic tour through the views, evening, then the next room */
 let SHOW = 0, tourOn = 0, tourT = 0, idleT = 0, wasFs = false;
 const stillPR = () => SHOW ? Math.max(2, Math.min(devicePixelRatio, 3)) : PR_STILL;
-const showViews = () => Object.keys(VIEWS).filter(k => k !== '_sel' && viewGroup(k) !== 'edge');
+const showViews = () => Object.keys(VIEWS).filter(k => k !== '_sel' && viewGroup(k, VIEWS[k]) !== 'edge');
 function setShow(on) {
   SHOW = on ? 1 : 0; document.body.classList.toggle('show', !!SHOW);
   if (SHOW && RM && (RM.hd || []).length && !RM._hdOn) loadRoom(roomId);      // the HD light, for a big screen
@@ -1734,6 +1766,7 @@ function setShow(on) {
   else { tourOn = 0; document.body.classList.remove('idle'); if (document.fullscreenElement && wasFs) document.exitFullscreen().catch(() => {}); wasFs = false; }
   $('#showBar .tour').classList.toggle('on', !!tourOn);
   lastMoveT = 0; setTimeout(() => { resize(); invalidate(); }, 80);
+  if (SHOW) { mplanUpdate(); capShow(view); }
 }
 function showWake() { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if (SHOW && !/noidle/.test(location.search)) document.body.classList.add('idle'); }, 3500); }
 function nextRoomId() {
@@ -1742,9 +1775,11 @@ function nextRoomId() {
 }
 function stepView(d) { const L = showViews(); if (!L.length) return; const i = L.indexOf(view); goView(L[(i + d + L.length) % L.length], 2600); }
 function tourStep() {
-  const L = showViews(), i = L.indexOf(view);
-  if (i + 1 < L.length) { goView(L[i + 1], 3200); return; }
-  if (!night) { setNight(1); goView(L[0], 3200); } else { setNight(0); const id = nextRoomId(); if (id) openRoom(id); }
+  if (walking || opening) return;
+  const L = tourViews(), i = L.indexOf(view);
+  if (!tourEve && i + 1 < L.length) { goView(L[i + 1], 3200); return; }
+  if (!tourEve) { tourEve = 1; setNight(1); goView(L[0], 3200); return; }           // one look in the evening light
+  tourEve = 0; setNight(0); goRoom(nextTourId());
 }
 function showInit() {
   $('#bigBtn').onclick = () => setShow(1);
@@ -1752,14 +1787,142 @@ function showInit() {
   $('#showBar').querySelectorAll('[data-sb]').forEach(b => b.onclick = () => {
     const k = b.dataset.sb; showWake();
     if (k === 'exit') setShow(0);
-    else if (k === 'tour') { tourOn = tourOn ? 0 : 1; tourT = performance.now(); b.classList.toggle('on', !!tourOn); if (tourOn) tourStep(); }
+    else if (k === 'tour') { tourOn = tourOn ? 0 : 1; tourT = performance.now(); b.classList.toggle('on', !!tourOn); if (tourOn) { tourSize = RM.size; tourEve = 0; tourStep(); } }
     else if (k === 'prev') stepView(-1); else if (k === 'next') stepView(1);
     else if (k === 'night') setNight(night ? 0 : 1);
-    else if (k === 'room') { const id = nextRoomId(); if (id) openRoom(id); }
+    else if (k === 'room') { tourEve = 0; goRoom(nextTourId()); }
   });
   addEventListener('pointermove', () => { if (SHOW) showWake(); });
+  $('#stage').addEventListener('pointerdown', () => { if (walking) walking.t0 -= walking.dur; }, true);       // tap to skip the walk
   addEventListener('keydown', e => { if (!SHOW) return; if (e.key === 'Escape') setShow(0); if (e.key === 'ArrowRight') stepView(1); if (e.key === 'ArrowLeft') stepView(-1); if (e.key === ' ') $('#showBar .tour').click(); });
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && wasFs && SHOW) { wasFs = false; setShow(0); } });
+}
+/* ---- full house: the plan (how the rooms connect), walking in from the gate, and a presentation that goes room by room */
+const TOUR = ['house', 'living', 'pooja', 'kitchen', 'bathroom', 'stairs', 'bedroom', 'balcony', 'parking'];
+const HOUSE_V = ['street', 'gate', 'park', 'porch', 'pillars', 'feature', 'balcony', 'compound', 'drone'];
+// a simple plan in metres, the street at the bottom: [x, y, w, h]
+const PLAN = [
+  { n: 'Ground floor', hi: 'भूतल', R: { kitchen: [0, 0, 4.6, 4], pooja: [4.6, 0, 2.4, 4], bathroom: [7, 0, 5, 4], living: [0, 4, 7, 5.6], stairs: [7, 4, 5, 5.6] },
+    out: { porch: [0.6, 9.6, 4.6, 1.9, 'Porch'], parking: [7.2, 9.6, 4.8, 4.4, 'Parking'] }, doors: [[3.6, 9.6, 'h'], [2.3, 4, 'h'], [5.8, 4, 'h'], [7, 6.8, 'v'], [9.5, 4, 'h']] },
+  { n: 'First floor', hi: 'पहली मंज़िल', R: { bedroom: [0, 4, 7, 5.6], stairs: [7, 4, 5, 5.6] }, out: { balcony: [0.6, 9.6, 4.6, 1.9, 'Balcony'] }, doors: [[3.6, 9.6, 'h'], [7, 6.8, 'v']], terr: [0, 0, 12, 4] }
+];
+const tourList = () => TOUR.filter(t => roomIdFor(t, RM.size));
+function planSVG(here, small) {
+  const T = tourList(), num = t => T.indexOf(t) + 1;
+  const ok = t => !!roomIdFor(t === 'porch' ? 'house' : t, RM.size);
+  let s = `<svg viewBox="-0.6 -1.6 27.4 18.4" class="plan${small ? ' sm' : ''}" xmlns="http://www.w3.org/2000/svg">`;
+  PLAN.forEach((F, fi) => {
+    const ox = fi * 14.2;
+    s += `<g transform="translate(${ox},0)"><text x="0" y="-0.6" class="pf">${F.n}${small ? '' : ` <tspan class="ph">${F.hi}</tspan>`}</text>`;
+    s += `<rect x="0" y="14" width="12" height="1.6" class="road"/><text x="${fi ? 6 : 3.4}" y="15.1" class="pr">Road</text>`;
+    s += `<rect x="0" y="0" width="12" height="9.6" class="foot"/>`;
+    if (F.terr) s += `<rect x="${F.terr[0]}" y="${F.terr[1]}" width="${F.terr[2]}" height="${F.terr[3]}" class="terr"/><text x="6" y="2.3" class="pt dim">Open terrace</text>`;
+    const box = (t, r, lbl, outside) => {
+      const id = t === 'porch' ? 'house' : t, on = (dkey(RM.room) === id && (t !== 'porch' || here === 'house')) || here === t, can = ok(t);
+      const cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, n = num(id);
+      s += `<g class="pr0${on ? ' on' : ''}${can ? ' can' : ''}${outside ? ' out' : ''}" data-plan="${can ? id : ''}"><rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" rx="0.15"/>`;
+      s += `<text x="${cx}" y="${cy + (small ? 0.32 : (r[3] < 2.5 ? 0.3 : 0.05))}" class="pt">${lbl}</text>`;
+      if (!small && HINDI[id] && id !== 'house' && r[3] >= 2.5) s += `<text x="${cx}" y="${cy + 1.0}" class="ph">${HINDI[id]}</text>`;
+      if (n > 0 && t !== 'porch' && !small) s += `<circle cx="${r[0] + 0.6}" cy="${r[1] + 0.6}" r="0.48" class="pn"/><text x="${r[0] + 0.6}" y="${r[1] + 0.82}" class="pnt">${n}</text>`;
+      s += `</g>`;
+    };
+    for (const [t, r] of Object.entries(F.R)) box(t, r, RLABEL[t].replace(' & lobby', '').replace(' room', ''), false);
+    for (const [t, r] of Object.entries(F.out)) box(t, r, r[4], true);
+    for (const [x, y, o] of F.doors) s += o === 'h' ? `<line x1="${x - 0.45}" y1="${y}" x2="${x + 0.45}" y2="${y}" class="door"/>` : `<line x1="${x}" y1="${y - 0.45}" x2="${x}" y2="${y + 0.45}" class="door"/>`;
+    if (fi === 0) s += `<path d="M9.6 15.2 L9.6 12.6 L5.8 12.1 L2.9 12.1 L2.9 10.6 L3.6 9.2" class="walk"/><circle cx="9.6" cy="15.2" r="0.28" class="wk0"/><text x="8.2" y="15.05" class="pg" text-anchor="end" style="fill:#f1e4c4">Gate ›</text>`;
+    else s += `<path d="M9.5 8.9 L9.5 7.4 L5 7.4" class="walk"/>`;
+    s += `</g>`;
+  });
+  return s + `</svg>`;
+}
+function renderPlan() {
+  const el = $('#plan'); if (!el) return;
+  if (RM.room !== 'house') { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="planh"><b>House plan</b><small>How the rooms connect. Tap a room to walk in.</small></div>${planSVG(RM.room)}
+    <div class="planb"><button class="pri" id="presBtn"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M7 5l12 7-12 7z"/></svg>Present the full house</button><button id="walkBtn">Walk in from the gate</button></div>`;
+  wirePlan(el);
+  $('#presBtn').onclick = () => present();
+  $('#walkBtn').onclick = () => goRoom(roomIdFor('living', RM.size));
+}
+function wirePlan(el) { el.querySelectorAll('[data-plan]').forEach(g => { if (!g.dataset.plan) return; g.onclick = () => { const t = g.dataset.plan; if (t === dkey(RM.room)) return; goRoom(roomIdFor(t === 'pooja' && lastSize._pjt ? 'poojat' : t, RM.size)); }; }); }
+function mplanUpdate() { const el = $('#mplan'); if (el && SHOW) { el.innerHTML = planSVG(dkey(RM.room), true); wirePlan(el); } }
+
+// a white veil between rooms
+function fadeTo(v) { const f = $('#fade'); f.style.opacity = v; return new Promise(r => setTimeout(r, 720)); }
+let walking = null, enterAnim = 0, tourEve = 0, tourSize = null;
+function walkPts() {
+  const E = RM.extra || {};
+  if (E.walk) return E.walk.map(q => B2T(...q));
+  const V = RM.views, gc = V.gate.p[0] + 0.4, y0 = V.gate.t[1] - 0.2, pzc = V.porch.p[0] - 1.0, yp = V.porch.p[1] + 3.3, yH = V.drone.t[1], pk0 = V.park.t[0] - 0.5, zP = 0.45, dcx = pzc + 0.675;
+  return [[gc - 1.1, y0 - 2.8, 1.62], [gc - 1.1, y0 + 0.7, 1.62], [pk0 + 0.4, yp - 0.65, 1.62], [pzc + 0.35, yp - 0.95, 1.62], [pzc + 0.5, yp + 0.15, 1.62 + zP * 0.7], [dcx, yH - 1.0, 1.62 + zP], [dcx, yH - 0.2, 1.62 + zP]].map(q => B2T(...q));
+}
+async function walkIn(id) {
+  if (walking) return;
+  const P = walkPts(), c = new THREE.CatmullRomCurve3(P, false, 'centripetal'), L = c.getLength();
+  spin(false); document.body.classList.add('walk');
+  capShow(null, 'Walking in', 'Main gate · walkway · steps · front door');
+  await new Promise(r => glideTo(P[0], dirOf(P[0], P[1]), 1, 1500, r));
+  await new Promise(r => { walking = { c, L, t0: performance.now(), dur: clampN(L / 1.3 * 1000, 7000, 15000), done: r, yaw: look.yaw, pitch: look.pitch }; invalidate(); });
+  enterAnim = 1; await openRoom(id);
+  document.body.classList.remove('walk');
+}
+function walkStep(now, dt) {
+  const w = walking; if (!w) return;
+  const t = Math.min(1, (now - w.t0) / w.dur), u = t * t * (3 - 2 * t) * 0.85 + t * 0.15;
+  const p = w.c.getPointAt(u), end = w.c.getPointAt(1).add(w.c.getTangentAt(0.999).multiplyScalar(3));
+  const at = d => u + d / w.L <= 1 ? w.c.getPointAt(u + d / w.L) : end.clone();
+  const q = at(1.2).add(at(2.4)).add(at(3.6)).multiplyScalar(1 / 3);        // look a few steps ahead, so turns start early and stay smooth
+  q.y = p.y - 0.22;
+  const real = now - (w.last || now); w.last = now;
+  const a = dirOf(p, q), k = 1 - Math.exp(-real / 320);
+  w.yaw += (((a.yaw - w.yaw) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI) * k; w.pitch += (a.pitch - w.pitch) * k;
+  look.glide = null; camera.position.copy(p); look.yaw = w.yaw; look.pitch = w.pitch; look.z = 1; applyLook();
+  if (!w.faded && t > 0.88) { w.faded = 1; fadeTo(1); }
+  if (t >= 1) { walking = null; setTimeout(w.done, 380); }
+}
+// open a room: from the full house you walk in through the front door; between rooms a soft white fade
+async function goRoom(id) {
+  if (!id || id === roomId || walking) return;
+  const R = ROOMS[id];
+  if (RM.room === 'house' && R.room !== 'house' && R.room !== 'parking') return walkIn(id);
+  await fadeTo(1); enterAnim = 1; await openRoom(id);
+}
+function enterCamera() {
+  enterAnim = 0;
+  const L = tourViews(), k = RM.room === 'house' ? (VIEWS.street ? 'street' : L[0]) : L[0]; if (!k) { fadeTo(0); return; }
+  view = k; const v = VIEWS[k];
+  const p0 = RM.room === 'living' ? B2T(-RM.W / 2 + 1.95, -RM.D / 2 + 0.3, 1.62) : v.p.clone().add(new THREE.Vector3(-0.45, 0.12, -0.8));
+  camera.position.copy(p0); clampCam(); const a = dirOf(camera.position, v.t); look.yaw = a.yaw; look.pitch = a.pitch; look.z = 1; applyLook();
+  setTimeout(() => fadeTo(0), 120); goView(k, 3200);
+}
+// the presentation: big screen, every room in the order you walk through the house, each feature with its stone named
+function tourViews() {
+  if (RM.room === 'house') { const L = HOUSE_V.filter(k => VIEWS[k]); return L.length ? L : showViews(); }
+  return showViews();
+}
+function present() {
+  tourSize = RM.size; tourEve = 0;
+  if (!SHOW) setShow(1);
+  tourOn = 1; tourT = performance.now(); $('#showBar .tour').classList.add('on');
+  if (RM.room !== 'house') { const h = roomIdFor('house', tourSize); if (h) { goRoom(h); return; } }
+  const L = tourViews(); if (L[0]) goView(L[0], 3000);
+}
+function nextTourId() {
+  const T = tourList(), i = T.indexOf(dkey(RM.room)), t = T[(i + 1) % T.length];
+  return roomIdFor(t === 'pooja' && lastSize._pjt ? 'poojat' : t, tourSize || RM.size);
+}
+function capShow(k, title, sub) {
+  const el = $('#cap'); if (!el) return;
+  const T = tourList(), n = T.indexOf(dkey(RM.room)) + 1;
+  let t = title, s = sub;
+  if (k && VIEWS[k]) {
+    t = VIEWS[k].n;
+    const HV = { street: 'efront', gate: 'egate', park: 'epark', porch: 'eporch', pillars: 'pillar', feature: 'efeat', balcony: 'rail', compound: 'ecomp' };
+    const sk = RM.room === 'house' ? (HV[k] && SM[HV[k]] ? HV[k] : null) : viewSurf(k), sf = sk && SF(sk);
+    s = sf ? `${sf.label} · ${itemName(state[sk])}` : '';
+  }
+  el.innerHTML = `<small>${n > 0 ? n + ' · ' : ''}${RLABEL[RM.room]} <i>${HINDI[dkey(RM.room)] || ''}</i></small><b>${t || ''}</b>${s ? `<span>${s}</span>` : ''}`;
+  el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
 }
 /* ---- kitchen designs: Design 7's stone platform kitchens, built live (in feet, as in Design 7) over the room light
    baked without the platform (lm_archk). The window, sink side and fridge of this room decide what fits. */
@@ -2317,9 +2480,9 @@ function viewSurf(k) {
 function goView(k, dur) {
   const v = VIEWS[k]; if (!v) return; view = k;
   if (typeof viewGroup === 'function') { const g = k === '_sel' ? 'close' : viewGroup(k, v); if (g !== vgOpen) { vgOpen = g; renderViews(); } }
-  markView(k);
+  markView(k); if (SHOW) capShow(k);
   const d = camera.position.distanceTo(v.p);
-  glideTo(v.p, dirOf(v.p, v.t), 1, dur || clampN(700 + d * 260, 900, 1900), () => { writeHash(); if (k === 'centre' && !SHOT && !TVSHOW && view === 'centre') { spin(true); toast('Turning slowly so you see every wall · touch to stop'); } });
+  glideTo(v.p, dirOf(v.p, v.t), v.z || 1, dur || clampN(700 + d * 260, 900, 1900), () => { writeHash(); if (k === 'centre' && !SHOT && !TVSHOW && view === 'centre') { spin(true); toast('Turning slowly so you see every wall · touch to stop'); } });
 }
 function introCamera() {
   const v = VIEWS[view];
@@ -3075,9 +3238,10 @@ function roomIdFor(t, z) { return ROOMS[t + '-' + z] ? t + '-' + z : ROOMS[t + '
 function renderInside() {
   const el = $('#inside'); if (!el) return;
   try { dotEdges(); } catch {}
+  renderPlan();
   if (RM.room !== 'house') { el.innerHTML = ''; return; }
   el.innerHTML = '<b>Go inside</b>' + INSIDE.filter(t => roomIdFor(t, RM.size)).map(t => `<button data-t="${t}">${RLABEL[t]}</button>`).join('');
-  el.querySelectorAll('button').forEach(b => b.onclick = () => { const t = b.dataset.t; openRoom(roomIdFor(t === 'pooja' && lastSize._pjt ? 'poojat' : t, RM.size)); });
+  el.querySelectorAll('button').forEach(b => b.onclick = () => { const t = b.dataset.t; goRoom(roomIdFor(t === 'pooja' && lastSize._pjt ? 'poojat' : t, RM.size)); });
 }
 let estAll = false;
 function houseRows() {
@@ -3419,7 +3583,7 @@ function renderRooms() {
     const t = b.dataset.t; if (t === here) return;
     const size = lastSize[t] || RM.size;
     const tt = t === 'pooja' && lastSize._pjt ? 'poojat' : t;
-    openRoom(roomIdFor(tt, size) || roomIdFor(t, 'M') || Object.keys(ROOMS).find(i => dkey(ROOMS[i].room) === t));
+    (RM.room === 'house' ? goRoom : openRoom)(roomIdFor(tt, size) || roomIdFor(t, 'M') || Object.keys(ROOMS).find(i => dkey(ROOMS[i].room) === t));
   });
   const on = $('#rtabs .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
@@ -3567,8 +3731,9 @@ async function init() {
   const tsr = (location.search.match(/srs=(\w+)/) || [])[1]; if (tsr && state.tread) { state.tread.sr = { ...srOf(), st: tsr, ...(/srk=([\w-]+)/.test(location.search) ? { k: location.search.match(/srk=([\w-]+)/)[1] } : {}) }; srBuild(); renderOpts(); }
   const tb = (location.search.match(/bit=(\w+)/) || [])[1]; if (tb && state.tread) { state.tread.bit = tb; edgeBuild(); }
   const oa = (location.search.match(/acc=(\w+)/) || [])[1]; if (oa) { openAcc = oa; renderOpts(); setTimeout(() => $('#opts').scrollIntoView(), 50); }
+  const tcam = (location.search.match(/[?&]cam=([-\d.,]+)/) || [])[1]; if (tcam) { const c = tcam.split(',').map(Number); VIEWS._sel = { n: 'Test', p: B2T(c[0], c[1], c[2]), t: B2T(c[3], c[4], c[5]) }; placeCamera(VIEWS._sel); }
   showInit(); if (/[?&]show=1/.test(location.search)) setShow(1);
-  window.__d8 = { setNight, goView, loadRoom, selectSurf, openPanel, state: () => state, applySurface, changed, tab, rooms,
+  window.__d8 = { dbg: () => ({ cam: camera.position.toArray().map(v => +v.toFixed(2)), view, enterAnim, walking: !!walking, glide: !!look.glide, vp: VIEWS[view] && VIEWS[view].p.toArray().map(v => +v.toFixed(2)), room: RM.room }), setNight, goView, loadRoom, selectSurf, openPanel, state: () => state, applySurface, changed, tab, rooms,
     setStone, glow, spin, look, glideTo, dirOf, surfView, snapshot, items: IK, roomList: ROOMS, label: RLABEL, hindi: HINDI,
     views: () => VIEWS, meta: () => RM, roomId: () => roomId, night: () => night, camera: () => camera };
   if (fromTV) setTimeout(() => toast('This is the design from our showroom screen · change anything you like'), 1200);
@@ -3609,11 +3774,12 @@ renderer.setAnimationLoop(now => {
     const tw = tweens[i], t = Math.min(1, (now - tw.t0) / tw.dur); tw.fn(t);
     if (t >= 1) { tweens.splice(i, 1); tw.done && tw.done(); }
   }
+  walkStep(now, dt);
   lookStep(now, dt);
   clampCam();
   if (tweens.length || lookMoving()) { lastMoveT = now; if (prNow !== prMove) { prNow = prMove; resize(); } }
   else if (now - lastMoveT > 600 && prNow !== stillPR() && room) { prNow = stillPR(); resize(); invalidate(); }
-  if (tourOn && now - tourT > 11000 && !look.drag) { tourT = now; tourStep(); }
+  if (tourOn && now - tourT > 8500 && !look.drag) { tourT = now; tourStep(); }
   tvStep(now);
   if (tweens.length || lookMoving()) invalidate();
   let drew = false;

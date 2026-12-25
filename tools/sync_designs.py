@@ -139,8 +139,8 @@ async function setStone(k, v, extra, o = {}) {
   state[k] = stoneState(state[k] || defState(RM.room, sf), v, extra);
   await applySurface(k, o); return true;
 }""")
-    rep("  window.__d8 = { setNight, goView, loadRoom, selectSurf, openPanel, state: () => state, applySurface, changed, tab, rooms };",
-        """  window.__d8 = { setNight, goView, loadRoom, selectSurf, openPanel, state: () => state, applySurface, changed, tab, rooms,
+    rep("selectSurf, openPanel, state: () => state, applySurface, changed, tab, rooms };",
+        """selectSurf, openPanel, state: () => state, applySurface, changed, tab, rooms,
     setStone, glow, spin, look, glideTo, dirOf, surfView, snapshot, items: IK, roomList: ROOMS, label: RLABEL, hindi: HINDI,
     views: () => VIEWS, meta: () => RM, roomId: () => roomId, night: () => night, camera: () => camera };
   if (fromTV) setTimeout(() => toast('This is the design from our showroom screen · change anything you like'), 1200);""")
