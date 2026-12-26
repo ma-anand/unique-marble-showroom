@@ -194,14 +194,14 @@ async function d8() {                                         // wait for the ro
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let loading = null, loadingId = null;
-async function ensureRoom(id) {                               // one room loads at a time
+async function ensureRoom(id, view) {                               // one room loads at a time
   const d = await d8();
   if (d.roomId() === id) return d;
   if (loading && loadingId === id) { await loading; return d; }
   while (loading) await loading.catch(() => {});
   if (d.roomId() === id) return d;
   loadingId = id;
-  loading = (async () => { d.setNight(0, true); await d.loadRoom(id); })();
+  loading = (async () => { await d.loadRoom(id, false, { night: 0, view }); })();
   try { await loading; } finally { loading = null; loadingId = null; }
   return d;
 }
@@ -252,6 +252,20 @@ function planRoom(id, loop) {
   return { id, R, beats, hero };
 }
 
+/* ---------- while one room plays, the next one loads quietly in the background */
+const cardOn = () => ['#title', '#offer', '#spot'].some(c => $(c).classList.contains('on'));
+function nextRoomOf(w) {                       // the next room in the list, with the loop number it will play in
+  for (let n = 1; n <= LIST.length; n++) { const i = (w.i + n) % LIST.length; if (ROOMS[LIST[i]]) return { id: LIST[i], loop: w.loop + (w.i + n >= LIST.length ? 1 : 0) }; }
+  return null;
+}
+let preTry = 0;
+function readyNext(w) {
+  if (!cur || (cur.kind === 'room' && (!cur.ready || w.tau < Math.min(15, LS / 4))) || loading || Date.now() < preTry) return;
+  const d = D(), nx = nextRoomOf(w); if (!d || !d.preloadRoom || !nx || nx.id === d.roomId() || d.isReady(nx.id)) return;
+  preTry = Date.now() + 5000;                  // asks again until it is there (the internet may have dropped)
+  d.preloadRoom(nx.id, [...new Set(planRoom(nx.id, nx.loop).beats.map(b => b.stone).filter(Boolean))]);
+}
+
 /* ---------- running one item */
 let cur = null;                                // { key, kind, … }
 async function startItem(w) {
@@ -263,28 +277,31 @@ async function startItem(w) {
   if (ROOMS[x]) {
     const R = ROOMS[x], plan = planRoom(x, w.loop);
     me.plan = plan; me.kind = 'room';
-    // the title card covers the room while it loads
-    const bgK = plan.beats[0].stone;
-    $('#titleBg').style.backgroundImage = `url(${stoneImg(bgK)})`;
-    $('#titleK').textContent = 'Now showing'; $('#titleH').textContent = RLABEL[R.room] || R.label;
-    $('#titleHi').textContent = RHINDI[R.room] || ''; $('#titleSub').textContent = 'Real stone · real light · see it day and evening';
-    restartKB($('#title'), 8); show('#title', true); show('#offer', false); show('#spot', false);
-    $('#roomEn').textContent = (RLABEL[R.room] || R.label); $('#roomHi').textContent = RHINDI[R.room] || '';
+    // the next room is already loaded (see readyNext), so it comes in with a dissolve. The card or room on
+    // screen stays until then. Only the very first room after switching on needs the title card.
+    if (!D() && !cardOn()) {
+      $('#titleBg').style.backgroundImage = `url(${stoneImg(plan.beats[0].stone)})`;
+      $('#titleK').textContent = 'Now showing'; $('#titleH').textContent = RLABEL[R.room] || R.label;
+      $('#titleHi').textContent = RHINDI[R.room] || ''; $('#titleSub').textContent = 'Real stone · real light · see it day and evening';
+      restartKB($('#title'), 8); show('#title', true);
+    }
     $('#cap').classList.add('out');
     try {
-      const d = await ensureRoom(x);
+      const view = plan.hero[0] && plan.hero[0][1];
+      const d = await ensureRoom(x, view);
       if (cur !== me) return;
       me.ready = true;
-      await sleep(Math.max(1600, 3800 - (Date.now() - me.t0)));
-      if (cur !== me) return;
-      show('#title', false);
+      $('#roomEn').textContent = (RLABEL[R.room] || R.label); $('#roomHi').textContent = RHINDI[R.room] || '';
+      for (const c of ['#title', '#offer', '#spot']) show(c, false);
+      caption('Now showing', RHINDI[R.room] || '', RLABEL[R.room] || R.label, 'Real stone · real light · see it day and evening');
+      if (view) { cinema(d, view, plan.beats[0].drift + 4.5); plan.beats[0].view = null; }       // the camera moves from the first moment
       $('#err').textContent = '';
     } catch (e) { $('#err').textContent = 'Room could not open: ' + e.message; me.failed = true; }
     return;
   }
   // a card: show it, and load the next room behind it
   me.kind = 'card';
-  const nextRoom = LIST.slice(w.i + 1).concat(LIST).find(y => ROOMS[y]);
+  const nx = nextRoomOf(w);
   if (x === 'spot') {
     const all = [...new Set(Object.values(POOLS).flat())].filter(ok);
     const k = all[(w.loop * 7 + w.i * 3 + SCREEN * 5) % all.length];
@@ -300,7 +317,8 @@ async function startItem(w) {
     restartKB($('#offer'), CS + 2); show('#offer', true); show('#spot', false); show('#title', false);
   }
   $('#cap').classList.add('out');
-  if (nextRoom) setTimeout(() => { if (cur === me) ensureRoom(nextRoom).catch(() => {}); }, 1500);
+  // once the card covers the screen, the room behind it changes
+  if (nx) setTimeout(() => { if (cur === me) { const h = planRoom(nx.id, nx.loop).hero[0]; ensureRoom(nx.id, h && h[1]).catch(() => {}); } }, 1500);
 }
 
 function heroCaption(d, plan, surf, k) {
@@ -363,6 +381,7 @@ async function tick() {
     $('#barI').style.width = (100 * w.tau / durOf(LIST[w.i])).toFixed(2) + '%';
     await startItem(w);
     await runBeats(w);
+    readyNext(w);
   } catch (e) { $('#err').textContent = String(e.message || e); }
   ticking = false;
 }

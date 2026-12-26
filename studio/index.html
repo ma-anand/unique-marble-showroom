@@ -1110,15 +1110,66 @@ function lmMedian(tex, S) {
 const steps = []; let doneN = 0;
 function track(p, label) { steps.push(label); p.then(() => { doneN++; $('#barI').style.width = (doneN / steps.length * 100) + '%'; $('#loadTx').textContent = label; }); return p; }
 
-async function loadRoom(id, first) {
-  const meta = ROOMS[id]; if (!meta) throw new Error('Room not baked yet: ' + id);
-  const T = first ? track : (p => p);
-  if (!first) { $('#busyTx').textContent = 'Opening ' + RLABEL[meta.room].toLowerCase() + ' (' + SIZEN[meta.size].toLowerCase() + ')…'; $('#busy').classList.add('on'); }
-  const base = 'rooms/' + id + '/';
-  const lm = {};
-  const hdOK = (SHOW || /[?&]hd=1/.test(location.search)) && meta.hd; meta._hdOn = !!(hdOK && meta.hd.length);
+/* ---- the next room is made ready while you are still in this one, so a room change is only a soft dissolve */
+const AUTO_NEXT = !SHOT && !/[?&]show(&|$)/.test(location.search);       // the showroom TV player says itself which room comes next
+const RDY = {};                                                          // room id -> its files, waiting to be used
+function roomFiles(id, T = p => p) {
+  const meta = ROOMS[id], base = 'rooms/' + id + '/', lm = {};
+  const hdOK = (SHOW || /[?&]hd=1/.test(location.search)) && meta.hd, hd = !!(hdOK && meta.hd.length);
   const lmP = meta.has.map(h => { const [g, m] = h.split('_'); return T(loadTex(base + 'lm_' + h + (hdOK && meta.hd.includes(h) ? '_hd' : '') + '.jpg', { linear: true, flip: false, clamp: true }).then(t => { t.channel = 1; (lm[g] ||= {})[m] = t; }), 'Light baked in the studio'); });
   const glbP = T(asset(base + 'room.glb').then(u => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(u)), 'Room and furniture');
+  const r = { hd, lm, gltf: null, ready: false, tex: new Set() };
+  r.p = Promise.all([glbP, ...lmP]).then(([g]) => { r.gltf = g; return r; });
+  return r;
+}
+const wantHD = id => !!((SHOW || /[?&]hd=1/.test(location.search)) && (ROOMS[id].hd || []).length);
+const isReady = id => !!(RDY[id] && RDY[id].ready && RDY[id].hd === wantHD(id));
+function matTextures(m, out) { for (const k in m) if (m[k] && m[k].isTexture) out.add(m[k]); return out; }
+function dropReady(id) {
+  const r = RDY[id]; if (!r) return; delete RDY[id];
+  r.p.then(() => {
+    for (const g in r.lm) for (const m in r.lm[g]) r.lm[g][m].dispose();
+    r.gltf.scene.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const m of [].concat(o.material)) { matTextures(m, new Set()).forEach(t => t.dispose()); m.dispose(); } } });
+  }).catch(() => {});
+}
+function preloadRoom(id, stones = []) {
+  if (!ROOMS[id] || id === roomId) return Promise.resolve(false);
+  if (RDY[id] && RDY[id].hd === wantHD(id)) return RDY[id].all;
+  for (const k in RDY) dropReady(k);                                     // only one room waits at a time
+  const r = RDY[id] = roomFiles(id), D = designs[dkey(ROOMS[id].room)] || {}, keys = new Set(stones);
+  for (const sf of ROOMS[id].surfaces) { const s = D[sf.k] || defState(ROOMS[id].room, sf); if (s.mode !== 'paint') keys.add(s.k); if (s.mix || s.border || s.med || s.dband) keys.add(s.k2); }
+  return r.all = (async () => {
+    try {
+      const st = await Promise.all([...keys].filter(k => IK[k]).map(itemTex));
+      await r.p; st.forEach(t => r.tex.add(t));
+      if (ROOMS[id].extra && ROOMS[id].extra.pooja) await pjTextures(D);
+      const up = new Set(st);
+      for (const g in r.lm) for (const m in r.lm[g]) up.add(r.lm[g][m]);
+      r.gltf.scene.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(m => matTextures(m, up)); });
+      for (const t of up) {                                              // send the pictures to the graphics card one by one, so the view keeps moving
+        if (t.image && t.image.decode) await t.image.decode().catch(() => {});
+        await new Promise(f => setTimeout(f, 120));
+        if (RDY[id] !== r) return false;
+        renderer.initTexture(t);
+      }
+      return r.ready = true;
+    } catch (e) { if (RDY[id] === r) dropReady(id); return false; }
+  })();
+}
+let preT = 0;
+function preloadNext() {                                                 // the room most likely to come next
+  clearTimeout(preT);
+  if (!AUTO_NEXT || (navigator.connection && navigator.connection.saveData) || (MOB && !tourOn)) return;
+  preT = setTimeout(() => { if (!opening && !walking) preloadRoom(tourOn || SHOW || RM.room === 'house' ? nextTourId() : nextTabId()); }, tourOn ? 1500 : 4000);
+}
+
+async function loadRoom(id, first, o = {}) {
+  const meta = ROOMS[id]; if (!meta) throw new Error('Room not baked yet: ' + id);
+  const T = first ? track : (p => p);
+  const quick = isReady(id);
+  if (!first && !quick) { $('#busyTx').textContent = 'Opening ' + RLABEL[meta.room].toLowerCase() + ' (' + SIZEN[meta.size].toLowerCase() + ')…'; $('#busy').classList.add('on'); }
+  if (RDY[id] && RDY[id].hd !== wantHD(id)) dropReady(id);
+  const files = RDY[id] || roomFiles(id, T), lm = files.lm; delete RDY[id];
   const dk = dkey(meta.room);
   if (!designs[dk]) designs[dk] = {};
   const D = designs[dk];
@@ -1127,17 +1178,31 @@ async function loadRoom(id, first) {
   const picsP = meta.extra && meta.extra.pooja ? pjTextures(D) : null;
   if (picsP) T(picsP, 'God pictures');
   const stP = [...keys].filter(k => IK[k]).map(k => T(itemTex(k), 'Stone ' + IK[k].n));
-  const [gltf] = await Promise.all([glbP, ...lmP, ...stP, sharedMats(), picsP]);
-  if (!first) holdFrame();
+  const [{ gltf }] = await Promise.all([files.p, ...stP, sharedMats(), picsP]);
+  meta._hdOn = files.hd;
+  if (!first && !veil) holdFrame();
+  if (o.night != null) night = o.night;
   if (liveG) { liveG.traverse(o => { if (o.geometry) o.geometry.dispose(); }); liveG = null; }
   // ---- swap rooms
+  const oldMats = [];
   if (room) {
     scene.remove(room);
-    room.traverse(o => { if (o.isMesh) { o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { for (const k in m) if (m[k] && m[k].isTexture && m[k] !== WHITE && !Object.values(matTex).includes(m[k]) && !Object.values(texCache).includes(m[k])) m[k].dispose(); m.dispose(); }); } });
-    for (const g in LM) for (const m in LM[g]) LM[g][m].dispose();
+    const old = room, oldLM = LM;
+    // the old room is cleared only after the new one is on screen: the new one can reuse its shaders and stones
+    setTimeout(() => {
+      const keep = new Set([WHITE, ...Object.values(matTex)]);
+      scene.traverse(q => { if (q.isMesh) [].concat(q.material).forEach(m => matTextures(m, keep)); });
+      for (const k in SM) for (const n in SM[k].u) { const v = SM[k].u[n].value; if (v && v.isTexture) keep.add(v); }
+      for (const k in RDY) RDY[k].tex.forEach(t => keep.add(t));
+      old.traverse(q => { if (q.isMesh) { q.geometry.dispose(); [].concat(q.material).forEach(m => { matTextures(m, new Set()).forEach(t => { if (!keep.has(t)) t.dispose(); }); }); } });
+      for (const g in oldLM) for (const m in oldLM[g]) oldLM[g][m].dispose();
+      renderer.info.programs.forEach(p => { if (!p.kept) { p.kept = 1; p.usedTimes++; } });       // compiled shaders stay for the next rooms (there are only a few dozen)
+      old.traverse(q => { if (q.isMesh) [].concat(q.material).forEach(m => m.dispose()); });
+      oldMats.forEach(m => m.dispose());
+    }, 2500);
   }
   patched.length = 0; floors.length = 0; hideForProbe.length = 0;
-  for (const c of [bitMats, ESM]) for (const k in c) { c[k].dispose(); delete c[k]; }        // they hold the old room's light
+  for (const c of [bitMats, ESM]) for (const k in c) { oldMats.push(c[k]); delete c[k]; }        // they hold the old room's light
   for (const k in SM) delete SM[k];
   RM = meta; roomId = id; roomType = meta.room; LM = lm; LMS = meta.scale; state = D;
   const X = meta.W / 2, Y = meta.D / 2;
@@ -1214,6 +1279,7 @@ async function loadRoom(id, first) {
     VIEWS = O;
   }
   if (RM.room === 'house' && VIEWS.drone) VIEWS.drone.z = 0.8;                       // a longer lens from above: a real drone photo, not a model on a table
+  if (o.view && VIEWS[o.view]) view = o.view;
   if (!VIEWS[view]) view = Object.keys(VIEWS)[0];
   lastSize[dk] = RM.size;
   document.body.classList.toggle('house', RM.room === 'house');
@@ -1221,8 +1287,9 @@ async function loadRoom(id, first) {
   resize(); updateEnv(); updateEnv();
   buildHot(); renderAll(); renderViews(); renderRoomBtn();
   if (first) introCamera(); else if (enterAnim) { releaseFrame(950); $('#busy').classList.remove('on'); enterCamera(); tourT = performance.now(); } else { placeCamera(VIEWS[view]); releaseFrame(950); $('#busy').classList.remove('on'); }
+  veil = false;
   mplanUpdate(); if (SHOW && !enterAnim) capShow(view);
-  writeHash();
+  writeHash(); preloadNext();
 }
 
 /* ------------------------------------------------------------------ apply one surface's settings to its shader */
@@ -1756,7 +1823,7 @@ async function applyReady(i) {
 }
 
 /* ---- big screen: full screen, no panels, best quality, automatic tour through the views, evening, then the next room */
-let SHOW = 0, tourOn = 0, tourT = 0, idleT = 0, wasFs = false;
+let SHOW = 0, tourWait = 0, tourOn = 0, tourT = 0, idleT = 0, wasFs = false;
 const stillPR = () => SHOW ? Math.max(2, Math.min(devicePixelRatio, 3)) : PR_STILL;
 const showViews = () => Object.keys(VIEWS).filter(k => k !== '_sel' && viewGroup(k, VIEWS[k]) !== 'edge');
 function setShow(on) {
@@ -1776,10 +1843,13 @@ function nextRoomId() {
 function stepView(d) { const L = showViews(); if (!L.length) return; const i = L.indexOf(view); goView(L[(i + d + L.length) % L.length], 2600); }
 function tourStep() {
   if (walking || opening) return;
+  preloadRoom(nextTourId());
   const L = tourViews(), i = L.indexOf(view);
   if (!tourEve && i + 1 < L.length) { goView(L[i + 1], 3200); return; }
   if (!tourEve) { tourEve = 1; setNight(1); goView(L[0], 3200); return; }           // one look in the evening light
-  tourEve = 0; setNight(0); goRoom(nextTourId());
+  const nx = nextTourId();
+  if (!isReady(nx) && tourWait++ < 40) { tourT = performance.now() - 7500; return; }      // slow internet: stay in this room until the next one is ready
+  tourWait = 0; tourEve = 0; night = 0; document.body.classList.remove('night'); segPill(); goRoom(nx);
 }
 function showInit() {
   $('#bigBtn').onclick = () => setShow(1);
@@ -1848,7 +1918,8 @@ function wirePlan(el) { el.querySelectorAll('[data-plan]').forEach(g => { if (!g
 function mplanUpdate() { const el = $('#mplan'); if (el && SHOW) { el.innerHTML = planSVG(dkey(RM.room), true); wirePlan(el); } }
 
 // a white veil between rooms
-function fadeTo(v) { const f = $('#fade'); f.style.opacity = v; return new Promise(r => setTimeout(r, 720)); }
+let veil = false;
+function fadeTo(v) { const f = $('#fade'); if (v && !fading) fctx.clearRect(0, 0, fadeC.width, fadeC.height); veil = !!v; f.style.transition = ''; f.style.opacity = v; return new Promise(r => setTimeout(r, 720)); }
 let walking = null, enterAnim = 0, tourEve = 0, tourSize = null;
 function walkPts() {
   const E = RM.extra || {};
@@ -1858,6 +1929,7 @@ function walkPts() {
 }
 async function walkIn(id) {
   if (walking) return;
+  preloadRoom(id);                                        // the room gets ready during the walk
   const P = walkPts(), c = new THREE.CatmullRomCurve3(P, false, 'centripetal'), L = c.getLength();
   spin(false); document.body.classList.add('walk');
   capShow(null, 'Walking in', 'Main gate · walkway · steps · front door');
@@ -1885,7 +1957,8 @@ async function goRoom(id) {
   if (!id || id === roomId || walking) return;
   const R = ROOMS[id];
   if (RM.room === 'house' && R.room !== 'house' && R.room !== 'parking') return walkIn(id);
-  await fadeTo(1); enterAnim = 1; await openRoom(id);
+  if (!isReady(id)) await fadeTo(1);                      // ready: dissolve straight from this room into the next
+  enterAnim = 1; await openRoom(id);
 }
 function enterCamera() {
   enterAnim = 0;
@@ -3560,7 +3633,7 @@ async function openRoom(id) {
   if (opening) { nextRoom = id; return; }
   if (id === roomId) return;
   opening = id;
-  try { await loadRoom(id); } catch (err) { $('#busy').classList.remove('on'); toast('Could not open the room: ' + err.message); }
+  try { await loadRoom(id); } catch (err) { $('#busy').classList.remove('on'); enterAnim = 0; fadeTo(0); toast('Could not open the room: ' + err.message); }
   opening = null;
   if (nextRoom) { const n = nextRoom; nextRoom = null; openRoom(n); }
 }
@@ -3585,7 +3658,14 @@ function renderRooms() {
     const tt = t === 'pooja' && lastSize._pjt ? 'poojat' : t;
     (RM.room === 'house' ? goRoom : openRoom)(roomIdFor(tt, size) || roomIdFor(t, 'M') || Object.keys(ROOMS).find(i => dkey(ROOMS[i].room) === t));
   });
+  $('#rtabs').querySelectorAll('button').forEach(b => b.onpointerenter = () => { clearTimeout(preT); preT = setTimeout(() => { if (AUTO_NEXT && !opening && !walking && b.dataset.t !== dkey(RM.room)) preloadRoom(tabRoomId(b.dataset.t)); }, 120); });
   const on = $('#rtabs .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+// a room tab: which room it opens, the tab after this one, and a head start when the pointer is on a tab
+function tabRoomId(t) { return roomIdFor(t === 'pooja' && lastSize._pjt ? 'poojat' : t, lastSize[t] || RM.size) || roomIdFor(t, 'M'); }
+function nextTabId() {
+  const have = TAB_ORDER.filter(t => Object.values(ROOMS).some(r => dkey(r.room) === t)), i = have.indexOf(dkey(RM.room));
+  return tabRoomId(have[(i + 1) % have.length]);
 }
 function rooms(on) { if (on) $('#rtabs').scrollIntoView({ block: 'nearest' }); }
 function spin(on) { look.spin = on; $('#cSpin').classList.toggle('on', on); if (on) invalidate(); }
@@ -3733,7 +3813,7 @@ async function init() {
   const oa = (location.search.match(/acc=(\w+)/) || [])[1]; if (oa) { openAcc = oa; renderOpts(); setTimeout(() => $('#opts').scrollIntoView(), 50); }
   const tcam = (location.search.match(/[?&]cam=([-\d.,]+)/) || [])[1]; if (tcam) { const c = tcam.split(',').map(Number); VIEWS._sel = { n: 'Test', p: B2T(c[0], c[1], c[2]), t: B2T(c[3], c[4], c[5]) }; placeCamera(VIEWS._sel); }
   showInit(); if (/[?&]show=1/.test(location.search)) setShow(1);
-  window.__d8 = { dbg: () => ({ cam: camera.position.toArray().map(v => +v.toFixed(2)), view, enterAnim, walking: !!walking, glide: !!look.glide, vp: VIEWS[view] && VIEWS[view].p.toArray().map(v => +v.toFixed(2)), room: RM.room }), setNight, goView, loadRoom, selectSurf, openPanel, state: () => state, applySurface, changed, tab, rooms,
+  window.__d8 = { preloadRoom, isReady, dbg: () => ({ cam: camera.position.toArray().map(v => +v.toFixed(2)), view, enterAnim, walking: !!walking, glide: !!look.glide, vp: VIEWS[view] && VIEWS[view].p.toArray().map(v => +v.toFixed(2)), room: RM.room }), setNight, goView, loadRoom, selectSurf, openPanel, state: () => state, applySurface, changed, tab, rooms,
     setStone, glow, spin, look, glideTo, dirOf, surfView, snapshot, items: IK, roomList: ROOMS, label: RLABEL, hindi: HINDI,
     views: () => VIEWS, meta: () => RM, roomId: () => roomId, night: () => night, camera: () => camera };
   if (fromTV) setTimeout(() => toast('This is the design from our showroom screen · change anything you like'), 1200);
