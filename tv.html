@@ -292,9 +292,10 @@ async function startItem(w) {
       if (cur !== me) return;
       me.ready = true;
       $('#roomEn').textContent = (RLABEL[R.room] || R.label); $('#roomHi').textContent = RHINDI[R.room] || '';
+      if (view) { cinema(d, view, plan.beats[0].drift + 4.5); plan.beats[0].view = null; }       // the camera moves from the first moment
+      if ($('#title').classList.contains('on')) { await sleep(3000); if (cur !== me) return; }      // just switched on: the title stays until the camera has found its place
       for (const c of ['#title', '#offer', '#spot']) show(c, false);
       caption('Now showing', RHINDI[R.room] || '', RLABEL[R.room] || R.label, 'Real stone · real light · see it day and evening');
-      if (view) { cinema(d, view, plan.beats[0].drift + 4.5); plan.beats[0].view = null; }       // the camera moves from the first moment
       $('#err').textContent = '';
     } catch (e) { $('#err').textContent = 'Room could not open: ' + e.message; me.failed = true; }
     return;
