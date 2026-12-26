@@ -744,6 +744,7 @@ vec3 boxProj(vec3 r){
         '\n lightMapIrradiance *= PI * lightMapIntensity;');
       if (!o.keepIBL) lfm = lfm.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '');
     }
+    if (o.refl) lfm = lfm.replace(/radiance \+= getIBLRadiance\(([^;]*)\);/, 'radiance += getIBLRadiance($1) * (1.0 - uReflAmt * uReflOn);');   // the mirror picture replaces the rough room picture
     fs = fs.replace('#include <lights_fragment_maps>', lfm);
     if (o.box) fs = fs.replace('#include <envmap_physical_pars_fragment>',
       THREE.ShaderChunk.envmap_physical_pars_fragment.replace('reflectVec = inverseTransformDirection( reflectVec, viewMatrix );',
@@ -760,10 +761,11 @@ vec3 boxProj(vec3 r){
     vec2 jit = (vec2(h21(stoneCell + 5.0), h21(stoneCell + 11.0)) - 0.5) * 0.004;
     vec2 ruv = vReflCoord.xy / vReflCoord.w + jit;
     float NdV = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-    float F = 0.045 + 0.955 * pow(1.0 - abs(NdV), 5.0);
+    float F = 0.26 + 0.6 * pow(1.0 - abs(NdV), 2.0);              // showroom polish, as in Design 7: the room shows in the floor from every view
+    F *= mix(0.42, 1.0, smoothstep(0.02, 0.35, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))));   // less on dark granite, or it turns grey
     vec3 rc = textureLod(tRefl, ruv, uReflLod).rgb;
     float k = F * uReflAmt * (1.0 - stoneJoint) * (1.0 - paintAmt) * uReflOn;
-    outgoingLight = outgoingLight * (1.0 - k * 0.6) + rc * k;
+    outgoingLight = outgoingLight * (1.0 - k * 0.8) + rc * k;
   }
 #include <opaque_fragment>`);
     sh.vertexShader = vs; sh.fragmentShader = fs;
@@ -820,7 +822,7 @@ let reflector = null; const floors = [];
 const reflU = { tRefl: { value: null }, uReflAmt: { value: 1 }, uReflLod: { value: 0.8 }, uReflOn: { value: 1 }, uReflMat: { value: new THREE.Matrix4() } };
 function makeReflector(w, d) {
   if (reflector) { scene.remove(reflector); reflector.dispose(); }
-  reflector = new Reflector(new THREE.PlaneGeometry(w, d), { textureWidth: 512, textureHeight: 512, clipBias: 0.002, multisample: 0 });
+  reflector = new Reflector(new THREE.PlaneGeometry(w, d), { textureWidth: 512, textureHeight: 512, clipBias: 0.002, multisample: MOB ? 0 : 4 });
   reflector.rotation.x = -Math.PI / 2; reflector.position.y = 0.0005; reflector.renderOrder = -100;
   reflector.material.colorWrite = false; reflector.material.depthWrite = false;
   const rt = reflector.getRenderTarget();
@@ -3826,7 +3828,7 @@ function resize() {
   camera.aspect = w / h;
   look.base = Math.min(86, Math.max(66, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(47)) / camera.aspect))));
   camera.fov = 0; applyLook(); camera.updateProjectionMatrix();
-  if (reflector) { const pr = prNow * (MOB ? 0.38 : 0.5); reflector.getRenderTarget().setSize(Math.round(w * pr), Math.round(h * pr)); }
+  if (reflector) { const pr = prNow * (MOB ? 0.5 : 0.75); reflector.getRenderTarget().setSize(Math.round(w * pr), Math.round(h * pr)); }
   bloom.resolution.set(w / 2, h / 2);
   finish.uniforms.uTex.value.set(1 / (w * prNow), 1 / (h * prNow));
   finish.uniforms.uSharp.value = prNow > devicePixelRatio + 0.2 ? 1 : 0.6;    // stronger when the picture is scaled down after
