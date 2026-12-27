@@ -38,6 +38,8 @@
     .top h1 small{font:500 11px var(--b);letter-spacing:.2em;text-transform:uppercase;color:var(--gold-l);margin-left:10px}
     .top .call{background:var(--gold-l);color:var(--emerald-d);padding:9px 16px;border-radius:99px;font-weight:600;font-size:14px;white-space:nowrap}
     .app{flex:1;display:grid;grid-template-columns:1fr 370px;min-height:0}
+    body.num .panel,body.num .tabs,body.num .hsl,body.num .hint,body.num .vbar,body.num .tools,body.num .tip{display:none!important}body.num .app{grid-template-columns:1fr;grid-template-rows:1fr;padding-bottom:var(--np,0px)}
+    .mat .no{position:absolute;left:4px;top:4px;height:auto;width:auto;padding:0 5px;border-radius:4px;background:#fff;color:#1c1712;font:600 11px/1.6 system-ui,sans-serif}.mat[data-k]{position:relative}
     .stage{position:relative;min-height:0;background:#d9d2c4;overflow:hidden}
     .stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
     .stage canvas.grabbing{cursor:grabbing}
@@ -267,6 +269,7 @@
     @media (max-width:520px){#tZoomIn,#tZoomOut{display:none}}
     @media (max-width:420px){.top h1{font-size:17px}.top .call{padding:8px 12px;font-size:13px}.mats{grid-template-columns:repeat(4,1fr);gap:7px}}
   </style>
+  <script src="stone-numbers.js"></script><script src="numbers.js"></script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/build/index.module.js","three-gpu-pathtracer":"https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.23/build/index.module.js"}}</script>
 </head>
 <body>
@@ -293,6 +296,7 @@
         <button class="tool on" id="tPT" title="Photo-real rendering (turns on when you stop moving)" aria-label="Photo-real rendering on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button>
         <button class="tool" id="tTorch" title="Torch test: see glossy shine vs matt" aria-label="Torch test" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 3h10l-2 6H9z"/><path d="M9 9v10.5a1.5 1.5 0 0 0 1.5 1.5h3a1.5 1.5 0 0 0 1.5-1.5V9"/><path d="M12 13v2.5"/></svg></button>
         <button class="tool" id="tShot" title="Save picture" aria-label="Save picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+        <button class="tool" id="tNum" title="Choose by number: TV and keyboard" aria-label="Choose by number: TV and keyboard"><b style="font:700 13px/1 system-ui">123</b></button>
         <button class="tool" id="tFull" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       </div>
       <div class="tip" id="tip"></div>
@@ -2656,7 +2660,7 @@ const S={
       if(!cat||!type.cats.includes(cat))cat=MI[st.k]&&type.cats.includes(MI[st.k].c)?MI[st.k].c:type.cats[0];
       $('cats').innerHTML=type.cats.map(c=>`<button class="cat${c===cat?' on':''}" data-c="${c}">${c}</button>`).join('');
       $('cats').querySelectorAll('.cat').forEach(b=>b.onclick=()=>{cat=b.dataset.c;renderPanel()});
-      const mb=(k,n)=>`<button class="mat${k===st.k?' on':''}" data-k="${k}"><span data-t="${k}"></span>${n}</button>`,grouped=cat==='Paint'||cat==='Colour Card';let mh='',fam='';
+      const mb=(k,n)=>`<button class="mat${k===st.k?' on':''}" data-k="${k}"><span data-t="${k}"></span>${stoneNo(k)?`<b class="no">${stoneNo(k)}</b>`:''}${n}</button>`,grouped=cat==='Paint'||cat==='Colour Card';let mh='',fam='';
       if(grouped){MAT.filter(m=>m[2]===cat).forEach(([k,,,,f,sh])=>{if(f!==fam){fam=f;mh+=`<div class="mh">${f}</div>`}mh+=mb(k,sh)});
         if(cat==='Paint'){if(CUSTOM.length)mh+=`<div class="mh">Your colours</div>`+CUSTOM.map(k=>mb(k,MI[k].s)).join('');
           mh+=`<label class="mat add"><span></span>Pick any colour<input type="color" id="cPick" aria-label="Pick any wall colour"></label>`}}
@@ -2707,6 +2711,35 @@ const S={
       $('summary').innerHTML=`<div><span>Room</span><b>${ROOMS[cur].n}</b></div>`+rows.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
       dsShare(`Hello Unique Marble & Granite, I designed my room in your 360° visualiser.\nRoom: ${ROOMS[cur].n}\n${rows.map(([a,b])=>a+': '+b).join('\n')}\n${SHOP.show&&estAny()?'\n'+estText()+'\n\n':''}Please share options and prices.`);renderEst();
     }
+    // ---------- TV mode: room, part, option and stone by number (numbers.js). Room and stone numbers are the same in every design (stone-numbers.js) ----------
+    const NUM_ROOM={elevation:1,drawing:2,kitchen:3,bathroom:4,stairs:5,pooja:6,balcony:7,bedroom:8,dining:9,parking:11};
+    let NUM_OWN={};try{NUM_OWN=JSON.parse(localStorage.getItem('um-own-no'))||{}}catch{}
+    // the shop's own uploads get 901, 902 .. on this device
+    function stoneNo(k){const N=window.STONE_NO||{};if(N[k])return N[k];if(!MI[k]||CUSTOM.includes(k))return 0;if(!NUM_OWN[k]){let n=901;const u=Object.values(NUM_OWN);while(u.includes(n))n++;NUM_OWN[k]=n;try{localStorage.setItem('um-own-no',JSON.stringify(NUM_OWN))}catch{}}return NUM_OWN[k]}
+    function numView(){
+      const has=viewList().map(x=>x[0]),V={pillar:'pil',pilbase:'pil',pildes:'pildes',counter:'sink',vanity:'basin',fit:cur==='kitchen'?'sink':'basin'}[sel]||(cur==='stairs'?'close':'');if(V&&has.includes(V))return goView(V);if(has.includes('face'))return goView('face');
+      const h=HS.find(x=>x.id===sel),q=h&&(h.p||h.pos),R=ROOMS[cur];if(!q)return goView('room');const at=q.isVector3?[q.x,q.y,q.z]:q,c=R.cam,m=[c[0]+(at[0]-c[0])*.35,c[1],c[2]+(at[2]-c[2])*.35],dx=at[0]-m[0],dz=at[2]-m[2],t=Math.PI*2,Y=Math.atan2(-dx,-dz);
+      stopAuto();camTarget.set(...m);walking=true;vGoal={yaw:yaw+((Y-yaw)%t+t*1.5)%t-t/2,pitch:Math.atan2(at[1]-m[1],Math.hypot(dx,dz)),fov:56}}
+    function numberMode(){
+      if(typeof Numbers==='undefined'){$('tNum').style.display='none';return}
+      const SKIP=new Set(['roomBox','budBox','camBox','qtyBox','estBox','summary','shopBox','pvBox','lbox','stBox','dsDraft']),shownBox=()=>[...document.querySelectorAll('.panel>div[id]')].filter(b=>!SKIP.has(b.id)&&b.style.display!=='none');
+      let box='';
+      const btns=b=>[...b.querySelectorAll('.sizes button,.edges button,.dots button')].filter(x=>!x.disabled&&x.style.display!=='none'&&!/^\s*(\+|Type|Your own|Save|Open|Remove|Reset)/.test(x.textContent));
+      const title=b=>((b.querySelector('h3')||b.querySelector('.lbl')||{}).textContent||'').replace(/^\d+ \u00b7 /,'').trim();
+      const lblOf=(x,b)=>{let p=x.parentElement;while(p&&p!==b.parentElement){let q=p.previousElementSibling;while(q){if(q.matches('.lbl,h3'))return q.textContent.replace(/^\d+ \u00b7 /,'').split(' \u00b7 ')[0].trim();q=q.previousElementSibling}p=p.parentElement}return''};
+      const kinds=()=>[...(sel==='fit'?[]:[{no:1,n:'Stone, tile or colour',on:!box,pick(){box=''}}]),...shownBox().filter(b=>title(b)&&btns(b).length>1).map((b,i)=>({no:i+2,n:title(b),on:box===b.id,pick(){box=b.id}}))];
+      const options=()=>{const b=box&&$(box);if(!b)return[];return btns(b).map((x,i)=>{const s=x.querySelector('[data-t]')||x,l=lblOf(x,b),u=/url\(["']?([^"')]+)/.exec(s.style.backgroundImage||'');return{no:i+1,n:(x.classList.contains('on')?'\u2713 ':'')+(l&&l!==title(b)?l+': ':'')+(x.textContent.trim()||x.title||x.getAttribute('aria-label')||''),img:u&&u[1],pick(){const y=btns($(box))[i];if(y)y.click()}}})};
+      const pic=k=>{const m=/url\(["']?([^"')]+)/.exec(thumb(k)||'');return m?m[1]:PAINT[k]?'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="${PAINT[k]}"/></svg>`):''};
+      const stones=()=>{if(sel==='fit')return[];const type=TYPE[SD[sel][1]],st=sel==='allWalls'?state[cur].wallBack:state[cur][sel];return MAT.filter(m=>type.cats.includes(m[2])&&(shown(m[0])||m[0]===st.k)&&stoneNo(m[0])).map(m=>({no:stoneNo(m[0]),n:m[1],g:m[2],get img(){return pic(m[0])},on:st.k===m[0],pick(){choose(m[0])}})).sort((a,b)=>a.no-b.no)};
+      const steps=[
+        {id:'room',short:'Room',title:'Which room?',list:()=>Object.entries(ROOMS).map(([k,v])=>({no:NUM_ROOM[k]||20,n:v.n,on:k===cur,pick(){box='';if(k!==cur)Promise.resolve(loadRoom(k)).then(()=>Numbers.refresh())}})).sort((a,b)=>a.no-b.no)},
+        {id:'part',short:'Part',title:'What do you want to change?',list:()=>surfList().map((id,i)=>({no:i+1,n:SD[id][0],img:id==='fit'?'':pic((id==='allWalls'?state[cur].wallBack:state[cur][id]).k),on:id===sel,pick(){box='';select(id);numView()}}))},
+        {id:'kind',short:'Change',title:'Stone, size, laying or design?',list:kinds},
+        {id:'option',short:'Option',title:'Which one?',list:options},
+        {id:'stone',short:'Stone',title:'Which stone, tile or colour?',list:stones}];
+      const was=Numbers.init({steps,bar:h=>document.body.style.setProperty('--np',h+'px'),open(){stopAuto();document.body.classList.add('num')},close(){document.body.classList.remove('num');renderPanel()},
+        scan(k){const o=stones().find(x=>x.no===(window.LABEL_NO||{})[k]);if(o)o.pick()}});
+      $('tNum').onclick=()=>{$('tNum').blur();Numbers.start(true)};window.__num=()=>MAT.map(m=>[m[0],m[1],m[2]]);if(was)setTimeout(()=>Numbers.start(),2500)}
     let flashT=0;function flash(){flashT=1}
     function flashTick(dt){const ids=targets();Object.entries(SURF).forEach(([id,sd])=>{const on=ids.includes(id)&&flashT>0;sd.mat.emissive.set(on?'#e0bf7a':'#000');sd.mat.emissiveIntensity=on?.28*flashT:0});if(flashT>0)flashT=Math.max(0,flashT-dt*1.2)}
 
@@ -2805,7 +2838,7 @@ const S={
     function sizeRefl(){if(!floorRefl)return;const w=stage.clientWidth,h=stage.clientHeight,s=(HD?.75:.45)*renderer.getPixelRatio();floorRefl.getRenderTarget().setSize(Math.round(w*s),Math.round(h*s))}
     function applyQuality(){renderer.setPixelRatio(Math.min(devicePixelRatio,HD?1.5:1.25));gtao.enabled=HD;bloom.enabled=HD;resize()}
     function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h);camera.aspect=w/h;applyFov();sizeRefl()}
-    new ResizeObserver(resize).observe(stage);applyQuality();
+    new ResizeObserver(resize).observe(stage);applyQuality();numberMode();
 
     // status pill: shows the photo-real render building up
     let stTxt='',stPct=-1;

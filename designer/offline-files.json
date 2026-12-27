@@ -1,6 +1,8 @@
 {
  "files": [
   "room-360.html",
+  "numbers.js",
+  "stone-numbers.js",
   "manifest.webmanifest",
   "shop-data.json",
   "models/ceramic_vase_01.glb",

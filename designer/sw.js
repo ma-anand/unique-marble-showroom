@@ -3,7 +3,7 @@
 // the device and are refreshed in the background. Change the name below only to throw away everything kept so far
 // (and change APPC in room-360.html to the same name).
 const CACHE = 'um-360-v2';
-const SHELL = ['room-360.html', 'manifest.webmanifest', 'images/app/icon-192.png'];
+const SHELL = ['room-360.html', 'numbers.js', 'stone-numbers.js', 'manifest.webmanifest', 'images/app/icon-192.png'];
 const OTHER = /^https:\/\/(cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 
 self.addEventListener('install', e => {

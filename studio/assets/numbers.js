@@ -1,0 +1,54 @@
+'use strict';
+/* Number mode for a TV with a keyboard, a number pad, a TV remote or a USB scanner. Used by every design; the page only gives the lists.
+   Numbers.start({ steps: [{ id, title, list: () => [{ no, n, sub, img, on, pick }] }], open, close, scan, badges })
+   space = auto play: at the stones it shows the stones of the same group one after the other in the chosen part, before that it goes through the rooms
+   O.play(on) lets the page walk by itself; without it the rooms change every 10 seconds. O.view() = close view or whole room (key .)
+   type a number = choose - Enter = choose now - 0 or Backspace = one step back - arrows + Enter also work - plus / minus = next / last stone - star = next part */
+const Numbers = (() => {
+  const css = `#np{position:fixed;z-index:30;left:0;right:0;bottom:0;padding:clamp(12px,1.3vw,26px) clamp(16px,2.4vw,48px) clamp(14px,1.5vw,30px);background:#14100c;color:#fff;font-family:Figtree,"Segoe UI",system-ui,sans-serif;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+#np[hidden]{display:none}#np .nptop{display:flex;align-items:center;gap:clamp(12px,1.6vw,32px);margin-bottom:clamp(8px,.9vw,18px)}#np .ask{font-size:clamp(18px,1.7vw,34px);font-weight:600;flex:1;min-width:0}#np .way{display:block;font-size:clamp(14px,1vw,20px);font-weight:400;color:#cfc3b3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#np .num{min-width:3.6em;padding:.08em .35em;border-radius:.22em;background:#fff;color:#1c1712;font-size:clamp(30px,3vw,60px);font-weight:600;line-height:1.15;text-align:center;font-variant-numeric:tabular-nums}#np .num.bad{background:#ffd9cf}
+#np i{font-style:normal}#np .row{display:flex;align-items:flex-start;gap:clamp(8px,.8vw,16px);overflow-x:auto;scrollbar-width:none;padding:4px}#np .row button{flex:0 0 clamp(104px,9.4vw,190px);display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;padding:0;border:0;background:none;color:inherit;text-align:left;font:inherit;font-size:clamp(13px,.95vw,19px);line-height:1.25;cursor:pointer;opacity:.88;min-height:calc(clamp(104px,9.4vw,190px)*.625 + 2.5em + 8px)}#np .row i{display:block;position:relative;aspect-ratio:16/10;border-radius:10px;background:#4a4038 center/cover;margin-bottom:6px}
+#np .row i.flat{aspect-ratio:16/6}#np .row b{position:absolute;left:6px;top:6px;min-width:1.7em;padding:0 .4em;border-radius:.35em;background:#fff;color:#1c1712;font-size:clamp(16px,1.35vw,27px);line-height:1.45;text-align:center;font-variant-numeric:tabular-nums}#np .row .npc{opacity:1}#np .row .npc i{outline:4px solid #e3b768}#np .row .on i:after{content:"Now";position:absolute;right:6px;bottom:6px;padding:0 .5em;border-radius:.35em;background:#e3b768;color:#1c1712;font-size:.85em}
+#np .keys{display:flex;gap:clamp(10px,1.4vw,28px);flex-wrap:wrap;margin-top:clamp(6px,.7vw,14px);font-size:clamp(13px,.9vw,18px);color:#cfc3b3}#np .keys b{color:#fff}#np.rest{transform:translateY(calc(100% - clamp(58px,5.2vw,104px)))}
+.nbadge{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:.4em;padding:.12em .7em .12em .2em;border-radius:2em;background:rgba(20,16,12,.86);color:#fff;font:600 30px/1.4 Figtree,"Segoe UI",sans-serif;white-space:nowrap}.nbadge b{min-width:1.6em;border-radius:2em;background:#e3b768;color:#1c1712;text-align:center}@media(prefers-reduced-motion:reduce){#np{transition:none}}`;
+  let O, box, step = 0, typed = '', cur = 0, wait, rest, on = false, buf = '', last = 0, playing = '', playT;
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const S = () => O.steps[step], all = () => S().list(), show = () => { const L = all(); return typed ? L.filter(o => String(o.no).startsWith(typed)) : L; };
+  function build() { document.head.append(el('style', '', css)); box = el('div'); box.id = 'np'; box.hidden = true; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Choose by number'); document.body.append(box); }
+  function draw(bad) {
+    const L = show(), top = el('div', 'nptop'), ask = el('div', 'ask', playing === 'room' ? 'Auto play: all rooms' : playing ? 'Auto play: stones for this part' : S().title), num = el('div', 'num' + (bad ? ' bad' : ''), typed || '–'), row = el('div', 'row'), keys = el('div', 'keys'); num.setAttribute('aria-live', 'polite');
+    ask.append(el('span', 'way', bad ? 'No such number. Look at the numbers below.' : O.steps.slice(0, step).map(s => { const o = s.list().find(x => x.on); return o ? `${s.short} ${o.no} ${o.n}` : ''; }).filter(Boolean).join('  ›  '))); top.append(num, ask); for (const [t, fn] of [[playing ? 'Stop' : 'Auto play', play], ...(O.view ? [['Close / whole view', O.view]] : []), ...(O.close ? [['Touch mode', () => stop(true)]] : [])]) { const b = el('button', '', t); b.type = 'button'; b.style.cssText = 'min-height:44px;padding:0 16px;border:1px solid #8b7c69;border-radius:10px;background:none;color:#fff;font:inherit;cursor:pointer'; b.onclick = () => { b.blur(); fn(); }; top.append(b); }
+    L.forEach((o, i) => { const b = el('button', (i === cur ? 'npc ' : '') + (o.on ? 'on' : '')), p = el('i'); b.type = 'button'; if (o.img) p.style.backgroundImage = `url("${o.img}")`; else p.className = 'flat'; p.append(el('b', '', o.no)); b.append(p, o.n); b.onclick = () => { halt(); take(o); }; row.append(b); });
+    for (const [k, t] of [['Number', 'choose'], ['0', 'back'], ...(step === O.steps.length - 1 ? [['+ and –', 'next stone'], ['*', 'next part'], ...(O.lay ? [['/', 'slab, bookmatch or tiles']] : [])] : []), ['Space', playing ? 'stop' : 'auto play'], ...(O.view ? [['.', 'close or whole view']] : []), ['Mouse', O.view ? 'drag and wheel' : 'look around'], ['Arrows, Enter', 'also work']]) { const s = el('span'); s.append(el('b', '', k + ' '), t); keys.append(s); }
+    box.replaceChildren(top, row, keys); const c = row.children[cur]; if (c) row.scrollLeft = c.offsetLeft - row.offsetLeft - row.clientWidth / 2 + c.offsetWidth / 2; if (O.badges) O.badges(S().id); awake();
+  }
+  const awake = (s = 12) => { box.classList.remove('rest'); O.bar && O.bar(box.offsetHeight); clearTimeout(rest); rest = setTimeout(() => { if (step === O.steps.length - 1 || playing) { box.classList.add('rest'); O.bar && O.bar(0); } }, s * 1000); };          // the bar sinks and the picture fills the screen; any key brings it back
+  function to(n, dir = 1) { step = Math.max(0, Math.min(O.steps.length - 1, n)); while (dir && step > 0 && step < O.steps.length - 1 && all().length < 2) step += dir; typed = ''; const i = all().findIndex(o => o.on); cur = Math.max(0, i); draw(); }
+  function take(o) { clearTimeout(wait); typed = ''; o.pick(); if (step < O.steps.length - 1) to(step + 1); else { cur = Math.max(0, all().findIndex(x => x.no === o.no)); draw(); awake(3.5); } }
+  function digit(d) {
+    clearTimeout(wait); if (!typed && d === '0') return back(); typed += d; cur = 0; const L = show(), exact = L.find(o => String(o.no) === typed);
+    if (!L.length) { draw(true); typed = ''; wait = setTimeout(draw, 1600); return; } draw(); if (exact && L.length === 1) take(exact); else if (exact) wait = setTimeout(() => take(exact), 1500);
+  }
+  const back = () => { clearTimeout(wait); if (typed) { typed = typed.slice(0, -1); cur = 0; draw(); } else if (step) to(step - 1, -1); };
+  const near = d => { const L = all(), i = L.findIndex(o => o.on); take(L[(i + d + L.length) % L.length]); };
+  function halt() { if (!playing) return; const p = playing; playing = ''; clearInterval(playT); if (p === 'room') { O.play && O.play(false); to(0, 0); } else draw(); }
+  function play() {
+    if (playing) return halt(); clearTimeout(wait); typed = '';
+    if (step === O.steps.length - 1) { playing = 'stone'; const f = () => { const L = all(), c = L.find(o => o.on), G = c && c.g ? L.filter(o => o.g === c.g) : L, i = G.indexOf(c); if (G.length) { G[(i + 1) % G.length].pick(); cur = Math.max(0, all().findIndex(o => o.on)); draw(); awake(1.5); } }; f(); playT = setInterval(f, 7000); }
+    else { playing = 'room'; to(0, 0); awake(1.5); if (O.play) O.play(true); else playT = setInterval(() => { const L = O.steps[0].list(), i = L.findIndex(o => o.on); L[(i + 1) % L.length].pick(); }, 10000); }
+  }
+  function nextPart() { const P = O.steps.length - 2, L = O.steps[P].list(), i = L.findIndex(o => o.on); if (L.length) { L[(i + 1) % L.length].pick(); to(P + 1, 0); } }
+  function key(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input,textarea,select') || document.querySelector('dialog[open]')) return; const k = e.key, t = performance.now(); if (t - last > 60) buf = ''; last = t; if (k.length === 1) buf += k;
+    if (k === 'Enter' && buf.length > 5) { const m = /stone-([\w-]+)/i.exec(buf); buf = ''; if (m && O.scan) { e.preventDefault(); e.stopImmediatePropagation(); O.scan(m[1]); if (on) to(O.steps.length - 1, 0); return; } }          // a scanner types the whole label and Enter
+    if (buf.length > 1 && /[a-z]/i.test(buf)) return; if (k.toLowerCase() === 'm') { on ? stop(true) : start(true); return; } if (!on) return; if (k === ' ') { e.preventDefault(); e.stopImmediatePropagation(); play(); return; } if (k === '.' && O.view) { e.preventDefault(); e.stopImmediatePropagation(); O.view(); return; } if (/^\d$|^[-+*\/]$|^Arrow|^Enter$|^Backspace$|^Escape$/.test(k)) halt(); const L = show(); let used = true;
+    if (/^\d$/.test(k)) digit(k); else if (k === 'Backspace' || k === 'Escape' || k === 'ArrowUp') back(); else if (k === 'ArrowRight' || k === 'ArrowLeft') { clearTimeout(wait); cur = (cur + (k === 'ArrowRight' ? 1 : -1) + L.length) % L.length; draw(); } else if (k === 'Enter' || k === 'ArrowDown') { if (L[cur]) take(L[cur]); } else if (k === '+' || k === '-') { if (step === O.steps.length - 1) near(k === '+' ? 1 : -1); else if (typed && L[cur]) take(L[cur]); } else if (k === '*') nextPart(); else if (k === '/' && O.lay) O.lay(); else used = false;
+    if (used) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }
+  function start(user) { on = true; if (user) save(true); O.open && O.open(); box.hidden = false; to(0, 0); }
+  function stop(user) { halt(); on = false; if (user) save(false); clearTimeout(wait); clearTimeout(rest); box.hidden = true; O.bar && O.bar(0); if (O.badges) O.badges(''); O.close && O.close(); }
+  const save = v => { try { localStorage.setItem('number-mode', v ? '1' : ''); } catch {} };
+  function init(o) { O = o; build(); addEventListener('keydown', key, true); let was = ''; try { was = localStorage.getItem('number-mode'); } catch {} return !!was; }
+  return { init, start, stop, get on() { return on; }, refresh: () => on && !typed && !playing && draw(), to, get playing() { return playing; }, part: () => on && !playing && to(O.steps.length - 1, 0) };
+})();

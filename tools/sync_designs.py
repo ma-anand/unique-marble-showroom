@@ -51,6 +51,8 @@ def mirror(src, dst, keep, label):
 def keep7(rel):
     if GOD_RE.search(rel) or rel == 'images/shop/pics.js':
         return False
+    if rel.startswith('tools/'):
+        return False
     if rel.startswith('models/') and rel.endswith('.js'):
         return False
     return True
@@ -64,7 +66,7 @@ def keep8(rel):
     if rel in ('assets/room.glb',) or rel.startswith('assets/lm/'):
         return False                                   # the first prototype's room, not used by the page
     if rel.endswith('.js'):
-        return rel in ('assets/rooms.js', 'assets/catalog.js', 'assets/meta.js')
+        return rel in ('assets/rooms.js', 'assets/catalog.js', 'assets/meta.js', 'assets/numbers.js', 'assets/stone-numbers.js')
     return True
 
 

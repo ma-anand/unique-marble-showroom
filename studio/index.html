@@ -344,6 +344,8 @@ body.nodots .hs{opacity:0;pointer-events:none}
 
 /* ---------- mobile ---------- */
 body.pclosed #panel{display:none}
+body.num #panel,body.num .rtabs,body.num .dock,body.num #hot,body.num #inside,body.num #hint,body.num #guide{display:none!important}body.num .app{bottom:var(--np,0px)}body.num .stage{height:100%!important}#numBtn{font-weight:700}
+.st .im{position:relative}.st .no{position:absolute;left:5px;top:5px;padding:0 6px;border-radius:5px;background:#fff;color:#1c1712;font:600 12px/1.6 system-ui,sans-serif}
 @media (max-width:760px){
   .hdr{height:52px;padding:0 10px;gap:8px}.app{top:52px;flex-direction:column}
   .brand b{font-size:15px;white-space:nowrap}.brand .ng{display:none}.brand small{font-size:9.5px;letter-spacing:.8px;white-space:nowrap}.mark{width:30px;height:30px;font-size:15px}
@@ -368,6 +370,7 @@ body.pclosed #panel{display:none}
 <script src="assets/meta.js"></script>
 <script src="assets/rooms.js"></script>
 <script src="assets/catalog.js" onerror="window.D8CAT=null"></script>
+<script src="assets/stone-numbers.js"></script><script src="assets/numbers.js"></script>
 <script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.js","three/addons/":"../vendor/three/jsm/"}}</script>
 <script>if (/[?&]show/.test(location.search)) document.documentElement.classList.add('show');</script>
 <style>
@@ -392,6 +395,7 @@ html.show #c{cursor:none}
   </div>
   <div class="tools">
     <button class="ib wide" id="bigBtn" title="Big screen: full screen, best quality, automatic tour"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="12.5" rx="1.5"/><path d="M8 20.5h8M12 16.5v4"/></svg><span>Big screen</span></button>
+    <button class="ib wide" id="numBtn" title="Choose by number with a keyboard, number pad or remote">123</button>
     <button class="ib" id="snapBtn" title="Save a picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
     <button class="ib" id="shareBtn" title="Copy a link to this design"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 14.5l5-5"/><path d="M11 6.5l1.6-1.6a4 4 0 0 1 5.6 5.6L16.6 12"/><path d="M13 17.5l-1.6 1.6a4 4 0 0 1-5.6-5.6L7.4 12"/></svg></button>
     <button class="ib" id="helpBtn" title="How it works"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17.2v.1"/></svg></button>
@@ -2541,7 +2545,7 @@ function focusSurf(k) {
   if (!SM[k] || !VIEWS) return;
   let v = SURF_VIEW[k] && VIEWS[SURF_VIEW[k]] ? SURF_VIEW[k] : Object.keys(VIEWS).find(x => x !== '_sel' && !/^edge_|edge/.test(x) && (VIEW_SURF[x] === k || x === k));
   if (!v) { const sv = surfView(k); if (!sv) return; VIEWS._sel = sv; v = '_sel'; }
-  if (view !== v) goView(v);
+  if (view !== v || v === '_sel') goView(v);
 }
 function viewSurf(k) {
   const v = VIEWS[k]; if (!v) return null;
@@ -3303,7 +3307,22 @@ function surfView(k) {
   const dist = clampN(Math.max(w / (2 * tan * camera.aspect), hh / (2 * tan)) * 1.08, 0.9, OUT() ? 11 : 6);
   const ty = clampN(c.y, 0.4, OUT() ? 4 : 1.7);
   const p = c.clone().addScaledVector(n, dist); p.y = clampN(Math.max(ty, 1.2) + 0.1, 1.0, OUT() ? 6 : 1.7);
-  return { n: sf.type === 'wall' ? sf.label + ': front' : sf.label + ': close up', p, t: new THREE.Vector3(c.x, ty, c.z) };
+  const t = new THREE.Vector3(c.x, ty, c.z);
+  return { n: sf.type === 'wall' ? sf.label + ': front' : sf.label + ': close up', p: clearSpot(p, t, k), t };
+}
+// a hanging lamp or a tall chair right before the eye: go lower or a bit nearer until the view is free
+function clearSpot(p, t, k) {
+  const free = q => {
+    const f = t.clone().sub(q), d = f.length(); f.normalize(); const r = new THREE.Vector3(-f.z, 0, f.x).normalize(); let bad = 0;
+    for (const a of [-0.6, -0.3, 0, 0.3, 0.6]) for (const b of [-0.35, 0, 0.35]) {
+      ray.set(q, f.clone().addScaledVector(r, a).add(new THREE.Vector3(0, b, 0)).normalize()); ray.far = Math.min(0.9, d * 0.6);
+      if (ray.intersectObject(room, true).some(h => h.object.visible && !h.object.material.transparent && h.object.userData.surf !== k)) bad++;
+    }
+    return bad;
+  };
+  let best = p, n = free(p);
+  for (const s of [0, 0.3, 0.6, 0.9]) for (const y of [p.y, 1.35, 1.15]) { if (n < 2) return best; const q = p.clone().lerp(t, s / Math.max(p.distanceTo(t), 1)); q.y = y; const m = free(q); if (m < n) { best = q; n = m; } }
+  return best;
 }
 const selViewName = () => { const sf = SF(cur); if (!sf) return ''; return sf.type === 'floor' ? (sf.k === 'floor' ? 'Floor from above' : sf.label + ' from above') : sf.type === 'wall' ? sf.label + ': front' : sf.label + ': close up'; };
 
@@ -3430,9 +3449,9 @@ function renderGrid() {
     return;
   }
   const allowed = new Set(catsFor(sf));
-  const list = ITEMS.filter(s => (pick || allowed.has(s.cat)) && (cat === 'All' || cat === 'Paint' || s.cat === cat) && (!q || (s.n + ' ' + s.cat).toLowerCase().includes(q)));
+  const list = ITEMS.filter(s => (pick || allowed.has(s.cat)) && (cat === 'All' || cat === 'Paint' || s.cat === cat) && (!q || ((NO(s.k) || '') + ' ' + s.n + ' ' + s.cat).toLowerCase().includes(q)));
   const sel = pick ? st.k2 : st.mode === 'paint' ? null : st.k;
-  g.innerHTML = list.length ? list.map(s => `<button class="st ${s.k === sel ? 'on' : ''}" data-k="${s.k}" title="${s.n}"><div class="im" style="background-image:${thumb(s.k)}"><span class="ld"></span></div><b>${s.n}</b><small>${s.cat}</small></button>`).join('')
+  g.innerHTML = list.length ? list.map(s => `<button class="st ${s.k === sel ? 'on' : ''}" data-k="${s.k}" title="${s.n}"><div class="im" style="background-image:${thumb(s.k)}"><span class="ld"></span>${NO(s.k) ? `<span class="no">${NO(s.k)}</span>` : ''}</div><b>${s.n}</b><small>${s.cat}</small></button>`).join('')
     : `<div class="empty">Nothing matches “${q}”.<br>Try another name or clear the search.</div>`;
   g.querySelectorAll('.st').forEach(b => b.onclick = async () => {
     const k = b.dataset.k, s = state[cur];
@@ -3717,6 +3736,38 @@ function updateWA() {
   if (!RM) return;
   $('#waBtn').href = 'https://wa.me/?text=' + encodeURIComponent('Hello Unique Marble & Granite, I like this design:\n' + describe() + (FILE || ART ? '' : '\n' + shareURL()));
 }
+/* ------------------------------------------------------------------ TV mode: room, part, design and stone by number (assets/numbers.js). Room and stone numbers are the same in every design */
+const NO = k => (window.STONE_NO || {})[k];
+const ROOM_NO = { house: 1, living: 2, kitchen: 3, bathroom: 4, stairs: 5, pooja: 6, balcony: 7, bedroom: 8, parking: 11 };
+function numberMode() {
+  if (typeof Numbers === 'undefined') { $('#numBtn').style.display = 'none'; return; }
+  const parts = () => RM.surfaces.filter(sf => !(kdOn() && (sf.k === 'splash' || sf.k === 'shutter')));
+  const options = () => {                                 // every button of the pillar, railing, kitchen, sink, bath and pooja designers
+    const L = [{ no: 1, n: 'Keep this design', on: true, pick() {} }];
+    $('#dzBox').querySelectorAll('[data-dz],[data-kd],[data-fx]').forEach(b => {
+      const d = b.dataset, key = d.dz || d.kd || d.fx; if (/^(rcl|pgadd|pbadd)$/.test(key)) return;
+      let p = b.parentElement, lbl = ''; while (p && p.id !== 'dzBox' && !lbl) { let q = p.previousElementSibling; if (q && q.classList.contains('lbl')) lbl = q.textContent; p = p.parentElement; }
+      const pic = b.querySelector('i'), u = pic && /url\(["']?([^"')]+)/.exec(pic.style.backgroundImage || ''), at = `[data-${d.dz ? 'dz' : d.kd ? 'kd' : 'fx'}="${key}"][data-v="${CSS.escape(d.v)}"]`;
+      L.push({ no: L.length + 1, n: (b.classList.contains('on') ? '\u2713 ' : '') + (lbl ? lbl.split(' \u00b7 ')[0] + ': ' : '') + (b.textContent.trim() || b.title), img: u && u[1], pick() { const x = $('#dzBox').querySelector(at); if (x) x.click(); } });
+    });
+    return L;
+  };
+  const stones = () => {
+    const sf = SF(cur), st = state[cur], ok = new Set(catsFor(sf)), L = ITEMS.filter(s => NO(s.k) && ok.has(s.cat)).map(s => ({ no: NO(s.k), n: s.n, img: 'assets/' + s.th, on: st.mode !== 'paint' && st.k === s.k, async pick() {
+      const S = state[cur]; S._w = s.k; await itemTex(s.k); if (S._w !== s.k || S !== state[cur]) return; delete S._w; const was = isTile(S.k); S.mode = 'stone'; S.k = s.k; if (isTile(s.k) !== was || !finFor(S)[S.f]) S.f = isTile(s.k) ? 'g' : 'p'; changed(); } }));
+    if (ok.has('Paint')) for (const [no, n, c] of window.COLOUR_NO || []) L.push({ no, n: n + ' paint', img: 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="${c}"/></svg>`), on: st.mode === 'paint' && st.paint === c, pick() { const S = state[cur]; S.mode = 'paint'; S.paint = c; if (!FIN_PAINT[S.f]) S.f = 'm'; changed(); } });
+    return L.sort((a, b) => a.no - b.no);
+  };
+  const steps = [
+    { id: 'room', short: 'Room', title: 'Which room?', list: () => TAB_ORDER.filter(t => tabRoomId(t)).map(t => ({ no: ROOM_NO[t], n: RLABEL[t], on: t === dkey(RM.room), pick() { if (t !== dkey(RM.room)) openRoom(tabRoomId(t)).then(() => Numbers.refresh()); } })).sort((a, b) => a.no - b.no) },
+    { id: 'part', short: 'Part', title: 'What do you want to change?', list: () => parts().map((sf, i) => ({ no: i + 1, n: sf.label, img: state[sf.k].mode === 'paint' ? '' : 'assets/' + ((IK[state[sf.k].k] || {}).th || ''), on: sf.k === cur, pick() { allW = false; selectSurf(sf.k); focusSurf(sf.k); } })).concat(fxKey() ? [{ no: parts().length + 1, n: RM.room === 'bathroom' ? 'Basin, WC and tap' : 'Sink and tap', pick() { selectSurf(fxKey()); const v = RM.room === 'bathroom' ? 'basin' : 'sinkc'; if (VIEWS[v]) goView(v); } }] : []) },
+    { id: 'design', short: 'Design', title: 'Which shape or design?', list: () => { const L = options(); return L.length > 1 ? L : []; } },
+    { id: 'stone', short: 'Stone', title: 'Which stone, tile or colour?', list: stones }];
+  const was = Numbers.init({ steps, bar: h => { document.body.style.setProperty('--np', h + 'px'); }, open: () => { spin(false); document.body.classList.add('num'); }, close: () => { document.body.classList.remove('num'); renderAll(); },
+    scan: k => { const o = stones().find(x => x.no === (NO(k) || NO(k.replace(/^s7-/, '')))); if (o) { o.pick(); toast(o.no + '  ' + o.n); } else toast('This stone is not in this design'); } });
+  $('#numBtn').onclick = () => { $('#numBtn').blur(); Numbers.start(true); };
+  if (was && !/[?&]show/.test(location.search)) { const t = setInterval(() => { if (RM && started) { clearInterval(t); Numbers.start(); } }, 300); }
+}
 function bindUI() {
   $('#q').oninput = e => { q = e.target.value.trim().toLowerCase(); renderGrid(); };
   $('#tod').querySelectorAll('button').forEach(b => b.onclick = () => { const n = +b.dataset.m; if (n !== night) setNight(n); });
@@ -3725,6 +3776,7 @@ function bindUI() {
   $('.tabs').querySelectorAll('[data-t]').forEach(b => b.onclick = () => tab(b.dataset.t));
   $('#pickDone').onclick = () => { pick = null; renderAll(); };
   $('#dotsBtn').onclick = () => { const off = document.body.classList.toggle('nodots'); $('#dotsBtn').classList.toggle('on', off); toast(off ? 'White dots hidden' : 'White dots shown'); };
+  numberMode();
   const zoomBy = f => { stopGlide(); const z0 = look.z, z1 = clampN(z0 * f, 0.45, 1.35); tween(260, t => { look.z = z0 + (z1 - z0) * (1 - (1 - t) ** 3); applyLook(); }); };
   $('#cIn').onclick = () => zoomBy(0.8);
   $('#cOut').onclick = () => zoomBy(1.25);
