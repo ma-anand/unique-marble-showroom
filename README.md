@@ -9,7 +9,8 @@ It is hosted free on GitHub Pages, so no shop PC has to stay on.
 | `tv.html?screen=N` | each showroom screen | Plays the rooms by itself: the stones change, then the evening light comes on. It shows a QR code for the customer's phone. |
 | `studio/` | customers | 3D rooms with baked light (from Design 8). Every surface can be changed. |
 | `designer/room-360.html` | customers, the shop | Full design maker with every option (from Design 7) |
-| `showroom.js` | the shop | Settings for the screens: playlist, cards, stone names, number of screens |
+| `customize.html` | the shop | Change everything with a live preview: shop, look, playlist, stones, own slabs, offers, words, home page |
+| `showroom.js` | the shop | The settings that all pages use. `customize.html` makes this file |
 
 ## How it fits together
 
@@ -47,7 +48,25 @@ It is hosted free on GitHub Pages, so no shop PC has to stay on.
 Keys on a connected keyboard: **F** full screen · **N** next item · **R** start again.
 URL extras: `&pr=0.75` draws fewer pixels on a slow box · `&room=40&card=6` shortens the timings for a quick check.
 
-## Changing what plays (no PC needed)
+## Customising (customize.html)
+
+Open `customize.html` in Chrome or Edge. Every change shows in the preview. When it looks right, open **Save**:
+
+* **Use on this PC** keeps the settings in this browser. Screens open in the same browser change at once. Good for a demo.
+* **Download website files** gives a zip with `showroom.js` and the photos (`shop/`). Unzip it, drop everything on the repository's
+  upload page and press **Commit changes**. All screens and customers' phones follow within about 20 minutes.
+* **Save a backup** keeps all settings and photos in one file.
+
+What can be changed: shop name, logo, WhatsApp number, address, hours · colours, heading letters, text size and side, English/Hindi,
+camera movement, what is shown, a moving line · playlist, a list for one screen, timings, black screen when closed · stones for each
+surface, names, rates, hidden stones · up to 12 own slab photos · offer cards with photo, dates and WhatsApp QR · all words · the home page.
+Screens turned upright (portrait) are laid out by themselves.
+
+`config.js` reads the settings for every page. A PC with its own settings does not follow the website until
+"Go back to the website's settings on this PC" is pressed.
+
+## Changing the file by hand
+
 
 Open `showroom.js` on github.com, click the pencil icon, edit, then click **Commit changes**. The site updates in about a minute, and the screens pick it up within 10 minutes.
 

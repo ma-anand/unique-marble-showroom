@@ -151,6 +151,54 @@ async function setStone(k, v, extra, o = {}) {
     return s
 
 
+# ---------------------------------------------------------------- the shop's own settings (showroom.js + config.js)
+def swap(s, pairs, what):
+    for old, new, count in pairs:
+        n = s.count(old)
+        if n != count:
+            raise SystemExit(f'{what} has changed where a shop setting goes ({n} matches, wanted {count}): {old[:80]!r}')
+        s = s.replace(old, new)
+    return s
+
+
+def shop_studio(s):
+    """Shop name, logo, WhatsApp number, colours and the shop's own slabs in the room studio."""
+    return swap(s, [
+        ('<script src="assets/stone-numbers.js"></script>', '<script src="../showroom.js"></script><script src="../config.js"></script>\n<script src="assets/stone-numbers.js"></script>', 1),
+        ('<span class="mark">U</span>', '<span class="mark" data-um="mark">U</span>', 3),
+        ('<b>Unique Marble<span class="ng"> &amp; Granite</span></b>', '<b data-um="name">Unique Marble &amp; Granite</b>', 1),
+        ('</span><b>Unique Marble &amp; Granite</b></div>', '</span><b data-um="name">Unique Marble &amp; Granite</b></div>', 1),
+        ('<p>Unique Marble &amp; Granite</p>', '<p data-um="name">Unique Marble &amp; Granite</p>', 1),
+        ("g.fillText('Unique Marble', W / 2, H * .44 + rise); g.fillText('& Granite', W / 2, H * .67 + rise);", "g.fillText(UMC.two[0], W / 2, H * .44 + rise, W * .9); g.fillText(UMC.two[1], W / 2, H * .67 + rise, W * .9);", 1),
+        ("g.fillText('U', cx, cy + 4);", "g.fillText(UMC.S.shop.mark || 'U', cx, cy + 4, 110);", 1),
+        ("g.fillText('Unique Marble & Granite', cx, H * .64 + rise);", "g.fillText(UMC.name, cx, H * .64 + rise, W * .9);", 1),
+        ("'https://wa.me/?text=' + encodeURIComponent('Hello Unique Marble & Granite, I", "'https://wa.me/' + UMC.phone + '?text=' + encodeURIComponent('Hello ' + UMC.name + ', I", 1),
+        ("function asset(rel) {\n", "function asset(rel) {\n  if (/^(data:|https?:)/.test(rel)) return Promise.resolve(rel);          // the shop's own slab photo\n", 1),
+        ("ITEMS.push({ ...s, cat: s.f, img: 'stones/' + s.k + '.jpg', th: 'thumbs/' + s.k + '.jpg' });", "ITEMS.push({ ...s, cat: s.f, img: s.url || 'stones/' + s.k + '.jpg', th: s.url || 'thumbs/' + s.k + '.jpg' });", 1),
+        ("const thumb = k => IK[k] ? `url(assets/${IK[k].th})` : 'none';", "const thumb = k => IK[k] ? `url(${IK[k].url || 'assets/' + IK[k].th})` : 'none';", 1),
+        ("{ n: v.n, p: B2T(...v.p), t: B2T(...v.t) }]));", "{ n: v.n, p: B2T(...v.p), t: B2T(...v.t) }]));\n  if (RM.room === 'living' && VIEWS.overview) VIEWS.overview.p.z -= 0.25;          // this camera stood inside the bookshelf", 1),
+        ("'assets/' + ((IK[state[sf.k].k] || {}).th || '')", "thumb(state[sf.k].k).slice(4, -1)", 1),
+    ], 'Design 8')
+
+
+def shop_designer(s):
+    """Shop name, address and WhatsApp number in the design maker."""
+    return swap(s, [
+        ('<script src="stone-numbers.js"></script>', '<script src="../showroom.js"></script><script src="../config.js"></script><script src="stone-numbers.js"></script>', 1),
+        ('<small>Unique Marble &amp; Granite</small>', '<small data-um="name">Unique Marble &amp; Granite</small>', 1),
+        ('`Hello Unique Marble & Granite, ', '`Hello ${UMC.name}, ', 2),
+        ("waTo('',`Hello", "waTo(UMC.phone,`Hello", 1),
+        ('tile design from Unique Marble & Granite', 'tile design from ${UMC.name}', 1),
+        ("'My room design from Unique Marble & Granite'", "'My room design from '+UMC.name", 1),
+        ("'\\n\\nUnique Marble & Granite'", "'\\n\\n'+UMC.name", 1),
+        ("'Unique Marble & Granite, Tajpur Road, Samastipur'", "UMC.name+', '+UMC.address", 1),
+        ("i.name||'Unique Marble & Granite'", "i.name||UMC.name", 1),
+        ("i.addr||'Tajpur Road, Dudhpura, Samastipur'", "i.addr||UMC.address", 1),
+        ("tel:i.tel||''", "tel:i.tel||UMC.S.shop.phone||''", 1),
+        ("f('name','Shop name','Unique Marble & Granite')", "f('name','Shop name',UMC.name)", 1),
+    ], 'Design 7')
+
+
 def vendor_addons():
     """Design 8 loads three.js add-ons from the CDN; this site keeps its own copy in vendor/three/jsm.
     When Design 8 starts using a new add-on, fetch that file (and the add-ons it imports) for three 0.170.0."""
@@ -187,8 +235,8 @@ def main():
     before = {p: md5(p) for p in (HERE / 'designer/room-360.html', HERE / 'studio/index.html') if p.exists()}
     mirror(D7, HERE / 'designer', keep7, 'designer (Design 7)')
     mirror(D8, HERE / 'studio', keep8, 'studio (Design 8)')
-    fix_text(HERE / 'designer/room-360.html', strip_gods)
-    fix_text(HERE / 'studio/index.html', lambda s: patch_studio(strip_gods(s)))
+    fix_text(HERE / 'designer/room-360.html', lambda s: shop_designer(strip_gods(s)))
+    fix_text(HERE / 'studio/index.html', lambda s: shop_studio(patch_studio(strip_gods(s))))
     vendor_addons()
     off = HERE / 'designer/offline-files.json'
     J = json.loads(off.read_text(encoding='utf-8'))

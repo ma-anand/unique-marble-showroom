@@ -79,16 +79,16 @@ footer{padding:34px 0 46px;color:var(--ink3);font-size:14px}
 </style>
 </head>
 <body>
-<header><div class="wrap"><div class="mark">U</div><div><b>Unique Marble &amp; Granite</b><small>Italian marble · Indian granite · Designer tiles</small></div>
+<header><div class="wrap"><div class="mark" data-um="mark">U</div><div><b data-um="name">Unique Marble &amp; Granite</b><small data-um="line">Italian marble · Indian granite · Designer tiles</small></div>
   <nav><a href="#rooms">Rooms</a><a href="#tools">Design tools</a><a href="#screens">Showroom screens</a></nav></div></header>
 
 <div class="hero">
   <img src="img/hero.jpg" alt="A living room with a polished marble floor in the evening">
   <div class="wrap">
     <div class="k">Real stone · real light · 3D</div>
-    <h1>See your stone in a real room before you buy</h1>
-    <div class="hi">ख़रीदने से पहले अपना पत्थर असली कमरे में देखें</div>
-    <p class="lead">Pick a marble, granite or tile and watch it on the floor, walls, kitchen platform and stairs, in daylight and in the evening.</p>
+    <h1 data-um="home.title">See your stone in a real room before you buy</h1>
+    <div class="hi" data-um="home.hi">ख़रीदने से पहले अपना पत्थर असली कमरे में देखें</div>
+    <p class="lead" data-um="home.lead">Pick a marble, granite or tile and watch it on the floor, walls, kitchen platform and stairs, in daylight and in the evening.</p>
     <div class="btns">
       <a class="btn p" href="studio/index.html">Open the 3D rooms <span aria-hidden="true">→</span></a>
       <a class="btn g" href="designer/room-360.html">Full design maker</a>
@@ -134,20 +134,33 @@ footer{padding:34px 0 46px;color:var(--ink3);font-size:14px}
     <div><i>2</i><b>Open its link</b><span>Screen 1 opens tv.html?screen=1, screen 2 opens tv.html?screen=2, and so on. Press F for full screen.</span></div>
     <div><i>3</i><b>Leave it</b><span>It keeps running, works offline once loaded, and picks up changes to showroom.js by itself.</span></div>
   </div>
+  <div class="btns"><a class="btn p" href="customize.html">Customise the screens</a></div>
 </div></section>
 
-<footer><div class="wrap">Unique Marble &amp; Granite · Stone names and pictures are examples; ask in the showroom for today’s stock and rate.</div></footer>
+<section id="contact" hidden style="padding:0 0 70px"><div class="wrap"><div class="k" style="color:var(--gold)">Visit us</div><h2 data-um="name"></h2><p class="sub" id="cTx"></p><div class="btns" id="cBt"></div></div></section>
+
+<footer><div class="wrap"><span data-um="name">Unique Marble &amp; Granite</span> · Stone names and pictures are examples; ask in the showroom for today’s stock and rate.</div></footer>
 
 <script src="showroom.js"></script>
+<script src="config.js"></script>
 <script>
 const R = [['living-L', 'Living room', 'ड्राइंग रूम'], ['kitchen-M', 'Kitchen', 'किचन'], ['bathroom-M', 'Bathroom', 'बाथरूम'], ['bedroom-L', 'Bedroom', 'बेडरूम'],
   ['stairs-M', 'Staircase & lobby', 'सीढ़ी और लॉबी'], ['house-M', 'Full house', 'पूरा घर'], ['parking-M', 'Parking & pillars', 'पार्किंग'], ['balcony-M', 'Balcony', 'बालकनी'], ['poojat-M', 'Pooja room', 'पूजा घर']];
-document.getElementById('roomGrid').innerHTML = R.map(([id, n, h]) =>
-  `<a class="room" href="studio/index.html#r=${id}"><img src="img/r-${id.split('-')[0]}.jpg" alt="${n}" loading="lazy" onerror="this.src='studio/assets/rooms/${id}/card.jpg'"><div><b>${n}</b><span>${h}</span></div></a>`).join('');
+const S = window.SHOWROOM, U = window.UMC, el = id => document.getElementById(id), DQ = U.from === 'draft' ? '?draft' : '';
+const pick = S.home.rooms.map(id => { const r = R.find(x => x[0].split('-')[0] === id.split('-')[0]); return r && [id, r[1], r[2]]; }).filter(r => r && /^[a-z]+-[SML]$/.test(r[0]));
+el('roomGrid').innerHTML = (pick.length ? pick : R).map(([id, n, h]) =>
+  `<a class="room" href="studio/index.html${DQ}#r=${id}"><img src="img/r-${id.split('-')[0]}.jpg" alt="${n}" loading="lazy" onerror="this.src='studio/assets/rooms/${id}/card.jpg'"><div><b>${n}</b><span>${h}</span></div></a>`).join('');
 const N = Math.max(2, (window.SHOWROOM || {}).screens || 2);
 let s = '';
 for (let i = 1; i <= 10; i++) s += `<a href="tv.html?screen=${i}" target="_blank" rel="noopener">Screen ${i}<small>${i <= N ? 'in use' : 'spare'}</small></a>`;
 document.getElementById('sgrid').innerHTML = s;
+if (!S.home.screens) { el('screens').remove(); document.querySelector('nav a[href="#screens"]').remove(); }
+if (!S.home.designer) document.querySelectorAll('a[href^="designer/"]').forEach(a => (a.closest('.tool') || a).remove());
+{ const c = [S.shop.address, S.shop.open].filter(Boolean), b = el('cBt');
+  const add = (t, h, k) => { const a = document.createElement('a'); a.className = 'btn ' + k; a.textContent = t; a.href = h; a.target = '_blank'; a.rel = 'noopener'; b.append(a); };
+  if (U.phone) add('WhatsApp us', 'https://wa.me/' + U.phone, 'd');
+  if (/^https:\/\//.test(S.shop.map)) add('Open in Maps', S.shop.map, 'o');
+  if (c.length || b.children.length) { el('cTx').textContent = c.join(' · '); el('contact').hidden = false; } }
 if (window.claude) {                     // the claude.ai copy has no design maker: it opens on the website
   const W = ((window.SHOWROOM || {}).publicURL || '').replace(/\/?$/, '/');
   if (W.length > 1) document.querySelectorAll('a[href^="designer/"]').forEach(a => { a.href = W + a.getAttribute('href'); a.target = '_blank'; a.rel = 'noopener'; });

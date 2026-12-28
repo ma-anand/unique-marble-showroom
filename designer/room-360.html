@@ -269,13 +269,13 @@
     @media (max-width:520px){#tZoomIn,#tZoomOut{display:none}}
     @media (max-width:420px){.top h1{font-size:17px}.top .call{padding:8px 12px;font-size:13px}.mats{grid-template-columns:repeat(4,1fr);gap:7px}}
   </style>
-  <script src="stone-numbers.js"></script><script src="numbers.js"></script>
+  <script src="../showroom.js"></script><script src="../config.js"></script><script src="stone-numbers.js"></script><script src="numbers.js"></script>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/build/index.module.js","three-gpu-pathtracer":"https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.23/build/index.module.js"}}</script>
 </head>
 <body>
   <header class="top">
     <a class="back" href="index.html#visualiser" aria-label="Back to the website">← <span>Back to website</span></a>
-    <h1>Photo-real 360° Rooms<small>Unique Marble &amp; Granite</small></h1>
+    <h1>Photo-real 360° Rooms<small data-um="name">Unique Marble &amp; Granite</small></h1>
     <span class="back" aria-hidden="true" style="visibility:hidden">← <span>Back to website</span></span>
   </header>
 
@@ -2709,7 +2709,7 @@ const S={
       const R=ROOMS[cur];if(R.fit)rows.push([R.fit,`${TAPS[FITS.tap]}, ${FINISH[FITS.finish][0]}`+(state[cur].vanity?` · basin: ${fitName(BASINS,FITS.basin)}${FITS.basin==='vit'?vitText():''} · WC: ${fitName(WCS,FITS.wc)} · ${SAN[FITS.san][0].toLowerCase()}`+(FITS.ur!=='none'&&R.at&&R.at.ur?` · urinal: ${fitName(URS,FITS.ur)}`:''):BKEY()!=='basin'?(FITS[BKEY()]==='none'?' · no basin':` · basin: ${fitName(BASINS,FITS[BKEY()])}${FITS[BKEY()]==='vit'?vitText():', '+SAN[FITS.san][0].toLowerCase()}`):` · ${SINKS[FITS.sm].n} sink, ${SINK[FITS.sink][0].toLowerCase()}`)]);
       if(EMPTY)rows.push(['Furniture','Empty room']);
       $('summary').innerHTML=`<div><span>Room</span><b>${ROOMS[cur].n}</b></div>`+rows.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
-      dsShare(`Hello Unique Marble & Granite, I designed my room in your 360° visualiser.\nRoom: ${ROOMS[cur].n}\n${rows.map(([a,b])=>a+': '+b).join('\n')}\n${SHOP.show&&estAny()?'\n'+estText()+'\n\n':''}Please share options and prices.`);renderEst();
+      dsShare(`Hello ${UMC.name}, I designed my room in your 360° visualiser.\nRoom: ${ROOMS[cur].n}\n${rows.map(([a,b])=>a+': '+b).join('\n')}\n${SHOP.show&&estAny()?'\n'+estText()+'\n\n':''}Please share options and prices.`);renderEst();
     }
     // ---------- TV mode: room, part, option and stone by number (numbers.js). Room and stone numbers are the same in every design (stone-numbers.js) ----------
     const NUM_ROOM={elevation:1,drawing:2,kitchen:3,bathroom:4,stairs:5,pooja:6,balcony:7,bedroom:8,dining:9,parking:11};
@@ -3030,7 +3030,7 @@ const S={
     const WEB=ONLINE&&!window.claude&&!/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[)|\.local$/.test(location.hostname)?location.origin+location.pathname:'';
     const dsWeb=()=>DS.web||WEB||SHOP.web,dsLink=async p=>dsWeb()?dsWeb()+'#d='+await dsCode(p):'';
     const waTo=(tel,t)=>`https://wa.me/${tel}?text=${encodeURIComponent(t)}`;
-    const dsHello=(who,text,link)=>`${who} marble and tile design from Unique Marble & Granite\n\n${text}\n${link?'\nSee it in 360°: '+link+'\n':''}`;
+    const dsHello=(who,text,link)=>`${who} marble and tile design from ${UMC.name}\n\n${text}\n${link?'\nSee it in 360°: '+link+'\n':''}`;
     // the WhatsApp buttons under the summary: the link is added as soon as it is ready
     let waTok=0;function dsShare(text){const tok=++waTok,mine=dsText(),put=l=>{if(tok!==waTok)return;$('wa').href=waTo('',text+(l?'\nSee my design in 360°: '+l:''));$('waFam').href=waTo('',dsHello('My',mine,l))};put('');if(dsWeb())dsLink(dsPack()).then(put).catch(()=>{})}
     async function dsCopy(p){const web=!!dsWeb(),job=web?dsLink(p):dsCode(p);let ok=false;
@@ -3107,7 +3107,7 @@ const S={
     // phones can share the picture itself (WhatsApp, gallery, mail)
     try{if(!window.claude&&navigator.canShare&&navigator.canShare({files:[new File(['x'],'a.jpg',{type:'image/jpeg'})]}))$('dsPicB').style.display=''}catch(e){}
     $('dsPicB').onclick=async()=>{try{const[im,w,h]=dsPic(),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));
-        await navigator.share({files:[new File([b],`unique-marble-${cur}.jpg`,{type:'image/jpeg'})],text:'My room design from Unique Marble & Granite'})}catch(e){if(e.name!=='AbortError')dsMsg('This device could not share the picture. Use the camera button to save it.')}};
+        await navigator.share({files:[new File([b],`unique-marble-${cur}.jpg`,{type:'image/jpeg'})],text:'My room design from '+UMC.name})}catch(e){if(e.name!=='AbortError')dsMsg('This device could not share the picture. Use the camera button to save it.')}};
     DS.base=DS.draftKey=EMPTYKEY;dsLoad();setInterval(dsAuto,2500);addEventListener('visibilitychange',()=>{if(document.hidden)dsAuto(true)});
 
     // ---------- Shop tools: rates, stone names, stock and the shop's own slabs ----------
@@ -3174,7 +3174,7 @@ const S={
       box.append(el('p','fintip',`For this room only (${e.size}). ${estNote(e)} Counter, platform and step sizes are worked out from the drawing. The final price comes after measuring at the site.`));
       if(SH.on){const low=Object.entries(e.need).filter(([k,q])=>SHOP.stock[k]!==undefined&&SHOP.stock[k]<q);low.forEach(([k,q])=>{const p=el('p','fintip');p.append(el('span','warn',`Stock: this room needs ${Math.ceil(q)} sq ft of ${MI[k].n}, you have ${SHOP.stock[k]}.`));box.append(p)});
         box.append(el('p','fintip',SHOP.show?'Customers also see this estimate, and it goes into the WhatsApp message.':'Only you see this, because "Show prices to customers" is off in Shop tools.'));
-        const s=el('div','sizes'),a=el('a','size on','Send estimate on WhatsApp'),g=el('button','size','Set rates');a.target='_blank';a.rel='noopener';a.onclick=()=>{a.href=waTo(dsTel($('dsPhone').value)||'',estText()+'\n\nUnique Marble & Granite')};a.href='#';if(!(e.sub>0))a.style.display='none';g.onclick=()=>shopPanel(true,'rates');s.append(a,g,BTN('Make quotation',()=>quoteNew('room')));box.append(s)}}
+        const s=el('div','sizes'),a=el('a','size on','Send estimate on WhatsApp'),g=el('button','size','Set rates');a.target='_blank';a.rel='noopener';a.onclick=()=>{a.href=waTo(dsTel($('dsPhone').value)||'',estText()+'\n\n'+UMC.name)};a.href='#';if(!(e.sub>0))a.style.display='none';g.onclick=()=>shopPanel(true,'rates');s.append(a,g,BTN('Make quotation',()=>quoteNew('room')));box.append(s)}}
 
     // ----- panel -----
     const shopMsg=t=>dsMsg(t);
@@ -3268,7 +3268,7 @@ const S={
     const PLACES=[['Living room floor','drawing','floor'],['Wall','drawing','wallBack'],['Kitchen counter','kitchen','counter'],['Bathroom floor','bathroom','floor'],['Wash basin top','bathroom','vanity'],['Steps','stairs','steps'],['Parking floor','parking','floor'],['Pillars','parking','pillar']];
     function stoneCard(k){const b=$('stBox'),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};b.textContent='';b.style.display='';const h=el('div','sth'),im=el('i'),tx=el('div');im.style.backgroundImage=thumb(k);tx.append(el('b','',MI[k].n),el('small','',(MI[k].c==='Our Stock'?'':MI[k].c+' · ')+FINS[defFin(k)][0]+(onOrder(k)?' · on order':'')));if(priceOf(k)&&(SHOP.show||SH.on))tx.append(el('small','',`₹${priceOf(k).toLocaleString('en-IN')} per sq ft`));const x=el('button','stx','✕');x.setAttribute('aria-label','Close');x.onclick=()=>{b.style.display='none'};h.append(im,tx,x);
       const s=el('div','sizes');PLACES.filter(([,,id])=>TYPE[SD[id][1]].cats.includes(MI[k].c)).forEach(([n,r,id])=>{const y=el('button','size',n);y.onclick=()=>{putOn(state[r][id],k,id);if(id==='wallBack')state[r][id].h='full';sel=id;cat=null;loadRoom(r);[...s.children].forEach(q=>q.classList.toggle('on',q===y))};s.append(y)});s.firstChild.classList.add('on');
-      const a=el('a','size','Ask about this stone');a.target='_blank';a.rel='noopener';a.href=waTo('',`Hello Unique Marble & Granite, I scanned the label of ${MI[k].n}. Please tell me the price and the stock.`);b.append(h,el('div','lbl','See it on'),s,el('div','lbl',''),a)}
+      const a=el('a','size','Ask about this stone');a.target='_blank';a.rel='noopener';a.href=waTo(UMC.phone,`Hello ${UMC.name}, I scanned the label of ${MI[k].n}. Please tell me the price and the stock.`);b.append(h,el('div','lbl','See it on'),s,el('div','lbl',''),a)}
 
     // ---------- Compare two looks of a room ----------
     const CMP={busy:false,open:false,keep:null};
@@ -3297,7 +3297,7 @@ const S={
     const cmpUse=x=>{cmpEnd();dsUnhash();const s=DS.list.find(y=>String(y.id)===x.k);dsOpen(x.p,s?s.id:0,`"${x.n}" is on the screen.`)};
     $('cmpX').onclick=cmpEnd;$('cmpR').oninput=e=>$('cmpView').style.setProperty('--x',e.target.value+'%');$('cmpUA').onclick=()=>cmpUse(CMP.A);$('cmpUB').onclick=()=>cmpUse(CMP.B);
     addEventListener('keydown',e=>{if(!$('cmp').classList.contains('open'))return;if(e.key==='Escape')cmpEnd();else if(e.key==='Tab'){const f=[...$('cmp').querySelectorAll('button,input')].filter(x=>x.offsetParent),i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&(i<0||i===f.length-1)){e.preventDefault();f[0].focus()}}});
-    $('cmpS').onclick=async()=>{const{A,B}=CMP,w=A.c.width,h=A.c.height,c=document.createElement('canvas'),t=Math.round(w*.055);c.width=w*2+12;c.height=h+t*2;const g=c.getContext('2d');g.fillStyle='#f8f3ea';g.fillRect(0,0,c.width,c.height);[A,B].forEach((x,i)=>{const X=i*(w+12),k=Math.max(w/x.c.width,h/x.c.height);g.save();g.beginPath();g.rect(X,t,w,h);g.clip();g.drawImage(x.c,X+(w-x.c.width*k)/2,t+(h-x.c.height*k)/2,x.c.width*k,x.c.height*k);g.restore();g.fillStyle='#14211c';g.font=`600 ${Math.round(t*.46)}px Jost,Arial,sans-serif`;g.fillText(x.n+' · '+x.room,X+t*.35,t*.67,w-t*.7)});g.fillStyle='#5b6a64';g.font=`500 ${Math.round(t*.4)}px Jost,Arial,sans-serif`;g.fillText('Unique Marble & Granite, Tajpur Road, Samastipur',t*.35,h+t*1.65,c.width-t);
+    $('cmpS').onclick=async()=>{const{A,B}=CMP,w=A.c.width,h=A.c.height,c=document.createElement('canvas'),t=Math.round(w*.055);c.width=w*2+12;c.height=h+t*2;const g=c.getContext('2d');g.fillStyle='#f8f3ea';g.fillRect(0,0,c.width,c.height);[A,B].forEach((x,i)=>{const X=i*(w+12),k=Math.max(w/x.c.width,h/x.c.height);g.save();g.beginPath();g.rect(X,t,w,h);g.clip();g.drawImage(x.c,X+(w-x.c.width*k)/2,t+(h-x.c.height*k)/2,x.c.width*k,x.c.height*k);g.restore();g.fillStyle='#14211c';g.font=`600 ${Math.round(t*.46)}px Jost,Arial,sans-serif`;g.fillText(x.n+' · '+x.room,X+t*.35,t*.67,w-t*.7)});g.fillStyle='#5b6a64';g.font=`500 ${Math.round(t*.4)}px Jost,Arial,sans-serif`;g.fillText(UMC.name+', '+UMC.address,t*.35,h+t*1.65,c.width-t);
       try{await saveFile(`compare-${dayName()}.jpg`,blobOf(c,'image/jpeg',.9))}catch(e){console.warn(e)}};
     $('bCmp').onclick=()=>cmpBox();$('bShop').onclick=()=>shopPanel();
     try{if(localStorage.getItem('umShop')==='1'){SH.on=true;$('bShop').style.display='';$('dsShopL').style.display=''}}catch(e){}
@@ -3351,9 +3351,9 @@ const S={
     function urlOk(s){s=String(s||'').trim();if(!s||s.length>500)return'';if(!/^https:\/\//i.test(s))s='https://'+s.replace(/^[a-z]+:\/\//i,'');try{const u=new URL(s);return u.protocol==='https:'&&u.hostname.includes('.')&&!u.username&&!u.password?u.href:''}catch(e){return''}}
     function infoClean(o){const r={};if(!isObj(o))return r;const t=(k,n)=>{const v=plain(o[k],n);if(v)r[k]=v};t('name',60);t('addr',160);t('tel',30);t('gst',20);const tm=txtClean(o.terms,700);if(tm)r.terms=tm;
       if(isNum(o.days)&&o.days>=1&&o.days<=365)r.days=Math.round(o.days);const u=urlOk(o.review);if(u)r.review=u;return r}
-    function shopInfo(){const i=SHOP.info||{};return{name:i.name||'Unique Marble & Granite',addr:i.addr||'Tajpur Road, Dudhpura, Samastipur',tel:i.tel||'',gst:i.gst||'',terms:i.terms||'',days:i.days||15,review:i.review||''}}
+    function shopInfo(){const i=SHOP.info||{};return{name:i.name||UMC.name,addr:i.addr||UMC.address,tel:i.tel||UMC.S.shop.phone||'',gst:i.gst||'',terms:i.terms||'',days:i.days||15,review:i.review||''}}
     function infoForm(d){const I=SHOP.info||(SHOP.info={}),f=(k,lab,ph,n,area)=>{const i=area?EL('textarea','pin'):INP(I[k],ph,lab);if(area){i.value=I[k]||'';i.placeholder=ph;i.setAttribute('aria-label',lab)}i.onchange=()=>{const o={...I,[k]:i.value};const c=infoClean(o);if(k==='review'&&i.value.trim()&&!c.review){i.classList.add('bad');return}i.classList.remove('bad');SHOP.info=c;i.value=c[k]||'';shopSave()};d.append(LAB(lab,i,'dsl'))};
-      d.append(EL('p','fintip','These go on every quotation. Empty fields use the standard shop details.'));f('name','Shop name','Unique Marble & Granite');f('addr','Address','Tajpur Road, Dudhpura, Samastipur');f('tel','Phone','');f('gst','GSTIN (only if you have one)','');
+      d.append(EL('p','fintip','These go on every quotation. Empty fields use the standard shop details.'));f('name','Shop name',UMC.name);f('addr','Address','Tajpur Road, Dudhpura, Samastipur');f('tel','Phone','');f('gst','GSTIN (only if you have one)','');
       const dy=INP(I.days,'15','Quotation valid for, days','numeric');dy.onchange=()=>{const v=numOf(dy.value);if(v!==undefined&&!(v>=1&&v<=365)){dy.classList.add('bad');return}dy.classList.remove('bad');SHOP.info=infoClean({...SHOP.info,days:v});shopSave()};d.append(LAB('Quotation valid for, days',dy,'dsl'));
       f('terms','Your own terms (one per line, optional)','For example: 50% advance with the order.',700,true);f('review','Google review link','https://g.page/r/…/review');
       d.append(EL('p','fintip','The review link is in Google Business Profile, "Ask for reviews". It is sent to happy customers from a quotation marked "Won".'))}

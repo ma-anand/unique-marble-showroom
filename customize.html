@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Customise the showroom screens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Manrope:wght@500;600;700&family=Noto+Sans+Devanagari:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f2ea;--card:#fff;--ink:#1d1b18;--ink2:#5b554c;--line:rgba(29,27,24,.14);--acc:#12372d;--gold:#8f6a2f;--ui:'Manrope','Noto Sans Devanagari','Segoe UI',system-ui,sans-serif;--display:'Fraunces',Georgia,serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.5 var(--ui)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #c9a14a;outline-offset:2px}
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:10px 20px;background:var(--acc);color:#f6f1e7}
+.top h1{font:500 21px var(--display);margin:0 auto 0 0}
+.top a{color:inherit;opacity:.85}
+.b{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:9px 15px;font-weight:700;font-size:14px}
+.b:hover{border-color:var(--gold)}.b:disabled{opacity:.4;cursor:default}
+.b.p{background:var(--acc);color:#fff;border-color:var(--acc)}
+.b.gold{background:#d4b27a;border-color:#d4b27a;color:#1b1712}
+.b.s{padding:5px 10px;font-size:13px}
+.top .t{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#f6f1e7}
+.main{display:grid;grid-template-columns:minmax(420px,1fr) minmax(460px,1.15fr);gap:24px;max-width:1560px;margin:0 auto;padding:20px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+nav button{border:1px solid var(--line);background:transparent;border-radius:10px;padding:8px 13px;font-weight:700;font-size:14px}
+nav button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.pane h2{font:500 25px/1.2 var(--display);margin:0 0 4px}.pane h3{font-size:16px;margin:26px 0 8px}
+.note{color:var(--ink2);margin:0 0 14px;font-size:14px}
+.f{display:block;margin:14px 0}.f>b,.lb{display:block;font-weight:700;font-size:14px;margin-bottom:5px}
+.f small{display:block;color:var(--ink2);font-size:13px;margin-top:4px}
+input[type=text],input[type=number],input[type=date],input[type=time],select,textarea{width:100%;border:1px solid rgba(29,27,24,.28);border-radius:9px;padding:9px 11px;background:#fff}
+textarea{min-height:70px;resize:vertical}
+input[type=color]{width:52px;height:38px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:3px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.ck{display:flex;gap:10px;align-items:center;padding:8px 0;font-weight:600}.ck input{width:18px;height:18px;accent-color:var(--acc);flex:none}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 12px 6px 6px;display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px}
+.sw i{width:34px;height:28px;border-radius:6px;display:block;border:1px solid var(--line)}
+.on2{box-shadow:0 0 0 2px var(--acc);border-color:var(--acc)!important}
+.li{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:#fff}
+.li .n{flex:1;min-width:0;font-weight:600}.li .n small{display:block;font-weight:500;color:var(--ink2);font-size:13px}
+.th{width:46px;height:38px;border-radius:7px;background:#ddd center/cover;flex:none}
+.ic{border:1px solid var(--line);background:#fff;border-radius:8px;width:34px;height:34px;padding:0;font-weight:700;flex:none}.ic:disabled{opacity:.3}
+.add{display:flex;gap:8px;margin:12px 0}.add select{flex:1}
+.box{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.box .hd{display:flex;gap:10px;align-items:center}.box .hd b{flex:1;font-size:16px}
+.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px}
+.gr button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:5px;font-size:13px;font-weight:600;line-height:1.25;text-align:center}
+.gr i{display:block;height:58px;border-radius:7px;background:#ddd center/cover;margin-bottom:5px}
+.srow{display:grid;grid-template-columns:46px 1.3fr 1fr auto;gap:9px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.srow label{font-size:13px;font-weight:600;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.view{position:sticky;top:78px;align-self:start}
+.tv{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9;box-shadow:0 20px 50px rgba(30,26,20,.25)}
+.tv.up{aspect-ratio:9/16;height:min(66vh,760px);margin:0 auto}
+.tv iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}.vb select{width:auto}
+.jump{display:flex;gap:6px;overflow-x:auto;padding:4px 3px 10px}
+.jump button{flex:none;border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 11px;font-size:13px;font-weight:600}
+.jump button.on{background:var(--ink);color:#fff}
+ol{padding-left:20px;margin:8px 0}li{margin:6px 0}
+.st{padding:12px 14px;border-radius:10px;background:#eef3ee;border:1px solid #bfd2c6;margin:12px 0;font-weight:600}
+.warn{background:#fdf1e3;border-color:#e4c092}
+#msg{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:var(--ink);color:#fff;border-radius:12px;padding:12px 20px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:90vw}
+#msg.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:980px){.main{grid-template-columns:minmax(0,1fr);padding:12px}.view{order:-1;position:static}.top{flex-wrap:wrap;padding:10px 12px}.tv.up{height:52vh}}
+@media (max-width:560px){.two{grid-template-columns:1fr}.srow{grid-template-columns:46px 1fr auto}.srow input:nth-of-type(2){grid-column:2/4}.pane{padding:16px}}
+@media (prefers-reduced-motion:reduce){#msg{transition:none}}
+</style>
+</head>
+<body>
+<div class="top"><h1>Customise the screens</h1><a href="index.html">Home page</a>
+  <button class="b t" id="undo" disabled>Undo</button><button class="b gold" id="goSave">Save</button></div>
+<div class="main">
+  <div><nav id="nav"></nav><div class="pane" id="pane"></div></div>
+  <div class="view">
+    <div class="tv" id="tv"><iframe id="pv" title="Preview of the screen"></iframe></div>
+    <div class="vb"><label>Screen <select id="scr"></select></label>
+      <button class="b s" id="rot">Upright screen</button><button class="b s" id="eve">Evening</button>
+      <a class="b s" id="full" target="_blank" rel="noopener" style="text-decoration:none">Open full size</a></div>
+    <div class="lb">Jump to</div><div class="jump" id="jump"></div>
+  </div>
+</div>
+<div id="msg" role="status"></div>
+
+<script src="showroom.js"></script>
+<script>window.SITE = JSON.parse(JSON.stringify(window.SHOWROOM || {}));</script>
+<script src="studio/assets/rooms.js"></script><script src="studio/assets/meta.js"></script><script src="studio/assets/catalog.js"></script>
+<script>const BASE_STONES = [...(window.D8STONES || []), ...((window.D8CAT || {}).stones || []), ...((window.D8CAT || {}).tiles || []).map(t => ({ ...t, f: 'Tiles' }))].map(s => ({ k: s.k, n: s.n, f: s.f }));</script>
+<script src="config.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s), M = window.UMC, clone = x => JSON.parse(JSON.stringify(x));
+const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+/* config.js adds the shop's slabs to the stone lists while it reads them, so the plain settings are kept here */
+function plain(o) { const S = M.merge(o); for (const s of S.slabs) for (const p of Object.keys(S.stones)) S.stones[p] = S.stones[p].filter(k => k !== s.k); return S; }
+let S = plain(get('um9-draft') || get('um9-local') || SITE);
+let tab = 'shop', past = [], screen = 1, evening = false;
+
+const h = (t, a = {}, ...kids) => {
+  const e = document.createElement(t);
+  for (const [k, v] of Object.entries(a)) { if (v === false || v == null) continue; if (k.startsWith('on')) e[k] = v; else if (k === 'text') e.textContent = v; else if (k === 'value') e.value = v; else if (k === 'checked') e.checked = v; else if (k === 'img') e.style.backgroundImage = v ? `url("${v}")` : 'none'; else e.setAttribute(k, v === true ? '' : v); }
+  e.append(...kids.flat().filter(x => x != null && x !== false)); return e;
+};
+let msgT; function say(t) { $('#msg').textContent = t; $('#msg').classList.add('on'); clearTimeout(msgT); msgT = setTimeout(() => $('#msg').classList.remove('on'), 4200); }
+
+/* ---------- stones and rooms */
+const ROOM = { living: 'Living room', bedroom: 'Bedroom', kitchen: 'Kitchen', bathroom: 'Bathroom', stairs: 'Staircase & lobby', house: 'Full house', parking: 'Parking & pillars', balcony: 'Balcony', pooja: 'Pooja room', poojat: 'Pooja room (temple)' };
+const SIZE = { S: 'small', M: 'medium', L: 'large' };
+const PLACE = { floor: ['Floors', 'Living room, bedroom, kitchen and balcony floors'], feature: ['Feature walls', 'TV wall, bed wall, bathroom wall'], counter: ['Counters', 'Kitchen platform, vanity, railing top'], steps: ['Steps', 'Staircase'], outside: ['Outside walls', 'House front, pillars'], parking: ['Parking', 'Parking floor'], temple: ['Pooja mandir', 'Marble temple'] };
+const stones = () => [...S.slabs.map(s => ({ k: s.k, n: s.n || 'Our slab', f: s.f, own: 1, img: M.url(s.photo) })), ...BASE_STONES.map(s => ({ ...s, img: `studio/assets/thumbs/${s.k}.jpg` }))];
+const stone = k => stones().find(s => s.k === k);
+const sname = k => S.names[k] || (stone(k) || {}).n || k;
+const roomName = id => { const [r, z] = id.split('-'); return `${ROOM[r] || r}, ${SIZE[z]}`; };
+function itemName(x) {
+  if (x === 'spot') return ['Stone close-up', 'A different stone each time'];
+  if (x.startsWith('spot:')) return [sname(x.slice(5)), 'Stone close-up'];
+  if (x.startsWith('card:')) { const c = S.cards[x.slice(5)]; return [c ? c.title || c.hi || 'Photo card' : 'Card was removed', 'Offer card']; }
+  return [roomName(x), 'Room'];
+}
+
+/* ---------- saving the draft, undo, preview */
+let last = JSON.stringify(S), pvT, saveT;
+const LIVE = ['shop', 'look', 'texts', 'cards', 'names', 'rates'];           // these change on the preview without loading it again
+function changed(redraw) {
+  const now = JSON.stringify(S); if (now === last) return;
+  const A = JSON.parse(last), light = Object.keys(S).every(k => LIVE.includes(k) || k === 'home' || k === 'hours' || JSON.stringify(A[k]) === JSON.stringify(S[k])) && A.look.evening === S.look.evening;
+  const kind = redraw ? '' : document.activeElement;                 // typing in one box is one step; every click is its own
+  if (!changed.hold || redraw || kind !== changed.kind) past.push(last); changed.kind = kind; past = past.slice(-40); changed.hold = true; clearTimeout(saveT); saveT = setTimeout(() => { changed.hold = false; }, 900);
+  last = now; $('#undo').disabled = false;
+  store(); preview(light); if (redraw) draw();
+}
+function store() { try { localStorage.setItem('um9-draft', last); return true; } catch { say('This browser has no room for more photos. Remove one, or use smaller ones.'); return false; } }
+let needLoad = false;
+function preview(light) {
+  if (!light) needLoad = true;
+  clearTimeout(pvT); pvT = setTimeout(() => {
+    const t = pv(); if (!needLoad && t) t.apply(clone(S)); else loadPv();
+    needLoad = false; jumps();
+  }, needLoad ? 900 : 250);
+}
+const pv = () => { try { return $('#pv').contentWindow.__tv; } catch { return null; } };
+function loadPv() {
+  const t = pv(); let at = 0; try { at = t.where().i; } catch {}
+  $('#pv').src = `tv.html?draft&pr=0.6&screen=${screen}&at=${at}&t=${Date.now()}`; }
+function jumps() {
+  const n = Math.max(S.screens, ...Object.keys(S.perScreen).map(Number)); screen = Math.min(screen, n);
+  $('#scr').replaceChildren(...Array.from({ length: n }, (_, i) => h('option', { value: i + 1, text: i + 1 }))); $('#scr').value = screen;
+  $('#full').href = 'tv.html?draft&screen=' + screen;
+}
+let shown = '';
+setInterval(() => {                                    // the list under the preview follows what is playing
+  const t = pv(); if (!t) return;
+  const at = t.where().i, key = t.list.join() + at + last.length;
+  if (key === shown) return; shown = key;
+  $('#jump').replaceChildren(...t.list.map((x, i) => h('button', { class: i === at ? 'on' : '', text: itemName(x)[0], onclick: () => { evening = false; t.jump(i); } })));
+}, 400);
+$('#scr').onchange = e => { screen = +e.target.value; $('#full').href = 'tv.html?draft&screen=' + screen; loadPv(); };
+$('#rot').onclick = e => { const up = $('#tv').classList.toggle('up'); e.target.textContent = up ? 'Wide screen' : 'Upright screen'; };
+$('#eve').onclick = () => { const t = pv(); if (!t) return; if (!S.look.evening) return say('The evening light is switched off (Look).'); let i = t.where().i; if (!(D8ROOMS[t.list[i]])) i = t.list.findIndex(x => D8ROOMS[x]); if (i < 0) return; t.jump(i, S.roomSeconds - 13); };
+$('#undo').onclick = () => { if (!past.length) return; S = JSON.parse(past.pop()); last = JSON.stringify(S); $('#undo').disabled = !past.length; store(); preview(false); draw(); };
+$('#goSave').onclick = () => { tab = 'save'; draw(); };
+
+/* ---------- small form parts */
+const text = (o, k, label, hint, a = {}) => h('label', { class: 'f' }, h('b', { text: label }), h(a.area ? 'textarea' : 'input', { type: a.area ? null : a.type || 'text', value: o[k] || '', placeholder: a.ph || null, oninput: e => { o[k] = e.target.value; changed(); } }), hint && h('small', { text: hint }));
+const number = (o, k, label, min, max, hint) => h('label', { class: 'f' }, h('b', { text: label }), h('input', { type: 'number', min, max, value: o[k], onchange: e => { const v = Math.min(max, Math.max(min, Math.round(+e.target.value) || min)); e.target.value = v; o[k] = v; changed(true); } }), hint && h('small', { text: hint }));
+const check = (o, k, label, redraw) => h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: !!o[k], onchange: e => { o[k] = e.target.checked; changed(redraw); } }), label);
+const select = (o, k, label, opts, redraw) => h('label', { class: 'f' }, h('b', { text: label }), (() => { const s = h('select', { onchange: e => { o[k] = e.target.value; changed(redraw); } }, opts.map(([v, n]) => h('option', { value: v, text: n }))); s.value = o[k] || opts[0][0]; return s; })());
+const range = (o, k, label, min, max) => h('label', { class: 'f' }, h('b', { text: label }), h('input', { type: 'range', min, max, step: .05, value: o[k], oninput: e => { o[k] = +e.target.value; changed(); } }));
+function photo(max, type, done) {                       // pick a photo and make it small enough to keep
+  const i = h('input', { type: 'file', accept: 'image/*' });
+  i.onchange = async () => {
+    const f = i.files[0]; if (!f) return;
+    try {
+      const b = await createImageBitmap(f), s = Math.min(1, max / Math.max(b.width, b.height)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(b.width * s)); c.height = Math.max(1, Math.round(b.height * s)); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+      const q = document.createElement('canvas'); q.width = q.height = 1; q.getContext('2d').drawImage(c, 0, 0, 1, 1);
+      done(c.toDataURL(type, .82), [...q.getContext('2d').getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => +(v / 255).toFixed(3)), f.name.replace(/\.\w+$/, ''));
+    } catch { say('This picture could not be opened. Try a JPG or PNG.'); }
+  };
+  i.click();
+}
+const move = (L, i, d) => { [L[i], L[i + d]] = [L[i + d], L[i]]; changed(true); };
+const updown = (L, i, n) => [h('button', { class: 'ic', text: '↑', 'aria-label': 'Move up ' + n, disabled: i === 0, onclick: () => move(L, i, -1) }), h('button', { class: 'ic', text: '↓', 'aria-label': 'Move down ' + n, disabled: i === L.length - 1, onclick: () => move(L, i, 1) }), h('button', { class: 'ic', text: '×', 'aria-label': 'Remove ' + n, onclick: () => { L.splice(i, 1); changed(true); } })];
+const thumbOf = x => D8ROOMS[x] ? `img/r-${x.split('-')[0] === 'pooja' ? 'poojat' : x.split('-')[0]}.jpg` : x.startsWith('spot:') ? (stone(x.slice(5)) || {}).img : x.startsWith('card:') && S.cards[x.slice(5)] ? (S.cards[x.slice(5)].photo ? M.url(S.cards[x.slice(5)].photo) : (stone(S.cards[x.slice(5)].bg) || {}).img) : '';
+
+function listEditor(L) {
+  const pick = h('select', { 'aria-label': 'What to add' },
+    h('optgroup', { label: 'Rooms' }, Object.keys(ROOM).flatMap(r => ['S', 'M', 'L'].map(z => r + '-' + z)).filter(id => D8ROOMS[id]).map(id => h('option', { value: id, text: roomName(id) }))),
+    h('optgroup', { label: 'Offer cards' }, Object.keys(S.cards).map(k => h('option', { value: 'card:' + k, text: itemName('card:' + k)[0] }))),
+    h('optgroup', { label: 'Stone close-ups' }, h('option', { value: 'spot', text: 'A different stone each time' }), stones().map(s => h('option', { value: 'spot:' + s.k, text: sname(s.k) }))));
+  const sec = L.reduce((a, x) => a + (D8ROOMS[x] ? S.roomSeconds : S.cardSeconds), 0);
+  return [L.map((x, i) => { const [n, k] = itemName(x); return h('div', { class: 'li' }, h('div', { class: 'th', img: thumbOf(x) }), h('div', { class: 'n' }, n, h('small', { text: k })), updown(L, i, n)); }),
+    h('div', { class: 'add' }, pick, h('button', { class: 'b', text: 'Add', onclick: () => { L.push(pick.value); changed(true); } })),
+    h('p', { class: 'note', text: L.length ? `One full round takes ${Math.floor(sec / 60)} min ${sec % 60} s, then it repeats.` : 'The list is empty.' })];
+}
+
+/* ---------- the sections */
+const LOOKS = [['Gold on black', '#d4b27a', '#080706'], ['Emerald', '#d9bd7c', '#06261d'], ['Royal blue', '#c9b37e', '#0a1a33'], ['Maroon', '#e0b46c', '#2a0a10'], ['Copper', '#d98f62', '#14100e'], ['Silver', '#cfd3d6', '#0d0f11'], ['Ivory', '#8a6326', '#f4eee2']];
+const WORDS = { now: 'Start of a room', room: 'Under the room name', live: 'Small label at the top', spot: 'Above a stone close-up', ask: 'Where a stone has no rate', eve: 'Evening: small line', eveName: 'Evening: big line', eveSub: 'Evening: under it', qr: 'QR code in a room', qrSpot: 'QR code on a stone', qrWa: 'QR code for WhatsApp', qrSite: 'QR code for the website', scan: 'Under every QR code' };
+const PANES = {
+  shop: ['Shop', () => [h('h2', { text: 'Your shop' }), h('p', { class: 'note', text: 'Used on the screens, the home page, the 3D rooms and the design maker.' }),
+    text(S.shop, 'name', 'Shop name'), text(S.shop, 'line', 'Line under the name'), text(S.shop, 'lineHi', 'The same line in Hindi'),
+    h('div', { class: 'f' }, h('b', { text: 'Logo' }), h('div', { class: 'vb' }, S.shop.logo && h('img', { src: M.url(S.shop.logo), alt: 'Your logo', style: 'height:54px;max-width:180px;object-fit:contain;background:#222;border-radius:8px;padding:5px' }),
+      h('button', { class: 'b s', text: S.shop.logo ? 'Change logo' : 'Add logo', onclick: () => photo(360, 'image/png', u => { S.shop.logo = u; changed(true); }) }), S.shop.logo && h('button', { class: 'b s', text: 'Remove', onclick: () => { S.shop.logo = ''; changed(true); } })), h('small', { text: 'A PNG with a clear background looks best on the dark screen.' })),
+    !S.shop.logo && text(S.shop, 'mark', 'Letter in the round mark'),
+    text(S.shop, 'phone', 'WhatsApp number', 'Customers’ designs and questions are sent to this number.', { ph: '98765 43210' }), text(S.shop, 'address', 'Address'), text(S.shop, 'open', 'Opening hours, in words', '', { ph: 'Open 10 am to 8 pm, Sunday closed' }), text(S.shop, 'map', 'Google Maps link', '', { ph: 'https://maps.app.goo.gl/…' })]],
+  look: ['Look', () => [h('h2', { text: 'Look of the screens' }),
+    h('div', { class: 'lb', style: 'margin-top:14px', text: 'Ready colours' }), h('div', { class: 'sw' }, LOOKS.map(([n, a, b]) => h('button', { class: S.look.accent === a && S.look.base === b ? 'on2' : '', onclick: () => { S.look.accent = a; S.look.base = b; changed(true); } }, h('i', { style: `background:linear-gradient(115deg,${b} 58%,${a} 58%)` }), n))),
+    h('div', { class: 'vb', style: 'margin-top:16px;gap:18px' }, [['accent', 'Accent'], ['base', 'Background'], ['site', 'Website bar']].map(([k, n]) => h('label', { class: 'ck' }, h('input', { type: 'color', value: S.look[k], style: 'width:52px;height:38px', oninput: e => { S.look[k] = e.target.value; changed(); } }), n))),
+    h('div', { class: 'two' }, select(S.look, 'font', 'Heading letters', Object.keys(M.FONTS).map(f => [f, f])), select(S.look, 'lang', 'Language', [['both', 'English and Hindi'], ['en', 'English only'], ['hi', 'Hindi only']]),
+      select(S.look, 'side', 'Text on the', [['left', 'Left, QR code on the right'], ['right', 'Right, QR code on the left']]), select(S.look, 'motion', 'Camera movement', [['calm', 'Calm'], ['lively', 'Lively'], ['still', 'Still']]),
+      range(S.look, 'size', 'Text size', .8, 1.3), range(S.look, 'shade', 'Dark shade behind the text', 0, 1)),
+    h('h3', { text: 'Show on the screen' }), h('div', { class: 'two' }, check(S.look, 'caption', 'Stone names'), check(S.look, 'qr', 'QR code'), check(S.look, 'room', 'Room name'), check(S.look, 'live', '“Live 3D” label'), check(S.look, 'bar', 'Time line at the bottom'), check(S.look, 'evening', 'Evening light at the end of each room')),
+    text(S.look, 'ticker', 'Moving line at the bottom', 'Leave it empty to hide it.', { ph: 'New Makrana lot has arrived · नया मकराना आ गया है' })]],
+  plays: ['What plays', () => { const own = S.perScreen; return [h('h2', { text: 'What plays, in order' }), h('p', { class: 'note', text: 'All screens use this list, unless a screen has its own list below.' }), listEditor(S.playlist),
+    h('div', { class: 'two' }, number(S, 'screens', 'Number of screens', 1, 10), select(S, 'mode', 'Screens show', [['spread', 'A different room on each'], ['same', 'The same thing together']]), number(S, 'roomSeconds', 'Seconds for a room', 30, 600), number(S, 'cardSeconds', 'Seconds for a card or close-up', 5, 120)),
+    h('h3', { text: 'A list for one screen' }), h('p', { class: 'note', text: 'For example, only kitchens on the screen beside the granite slabs.' }),
+    Object.keys(own).sort((a, b) => a - b).map(n => h('div', { class: 'box' }, h('div', { class: 'hd', style: 'margin-bottom:10px' }, h('b', { text: 'Screen ' + n }), h('button', { class: 'b s', text: 'Use the common list', onclick: () => { delete own[n]; changed(true); } })), listEditor(own[n]))),
+    h('div', { class: 'vb' }, Array.from({ length: S.screens }, (_, i) => i + 1).filter(n => !own[n]).map(n => h('button', { class: 'b s', text: 'Own list for screen ' + n, onclick: () => { own[n] = [...S.playlist]; screen = n; changed(true); } }))),
+    h('h3', { text: 'Shop hours' }), check(S.hours, 'on', 'Black screen when the shop is closed', true), S.hours.on && h('div', { class: 'two' }, text(S.hours, 'from', 'Opens', '', { type: 'time' }), text(S.hours, 'to', 'Closes', '', { type: 'time' }))]; }],
+  stones: ['Stones', () => [h('h2', { text: 'Stones on each surface' }), h('p', { class: 'note', text: 'The screens try these stones, from the top. Your own slabs come first.' }),
+    Object.entries(PLACE).map(([p, [n, d]]) => { const L = S.stones[p] ||= []; const pick = h('select', { 'aria-label': 'Stone to add to ' + n }, stones().filter(s => !s.own && !L.includes(s.k)).map(s => h('option', { value: s.k, text: `${sname(s.k)} (${s.f})` })));
+      return h('details', { class: 'box', open: openPlace === p, ontoggle: e => { if (e.target.open) openPlace = p; } }, h('summary', { style: 'cursor:pointer;font-weight:700' }, `${n}: ${L.length} stones`, h('small', { style: 'display:block;font-weight:500;color:var(--ink2)', text: d })), h('div', { style: 'height:10px' }),
+        L.map((k, i) => h('div', { class: 'li' }, h('div', { class: 'th', img: (stone(k) || {}).img }), h('div', { class: 'n', text: sname(k) }), updown(L, i, sname(k)))), h('div', { class: 'add' }, pick, h('button', { class: 'b', text: 'Add', onclick: () => { if (pick.value) { L.push(pick.value); openPlace = p; changed(true); } } }))); }),
+    h('h3', { text: 'Names and rates' }), h('p', { class: 'note', text: 'Type the name your shop uses. A rate is shown only if you type one, for example “₹ 95 per sq ft”.' }),
+    stones().filter(s => !s.own).map(s => h('div', { class: 'srow' }, h('div', { class: 'th', img: s.img }), h('input', { type: 'text', 'aria-label': 'Name of ' + s.n, placeholder: s.n, value: S.names[s.k] || '', oninput: e => { if (e.target.value.trim()) S.names[s.k] = e.target.value; else delete S.names[s.k]; changed(); } }),
+      h('input', { type: 'text', 'aria-label': 'Rate of ' + s.n, placeholder: 'Rate', value: S.rates[s.k] || '', oninput: e => { if (e.target.value.trim()) S.rates[s.k] = e.target.value; else delete S.rates[s.k]; changed(); } }),
+      h('label', {}, h('input', { type: 'checkbox', checked: !S.hide.includes(s.k), onchange: e => { S.hide = S.hide.filter(k => k !== s.k); if (!e.target.checked) S.hide.push(s.k); changed(); } }), 'Show')))]],
+  slabs: ['Your slabs', () => [h('h2', { text: 'Your own slabs' }), h('p', { class: 'note', text: 'Take a straight photo of the polished slab, without flash or people, filling the picture. It is then laid on the floors and walls of the 3D rooms.' }),
+    S.slabs.map((s, i) => h('div', { class: 'box' }, h('div', { class: 'hd' }, h('div', { class: 'th', style: 'width:96px;height:72px', img: M.url(s.photo) }), h('b', { text: s.n || 'Our slab' }), h('button', { class: 'b s', text: 'Remove', onclick: () => { S.slabs.splice(i, 1); const x = 'spot:' + s.k; S.playlist = S.playlist.filter(y => y !== x); for (const n in S.perScreen) S.perScreen[n] = S.perScreen[n].filter(y => y !== x); delete S.rates[s.k]; changed(true); } })),
+      h('div', { class: 'two' }, text(s, 'n', 'Name'), select(s, 'f', 'Kind', ['Marble', 'Granite', 'Onyx', 'Travertine'].map(x => [x, x])), text(S.rates, s.k, 'Rate (if you want to show it)', '', { ph: '₹ 180 per sq ft' })),
+      h('div', { class: 'lb', text: 'Show it on' }), h('div', { class: 'two' }, Object.entries(PLACE).map(([p, [n]]) => h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: s.use.includes(p), onchange: e => { s.use = s.use.filter(x => x !== p); if (e.target.checked) s.use.push(p); changed(); } }), n))))),
+    h('button', { class: 'b p', text: 'Add a slab photo', disabled: S.slabs.length >= 12, onclick: () => photo(1024, 'image/jpeg', (u, avg, n) => { S.slabs.push({ k: 'own-' + Date.now().toString(36), n: /^(img|dsc|whatsapp|pxl|image)/i.test(n) ? 'Our slab ' + (S.slabs.length + 1) : n, f: 'Marble', photo: u, avg, use: ['floor', 'feature'] }); changed(true); }) }),
+    h('p', { class: 'note', style: 'margin-top:10px', text: `${S.slabs.length} of 12 slabs.` })]],
+  cards: ['Offer cards', () => [h('h2', { text: 'Offer cards' }), h('p', { class: 'note', text: 'Full-screen messages between the rooms. With dates, a festival offer comes and goes by itself.' }),
+    Object.entries(S.cards).map(([k, c]) => { const used = [S.playlist, ...Object.values(S.perScreen)].some(L => L.includes('card:' + k));
+      return h('div', { class: 'box' }, h('div', { class: 'hd' }, h('b', { text: c.title || c.hi || 'Photo card' }), !used && h('button', { class: 'b s p', text: 'Add to what plays', onclick: () => { S.playlist.push('card:' + k); changed(true); } }), h('button', { class: 'b s', text: 'Remove', onclick: () => { delete S.cards[k]; S.playlist = S.playlist.filter(x => x !== 'card:' + k); for (const n in S.perScreen) S.perScreen[n] = S.perScreen[n].filter(x => x !== 'card:' + k); changed(true); } })),
+        text(c, 'title', 'Big line'), text(c, 'hi', 'Hindi line'), text(c, 'sub', 'Small line'),
+        h('div', { class: 'two' }, select(c, 'bg', 'Stone behind it', [['', 'Plain'], ...stones().map(s => [s.k, sname(s.k)])]), select(c, 'qr', 'QR code', [['', 'None'], ['wa', 'WhatsApp'], ['site', 'Website']]), text(c, 'from', 'First day', '', { type: 'date' }), text(c, 'to', 'Last day', '', { type: 'date' })),
+        c.qr === 'wa' && !M.phoneOf(S) && h('p', { class: 'st warn', text: 'Type the WhatsApp number under Shop to show this QR code.' }),
+        h('div', { class: 'vb' }, c.photo && h('div', { class: 'th', style: 'width:96px;height:56px', img: M.url(c.photo) }), h('button', { class: 'b s', text: c.photo ? 'Change photo' : 'Use your own photo', onclick: () => photo(1600, 'image/jpeg', u => { c.photo = u; changed(true); }) }), c.photo && h('button', { class: 'b s', text: 'Remove photo', onclick: () => { delete c.photo; changed(true); } }))); }),
+    h('button', { class: 'b p', text: 'New card', onclick: () => { const k = 'c' + Date.now().toString(36); S.cards[k] = { title: 'New offer', hi: 'नया ऑफ़र', sub: 'Write the details here', bg: 's7-galaxy' }; S.playlist.push('card:' + k); changed(true); } }), h('p', { class: 'note', style: 'margin-top:10px', text: 'A photo with all three lines empty fills the whole screen, for a ready-made poster.' })]],
+  words: ['Words', () => [h('h2', { text: 'Words on the screens' }), Object.entries(WORDS).map(([k, n]) => h('div', { class: 'f' }, h('b', { text: n }), h('div', { class: 'two', style: 'gap:8px 14px' }, [0, 1].map(i => h('input', { type: 'text', 'aria-label': n + (i ? ', Hindi' : ', English'), value: S.texts[k][i] || '', oninput: e => { S.texts[k] = [...S.texts[k]]; S.texts[k][i] = e.target.value; changed(); } })))))]],
+  home: ['Home page', () => [h('h2', { text: 'Home page' }), h('p', { class: 'note' }, 'What customers see on their phone. ', h('a', { href: 'index.html?draft', target: '_blank', text: 'See the page with your changes' })),
+    text(S.home, 'title', 'Big line'), text(S.home, 'hi', 'Hindi line'), text(S.home, 'lead', 'Text under it', '', { area: 1 }), h('h3', { text: 'Rooms on the page' }),
+    h('div', { class: 'two' }, Object.keys(ROOM).filter(r => r !== 'pooja').map(r => { const at = S.home.rooms.find(x => x.split('-')[0] === r); return h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: !!at, onchange: e => { if (e.target.checked) S.home.rooms.push(r + '-M'); else if (S.home.rooms.length > 1) S.home.rooms = S.home.rooms.filter(x => x !== at); else { e.target.checked = true; say('Keep at least one room.'); } changed(); } }), ROOM[r]); })),
+    h('h3', { text: 'Parts of the page' }), check(S.home, 'designer', 'Full design maker'), check(S.home, 'screens', 'Showroom screens section')]],
+  save: ['Save', () => { const pc = get('um9-local'), same = pc && JSON.stringify(plain(pc)) === JSON.stringify(S), up = repo(); return [h('h2', { text: 'Save' }), h('p', { class: 'note', text: 'Your changes are kept in this browser while you work. Choose where they should play.' }),
+    h('h3', { text: 'Screens on this PC' }), h('p', { class: 'note', text: 'For a demo, or a PC with a TV connected. Screens open in this browser change at once.' }), pc && h('div', { class: 'st', text: same ? 'This PC is playing these settings.' : 'This PC is playing an older copy of your settings.' }),
+    h('div', { class: 'vb' }, h('button', { class: 'b p', text: 'Use on this PC', disabled: same, onclick: () => { try { localStorage.setItem('um9-local', JSON.stringify(S)); say('Saved. Screens on this PC now play your settings.'); } catch { say('This browser has no room for this many photos.'); } draw(); } }), pc && h('button', { class: 'b', text: 'Go back to the website’s settings on this PC', onclick: () => { localStorage.removeItem('um9-local'); say('This PC follows the website again.'); draw(); } })),
+    h('h3', { text: 'All screens and customers’ phones' }), h('p', { class: 'note', text: 'QR codes open the website, so your own slabs work on phones only after this step.' }),
+    h('ol', {}, h('li', {}, h('button', { class: 'b p s', text: 'Download website files', onclick: download })), h('li', { text: 'Unzip the download.' }), h('li', {}, up ? h('a', { href: up, target: '_blank', rel: 'noopener', text: 'Open the upload page' }) : 'Open the website’s upload page on GitHub', ' and drop everything from the unzipped folder on it.'), h('li', { text: 'Press Commit changes. The screens change within about 20 minutes.' })),
+    h('h3', { text: 'Backup' }), h('p', { class: 'note', text: 'One file with all settings and photos, to keep or to open on another PC.' }), h('div', { class: 'vb' }, h('button', { class: 'b', text: 'Save a backup', onclick: () => file('showroom-settings.json', new Blob([JSON.stringify({ app: 'showroom-settings', v: 1, settings: S })], { type: 'application/json' })) }), h('button', { class: 'b', text: 'Open a backup', onclick: restore })),
+    h('h3', { text: 'Start again' }), h('button', { class: 'b', text: 'Load the website’s settings here', onclick: () => { S = plain(SITE); changed(true); say('Loaded. Press Undo to go back.'); } })]; }],
+};
+let openPlace = 'floor';
+M.phoneOf = s => String(s.shop.phone || '').replace(/\D/g, '');
+function draw() {
+  const y = scrollY;
+  $('#nav').replaceChildren(...Object.entries(PANES).map(([k, [n]]) => h('button', { class: k === tab ? 'on' : '', 'aria-pressed': String(k === tab), text: n, onclick: () => { tab = k; draw(); } })));
+  $('#pane').replaceChildren(...PANES[tab][1]().flat(9).filter(Boolean)); scrollTo(0, y);
+}
+
+/* ---------- files */
+function file(name, blob) { const a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); }
+function repo() { const m = /^https:\/\/([\w-]+)\.github\.io\/([\w.-]+)/.exec(S.publicURL || ''); return m && `https://github.com/${m[1]}/${m[2]}/upload/main`; }
+function restore() {
+  const i = h('input', { type: 'file', accept: '.json,application/json' });
+  i.onchange = async () => { try { const o = JSON.parse(await i.files[0].text()); if (o.app !== 'showroom-settings' || !o.settings) throw 0; S = plain(o.settings); changed(true); say('Backup opened. Press Undo to go back.'); } catch { say('This is not a settings backup from this page.'); } };
+  i.click();
+}
+function websiteFiles() {                                // photos become files in shop/, the rest becomes showroom.js
+  const O = clone(S), files = [];
+  const out = (u, name) => {
+    const m = /^data:image\/(\w+);base64,(.*)$/.exec(u || ''); if (!m) return u;
+    const b = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0)); let f = 2166136261; for (const x of b) f = Math.imul(f ^ x, 16777619) >>> 0;
+    const p = `shop/${name}-${f.toString(16)}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`; if (!files.some(x => x.p === p)) files.push({ p, b }); return p;
+  };
+  O.shop.logo = out(O.shop.logo, 'logo');
+  for (const s of O.slabs) s.photo = out(s.photo, 'slab');
+  for (const c of Object.values(O.cards)) if (c.photo) c.photo = out(c.photo, 'card');
+  const js = `/* SHOWROOM SCREENS — settings, made with customize.html on ${new Date().toISOString().slice(0, 10)}.\n   Change them there, or edit here by hand (README.md explains each one). */\nwindow.SHOWROOM = ${JSON.stringify(O, null, 2)};\n`;
+  return [{ p: 'showroom.js', b: new TextEncoder().encode(js) }, ...files];
+}
+const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+function zip(files) {                                     // a plain zip, nothing packed
+  const parts = [], dir = []; let at = 0, d = new Date();
+  const time = d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1, date = (d.getFullYear() - 1980) << 9 | (d.getMonth() + 1) << 5 | d.getDate();
+  for (const { p, b } of files) {
+    const n = new TextEncoder().encode(p); let c = ~0; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); c = ~c >>> 0;
+    const head = (sig, extra) => { const v = new DataView(new ArrayBuffer(sig === 0x04034b50 ? 30 : 46)); let o = 0; const w2 = x => { v.setUint16(o, x, true); o += 2; }, w4 = x => { v.setUint32(o, x, true); o += 4; }; w4(sig); if (extra) w2(20); w2(20); w2(0x800); w2(0); w2(time); w2(date); w4(c); w4(b.length); w4(b.length); w2(n.length); w2(0); if (extra) { w2(0); w2(0); w2(0); w4(0); w4(at); } return new Uint8Array(v.buffer); };
+    dir.push(head(0x02014b50, true), n); const l = head(0x04034b50); parts.push(l, n, b); at += l.length + n.length + b.length;
+  }
+  const size = dir.reduce((a, x) => a + x.length, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, at, true);
+  return new Blob([...parts, ...dir, new Uint8Array(e.buffer)], { type: 'application/zip' });
+}
+function download() { file('showroom-website-files.zip', zip(websiteFiles())); }
+
+window.__cz = { S: () => S, set: f => { f(S); changed(true); }, zip: () => zip(websiteFiles()), tab: t => { tab = t; draw(); } };
+last = JSON.stringify(S); store(); jumps(); draw(); loadPv();
+</script>
+</body>
+</html>

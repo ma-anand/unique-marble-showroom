@@ -370,6 +370,7 @@ body.num #panel,body.num .rtabs,body.num .dock,body.num #hot,body.num #inside,bo
 <script src="assets/meta.js"></script>
 <script src="assets/rooms.js"></script>
 <script src="assets/catalog.js" onerror="window.D8CAT=null"></script>
+<script src="../showroom.js"></script><script src="../config.js"></script>
 <script src="assets/stone-numbers.js"></script><script src="assets/numbers.js"></script>
 <script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.js","three/addons/":"../vendor/three/jsm/"}}</script>
 <script>if (/[?&]show/.test(location.search)) document.documentElement.classList.add('show');</script>
@@ -383,7 +384,7 @@ html.show #c{cursor:none}
 </head>
 <body>
 <header class="hdr">
-  <div class="brand"><span class="mark">U</span><div><b>Unique Marble<span class="ng"> &amp; Granite</span></b><small>Real-light 360° rooms</small></div></div>
+  <div class="brand"><span class="mark" data-um="mark">U</span><div><b data-um="name">Unique Marble &amp; Granite</b><small>Real-light 360° rooms</small></div></div>
   <div class="sp"></div>
   <div class="seg" id="tod"><span class="pill"></span>
     <button data-m="0" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg><span>Day</span></button>
@@ -410,7 +411,7 @@ html.show #c{cursor:none}
   <nav class="rtabs" id="rtabs"></nav>
   <nav class="inside glass" id="inside"></nav>
   <div id="fade"></div><div id="cap"></div><div id="mplan"></div>
-  <div id="showBrand"><span class="mark">U</span><b>Unique Marble &amp; Granite</b></div>
+  <div id="showBrand"><span class="mark" data-um="mark">U</span><b data-um="name">Unique Marble &amp; Granite</b></div>
   <div id="showRis"><img alt="" id="risImg"><span>Powered by <b>RISM<i>A</i>C GLOBAL</b></span></div>
   <div id="showBar"><button data-sb="prev" title="Previous view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button data-sb="tour" class="tour"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5l12 7-12 7z"/></svg><span>Auto tour</span></button><button data-sb="next" title="Next view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><button data-sb="night" title="Day / evening"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span>Day / Evening</span></button><button data-sb="room" title="Next room"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5L12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/></svg><span>Next room</span></button><button data-sb="exit" title="Leave big screen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Exit</span></button></div>
   <div class="hint glass" id="hint">Drag to look around · Tap a white dot to change that surface</div>
@@ -467,7 +468,7 @@ html.show #c{cursor:none}
   <button class="cta" id="guideOk" style="width:100%;margin-top:6px">Start designing</button>
 </div></div>
 
-<div id="loader"><div class="lw"><span class="mark">U</span><h1>Room Studio</h1><p>Unique Marble &amp; Granite</p><div class="bar"><i id="barI"></i></div><small id="loadTx">Preparing the room…</small></div></div>
+<div id="loader"><div class="lw"><span class="mark" data-um="mark">U</span><h1>Room Studio</h1><p data-um="name">Unique Marble &amp; Granite</p><div class="bar"><i id="barI"></i></div><small id="loadTx">Preparing the room…</small></div></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -498,7 +499,7 @@ const sizeTxt = R => { const P = (R.extra && R.extra.plot) || (R.room === 'house
 /* ------------------------------------------------------------------ catalogue */
 const CATD = window.D8CAT || {};
 const ITEMS = [];
-for (const s of window.D8STONES || []) ITEMS.push({ ...s, cat: s.f, img: 'stones/' + s.k + '.jpg', th: 'thumbs/' + s.k + '.jpg' });
+for (const s of window.D8STONES || []) ITEMS.push({ ...s, cat: s.f, img: s.url || 'stones/' + s.k + '.jpg', th: s.url || 'thumbs/' + s.k + '.jpg' });
 for (const t of CATD.stones || []) ITEMS.push({ ...t, cat: t.f, img: 'stones/' + t.k + '.jpg', th: 'thumbs/' + t.k + '.jpg' });
 for (const t of CATD.tiles || []) ITEMS.push({ ...t, cat: 'Tiles', img: 'stones/' + t.k + '.jpg', th: 'thumbs/' + t.k + '.jpg' });
 const IK = Object.fromEntries(ITEMS.map(s => [s.k, s]));
@@ -514,13 +515,14 @@ const PNAME = Object.fromEntries(PAINTS.flatMap(([, l]) => l.map(([n, h]) => [h,
 const GROUT = [['#8d8a85', 'Grey'], ['#efebe3', 'White'], ['#e6dcc6', 'Ivory'], ['#c6b493', 'Beige'], ['#3b3b3b', 'Charcoal'], ['#1d1d1d', 'Black'], ['#6b4a32', 'Brown'], ['#c9a24f', 'Gold epoxy'], ['#b8bcc1', 'Silver epoxy'], ['#b0683e', 'Copper epoxy']];
 const PATTI = [['#dcc07a', 'Gold mirror'], ['#d3b373', 'Brushed gold'], ['#e6a893', 'Rose gold'], ['#e6e9ec', 'Silver mirror'], ['#c2c7ca', 'Brushed steel'], ['#1d1d1d', 'Black matt']];
 const isTile = k => IK[k] && IK[k].cat === 'Tiles';
-const thumb = k => IK[k] ? `url(assets/${IK[k].th})` : 'none';
+const thumb = k => IK[k] ? `url(${IK[k].url || 'assets/' + IK[k].th})` : 'none';
 const swatch = st => st.mode === 'paint' ? st.paint : thumb(st.k);
 const swCss = st => st.mode === 'paint' ? `background:${st.paint}` : `background-image:${thumb(st.k)}`;
 
 /* ------------------------------------------------------------------ assets (website + double-clicked file) */
 const urlP = {};
 function asset(rel) {
+  if (/^(data:|https?:)/.test(rel)) return Promise.resolve(rel);          // the shop's own slab photo
   if (!FILE) return Promise.resolve('assets/' + rel);
   return urlP[rel] ||= new Promise((res, rej) => {
     if (window.D8 && D8[rel]) return res(D8[rel]);
@@ -1274,6 +1276,7 @@ async function loadRoom(id, first, o = {}) {
   cur = RM.surfaces.some(s => s.k === cur) ? cur : RM.surfaces[0].k;
   setNight(night, true);
   VIEWS = Object.fromEntries(Object.entries(RM.views).map(([k, v]) => [k, { n: v.n, p: B2T(...v.p), t: B2T(...v.t) }]));
+  if (RM.room === 'living' && VIEWS.overview) VIEWS.overview.p.z -= 0.25;          // this camera stood inside the bookshelf
   if (RM.room === 'stairs') VIEWS.overview = { n: 'Overview', p: B2T(-X + 0.45, -Y + 0.4, 1.65), t: B2T(X * 0.5, Y * 0.3, 1.75) };
   Object.assign(VIEWS, moreViews(RM));
   {                                                     // the order of the view buttons, like Design 7
@@ -2431,7 +2434,7 @@ function drawTV(t) {
   const far = tvS.far;
   if (slide === 0 && far) {                       // seen from across the room: few, big things
     g.fillStyle = '#ffffff'; g.font = '600 128px Fraunces, Georgia, serif';
-    g.fillText('Unique Marble', W / 2, H * .44 + rise); g.fillText('& Granite', W / 2, H * .67 + rise);
+    g.fillText(UMC.two[0], W / 2, H * .44 + rise, W * .9); g.fillText(UMC.two[1], W / 2, H * .67 + rise, W * .9);
     g.fillStyle = '#e8c97e'; g.fillRect(W / 2 - 90, H * .80 + rise, 180, 5);
     tvBadge(g, 1.45);
   } else if (slide === 0) {
@@ -2439,8 +2442,8 @@ function drawTV(t) {
     const mg = g.createRadialGradient(cx - 20, cy - 25, 5, cx, cy, R); mg.addColorStop(0, '#ffffff'); mg.addColorStop(.5, '#e9e4da'); mg.addColorStop(1, '#c9c1b2');
     g.fillStyle = mg; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
     g.strokeStyle = '#d7b878'; g.lineWidth = 5; g.beginPath(); g.arc(cx, cy, R + 7, 0, 7); g.stroke();
-    g.fillStyle = '#2a2620'; g.font = '560 78px Fraunces, Georgia, serif'; g.fillText('U', cx, cy + 4);
-    g.fillStyle = '#ffffff'; g.font = '600 76px Fraunces, Georgia, serif'; g.fillText('Unique Marble & Granite', cx, H * .64 + rise);
+    g.fillStyle = '#2a2620'; g.font = '560 78px Fraunces, Georgia, serif'; g.fillText(UMC.S.shop.mark || 'U', cx, cy + 4, 110);
+    g.fillStyle = '#ffffff'; g.font = '600 76px Fraunces, Georgia, serif'; g.fillText(UMC.name, cx, H * .64 + rise, W * .9);
     g.fillStyle = '#e8c97e'; g.font = '700 30px Manrope, Arial, sans-serif'; g.fillText('MARBLE  ·  GRANITE  ·  TILES', cx, H * .765 + rise);
     tvBadge(g, 1);
     g.textAlign = 'center';
@@ -3734,7 +3737,7 @@ function describe() {
 }
 function updateWA() {
   if (!RM) return;
-  $('#waBtn').href = 'https://wa.me/?text=' + encodeURIComponent('Hello Unique Marble & Granite, I like this design:\n' + describe() + (FILE || ART ? '' : '\n' + shareURL()));
+  $('#waBtn').href = 'https://wa.me/' + UMC.phone + '?text=' + encodeURIComponent('Hello ' + UMC.name + ', I like this design:\n' + describe() + (FILE || ART ? '' : '\n' + shareURL()));
 }
 /* ------------------------------------------------------------------ TV mode: room, part, design and stone by number (assets/numbers.js). Room and stone numbers are the same in every design */
 const NO = k => (window.STONE_NO || {})[k];
@@ -3760,7 +3763,7 @@ function numberMode() {
   };
   const steps = [
     { id: 'room', short: 'Room', title: 'Which room?', list: () => TAB_ORDER.filter(t => tabRoomId(t)).map(t => ({ no: ROOM_NO[t], n: RLABEL[t], on: t === dkey(RM.room), pick() { if (t !== dkey(RM.room)) openRoom(tabRoomId(t)).then(() => Numbers.refresh()); } })).sort((a, b) => a.no - b.no) },
-    { id: 'part', short: 'Part', title: 'What do you want to change?', list: () => parts().map((sf, i) => ({ no: i + 1, n: sf.label, img: state[sf.k].mode === 'paint' ? '' : 'assets/' + ((IK[state[sf.k].k] || {}).th || ''), on: sf.k === cur, pick() { allW = false; selectSurf(sf.k); focusSurf(sf.k); } })).concat(fxKey() ? [{ no: parts().length + 1, n: RM.room === 'bathroom' ? 'Basin, WC and tap' : 'Sink and tap', pick() { selectSurf(fxKey()); const v = RM.room === 'bathroom' ? 'basin' : 'sinkc'; if (VIEWS[v]) goView(v); } }] : []) },
+    { id: 'part', short: 'Part', title: 'What do you want to change?', list: () => parts().map((sf, i) => ({ no: i + 1, n: sf.label, img: state[sf.k].mode === 'paint' ? '' : thumb(state[sf.k].k).slice(4, -1), on: sf.k === cur, pick() { allW = false; selectSurf(sf.k); focusSurf(sf.k); } })).concat(fxKey() ? [{ no: parts().length + 1, n: RM.room === 'bathroom' ? 'Basin, WC and tap' : 'Sink and tap', pick() { selectSurf(fxKey()); const v = RM.room === 'bathroom' ? 'basin' : 'sinkc'; if (VIEWS[v]) goView(v); } }] : []) },
     { id: 'design', short: 'Design', title: 'Which shape or design?', list: () => { const L = options(); return L.length > 1 ? L : []; } },
     { id: 'stone', short: 'Stone', title: 'Which stone, tile or colour?', list: stones }];
   const was = Numbers.init({ steps, bar: h => { document.body.style.setProperty('--np', h + 'px'); }, open: () => { spin(false); document.body.classList.add('num'); }, close: () => { document.body.classList.remove('num'); renderAll(); },

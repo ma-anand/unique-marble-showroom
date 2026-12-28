@@ -2,12 +2,20 @@
    SHOWROOM SCREENS — settings
    Change this file on GitHub (pencil icon → Commit). Every screen picks
    up the change by itself within about 10 minutes. No PC is needed.
+   Easier: open customize.html, change things with a live preview, and
+   download a new copy of this file from there.
    ===================================================================== */
 window.SHOWROOM = {
   shop: {
     name: 'Unique Marble & Granite',
     line: 'Italian marble · Indian granite · Designer tiles',
     lineHi: 'इटैलियन मार्बल · ग्रेनाइट · डिज़ाइनर टाइल्स',
+    mark: 'U',            // the letter in the round mark, used when there is no logo
+    logo: '',             // e.g. 'shop/logo.png'
+    phone: '',            // WhatsApp number, e.g. '98765 43210'. Fills the WhatsApp buttons and QR codes
+    address: 'Tajpur Road, Dudhpura, Samastipur',
+    map: '',              // Google Maps link
+    open: '',             // e.g. 'Open 10 am to 8 pm, Sunday closed'
   },
 
   // How many screens are in the showroom (1–10). Used to spread the rooms over them.
