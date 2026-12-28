@@ -370,7 +370,7 @@ body.num #panel,body.num .rtabs,body.num .dock,body.num #hot,body.num #inside,bo
 <script src="assets/meta.js"></script>
 <script src="assets/rooms.js"></script>
 <script src="assets/catalog.js" onerror="window.D8CAT=null"></script>
-<script src="../showroom.js"></script><script src="../config.js"></script>
+<script src="../showroom.js"></script><script src="../config.js"></script><script src="../showcase.js"></script>
 <script src="assets/stone-numbers.js"></script><script src="assets/numbers.js"></script>
 <script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.js","three/addons/":"../vendor/three/jsm/"}}</script>
 <script>if (/[?&]show/.test(location.search)) document.documentElement.classList.add('show');</script>
@@ -712,7 +712,7 @@ const STONE_MAP = `
 const patched = [];
 let noFurn = 0;
 let fxNoVan = 0;
-const lmKey = g => g !== 'arch' ? g : (fxNoVan && LM.archv) ? 'archv' : (kdLM && LM.archk) ? 'archk' : (noFurn && LM.arche) ? 'arche' : g;       // light baked without the vanity unit / without the furniture
+const lmKey = g => g !== 'arch' ? g : (fxNoVan && LM.archv) ? 'archv' : (kdLM && noFurn && LM.arche) ? 'arche' : (kdLM && LM.archk) ? 'archk' : (noFurn && LM.arche) ? 'arche' : g;       // light baked without the vanity unit / without the furniture
 function patch(mat, o) {
   if (o.lm) { mat.lightMap = LM[lmKey(o.lm)].day; mat.lightMapIntensity = 1; mat.userData.lmg = o.lm; }
   mat.onBeforeCompile = sh => {
@@ -949,7 +949,18 @@ function releaseFrame(ms = 700) {
 /* ------------------------------------------------------------------ materials */
 const texCache = {};
 const WHITE = new THREE.DataTexture(new Uint8Array([235, 233, 229, 255]), 1, 1); WHITE.needsUpdate = true;
-const itemTex = k => texCache[k] ||= loadTex(IK[k].img).then(t => { if (IK[k].kind !== 'vein' && !IK[k].fit) { t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.needsUpdate = true; } return t; });
+// green and blue stones lose colour in the room's film-like picture; this brings them back to what the photo shows [colour, brightness]
+const POP = { 't-blue-amazonite': [1.9, 1.1], 't-aqua-onyx': [2.6, 1.06], 't-sea-green-marble': [2.6, 1.05], 't-blue-vein-white': [1.7, 1.05], 't-grey-blue-slate': [1.7, 1], 't-ripple-blue': [1.3, 1.05], 's7-verde': [1.25, 1.35], verde: [1.9, 1.9], midnight: [2.4, 1.25] };
+function popTex(t, [sat, gain]) {
+  const m = t.image, c = document.createElement('canvas'); c.width = m.width; c.height = m.height;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(m, 0, 0);
+  try {
+    const D = g.getImageData(0, 0, c.width, c.height), d = D.data;
+    for (let i = 0; i < d.length; i += 4) { const y = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; for (let j = 0; j < 3; j++) d[i + j] = (y + (d[i + j] - y) * sat) * gain; }
+    g.putImageData(D, 0, 0); t.image = c; t.needsUpdate = true;
+  } catch {}                                       // opened as a file: the browser does not allow it, the photo stays as it is
+}
+const itemTex = k => texCache[k] ||= loadTex(IK[k].img).then(t => { if (POP[k]) popTex(t, POP[k]); if (IK[k].kind !== 'vein' && !IK[k].fit) { t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.needsUpdate = true; } return t; });
 const SM = {};
 const emitters = [];
 let curtainMats = [], MT = {}, matTex = null;
@@ -1268,7 +1279,8 @@ async function loadRoom(id, first, o = {}) {
   liveBuild();
   tvBuild();
   srFind(); srBuild();
-  fxBuild(); kdBuild();
+  if (RM.room === 'kitchen') kitchenFit();
+  fxBuild(); kdBuild(); dadoBuild();
   if (noFurn) applyFurn();
   await Promise.all(RM.surfaces.map(sf => applySurface(sf.k, { instant: true })));
   if (RM.extra && RM.extra.pooja) await pjApply();
@@ -1312,7 +1324,7 @@ function layoutOf(sf, st) {
     if (sf.type === 'wall') T.set(Math.min(w, h) / 100, Math.max(w, h) / 100);
     if (sf.type === 'wall' && /x/.test(size) && (w > h)) T.set(w / 100, h / 100);
     const texM = tileImg ? -1 : vein ? Math.max(1.6, T.x * 1.3) : 0.55;
-    const org = sf.type === 'floor' ? new THREE.Vector2(cx - T.x / 2, cy - T.y / 2) : new THREE.Vector2(cx - T.x / 2, b[1]);
+    const org = sf.type === 'floor' ? new THREE.Vector2(cx - T.x / 2, cy - T.y / 2) : new THREE.Vector2(cx - T.x / 2, sf.k === 'splash' ? 0 : b[1]);         // dado tiles are counted from the floor, like the walls
     if (sf.k === 'floor' && st.border > 0) org.set(b[0] + st.border / 100, b[1] + st.border / 100);
     return { L: new THREE.Vector4(T.x, T.y, texM, 0), O: org };
   }
@@ -1351,7 +1363,7 @@ async function applySurface(k, o = {}) {
     u.uMat2.value.set(t2, isF ? st.border / 100 : 0, isF && st.border && st.patti ? 0.02 : 0, isF ? st.med / 100 : 0);
     u.uPattiC.value.set(st.pc);
     const wall = sf.type === 'wall';
-    u.uSplit.value.set(wall && st.dado ? st.dado / 100 : 0, wall && st.dado ? st.dband / 100 : 0, 0, 0.9);
+    u.uSplit.value.set(wall && st.dado && k !== 'splash' ? st.dado / 100 : 0, wall && st.dado && k !== 'splash' ? st.dband / 100 : 0, 0, 0.9);
     u.uPaintC.value.set(st.dpaint);
     S.mat.roughness = fin.r;
     if (isF) { reflU.uReflAmt.value = fin.refl; reflU.uReflLod.value = fin.lod; }
@@ -1837,7 +1849,7 @@ const stillPR = () => SHOW ? Math.max(2, Math.min(devicePixelRatio, 3)) : PR_STI
 const showViews = () => Object.keys(VIEWS).filter(k => k !== '_sel' && viewGroup(k, VIEWS[k]) !== 'edge');
 function setShow(on) {
   SHOW = on ? 1 : 0; document.body.classList.toggle('show', !!SHOW);
-  if (SHOW && RM && (RM.hd || []).length && !RM._hdOn) loadRoom(roomId);      // the HD light, for a big screen
+  if (SHOW && RM && (RM.hd || []).length && !RM._hdOn) window.__hdLoad = loadRoom(roomId);      // the HD light, for a big screen
   if (SHOW) { const el = document.documentElement; if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().then(() => wasFs = true).catch(() => {}); showWake(); }
   else { tourOn = 0; document.body.classList.remove('idle'); if (document.fullscreenElement && wasFs) document.exitFullscreen().catch(() => {}); wasFs = false; }
   $('#showBar .tour').classList.toggle('on', !!tourOn);
@@ -2518,7 +2530,75 @@ function tvStep(now) {
 }
 /* ---- furniture on / off */
 const FURN_RE = /^(Sofa|SofaLeg|Pillow|Rug|Mat|OutRug|BedBase|BedPlinth|Headboard$|Mattress|Duvet|Throw|Cushion|TableTop|TableLeg|Board|Canister|CanLid|Kettle|Jar|Plate|Bowl|Utensil|UtHead|UtRail|Bottle|Soap|Tumbler|Brush|Roll|Towel$|Towel2|ToiletRoll|Books|KeyBowl|ScooterCover|SHandle|SMirror|SStand|SWheel|CarCover|Wheel|Chowki|Urli|HangPot|HangRope|RailPot|RailFlowers|HoseReel|HoseCore|Clock|Pic|ArtCanvas|ArtFrame|StairPic|DoorPic|potted_plant)/;
-const isFurn = n => !!n && n !== room && (n.userData.furn || n.userData.lm === 'furn' || FURN_RE.test(n.name || ''));
+// Empty also takes away fitted things. In the kitchen only the slab, the sink and the tiles stay
+const EMPTY_RE = {
+  living: /^(Console|TV|Groove|Curtain|Rod_|FLamp)/, bedroom: /^(Night|Lamp|Wardrobe|WGroove|WHandle|Curtain|Rod_|TV)/,
+  kitchen: /^(Base[BL]|Plinth[BL]|GrB|GrL|DrawerLineB|Hob|Burner|Hood|Duct|WallCab|WallLED|WCg|Fridge|Loft|Pendant|Crock|SpiceShelf)/,
+  bathroom: /^TowelShelf/, pooja: /^(Diya|Thali|Garland|Incense|IncTip|Rangoli|WDiya)/, poojat: /^(Diya|Thali|Garland|Rangoli|WDiya)/,
+  stairs: /^(Console|Mirror|Shoe)/, parking: /^Store/ };
+const EMPTY_SURF = { living: ['console'], kitchen: ['shutter'], stairs: ['console'] };      // their surfaces cannot be chosen then
+const goneSurf = k => !!(noFurn && RM && (EMPTY_SURF[RM.room] || []).includes(k));
+const isFurn = n => !!n && n !== room && (n.userData.furn || n.userData.lm === 'furn' || FURN_RE.test(n.name || '') || !!(RM && EMPTY_RE[RM.room] && EMPTY_RE[RM.room].test(n.name || '')));
+let slabG = null;
+function slabLegs() {                             // the bare slab stands on upright stone pieces, as on site
+  if (slabG) { slabG.traverse(m => { if (m.geometry) m.geometry.dispose(); }); slabG.removeFromParent(); slabG = null; }
+  if (!noFurn || !RM || RM.room !== 'kitchen' || kdOn()) return;
+  const b = objBox('TopB'), l = objBox('TopL1', 'TopL2'), s = objBox('Sink'); if (!b || !l) return;
+  const m = kdStone(state.counter.mode === 'stone' ? state.counter.k : 's7-kota', 0.7), T = 0.05, h = b.min.y; slabG = new THREE.Group(); slabG.name = 'slabLegs';
+  const leg = (x0, x1, z0, z1) => { const q = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, h, z1 - z0), m); q.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2); slabG.add(q); };
+  const n = Math.max(2, Math.round((b.max.x - l.max.x) / 0.95)), bz = b.max.z - 0.06, lx = l.max.x - 0.06;
+  for (let i = 0; i <= n; i++) { const x = l.max.x + (b.max.x - 0.03 - l.max.x) * i / n; leg(x - T, x, b.min.z, bz); }
+  leg(l.min.x, lx, l.max.z - 0.03 - T, l.max.z - 0.03);
+  if (s) { leg(l.min.x, lx, s.min.z - 0.1 - T, s.min.z - 0.1); leg(l.min.x, lx, s.max.z + 0.1, s.max.z + 0.1 + T); }
+  room.add(slabG);
+}
+/* ---- kitchen: cabinets in one line, and dado tiles to a height counted from the floor */
+function kitchenFit() {                           // the wall cabinets go up to the top of the cabinet over the fridge
+  const loft = room.getObjectByName('LoftAbove'), lb = objBox('LoftAbove'); if (!loft || !lb) return;
+  let add = 0;
+  room.traverse(o => {
+    if (!o.isMesh || !/^(WallCab|WCg)/.test(o.name)) return;
+    const P = o.geometry.attributes.position, cab = /^WallCab/.test(o.name); let hi = -9; for (let i = 0; i < P.count; i++) hi = Math.max(hi, P.getY(i));
+    const to = cab ? lb.max.y : lb.max.y - 0.02, bx = objBox(o.name); if (cab) add += (to - hi) * (bx.max.x - bx.min.x + bx.max.z - bx.min.z);
+    for (let i = 0; i < P.count; i++) if (P.getY(i) > hi - 0.02) P.setY(i, P.getY(i) - hi + to);
+    P.needsUpdate = true; o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); if (cab) boxUV(o);
+  });
+  const g0 = room.getObjectByName('LoftLine') ? null : room.children.find(o => /^WCg/.test(o.name)) || room.getObjectByName('GrB0');       // a door line in the middle, like the others
+  if (g0) { const b = objBox(g0.name), g = new THREE.Mesh(new THREE.BoxGeometry(0.004, lb.max.y - lb.min.y - 0.04, 0.004), new THREE.MeshBasicMaterial({ color: '#0b0b0b' })); g.name = 'LoftLine'; g.position.set((lb.min.x + lb.max.x) / 2, (lb.min.y + lb.max.y) / 2, lb.max.z + 0.001); room.add(g); }
+  const sf = SF('shutter'); if (sf) liveArea.shutter = sf.area + add;
+}
+let dadoG = null;
+function dadoBuild() {
+  if (dadoG) { dadoG.traverse(m => { if (m.geometry) m.geometry.dispose(); }); dadoG.removeFromParent(); dadoG = null; }
+  if (!RM || RM.room !== 'kitchen' || !SM.splash) return;
+  delete liveArea.splash; RAY_TARGETS = RAY_TARGETS.filter(o => o.name !== 'dadoMore');
+  const st = state.splash, sb = objBox('SplashB'), sl = objBox('SplashL1', 'SplashL2'); if (!sb || kdOn()) return;
+  const H = (+st.dado || 0) / 100, bands = [];
+  if (H > sb.max.y) bands.push([sb.max.y, H]);
+  if (st.low) bands.push([0, sb.min.y]);
+  if (!bands.length) return;
+  dadoG = new THREE.Group(); let area = 0;
+  for (const [wall, ax, a0, a1] of [['Wall_b', 'x', sb.min.x, sb.max.x], ...(sl ? [['Wall_l', 'z', sl.min.z, sl.max.z]] : [])]) {
+    const w = room.getObjectByName(wall); if (!w) continue;
+    const g = w.geometry, P = g.attributes.position, U = g.attributes.uv1, I = g.index, N = I ? I.count : P.count, at = i => I ? I.getX(i) : i, pos = [], nor = [], uv = [], lm = [];
+    const A = i => ax === 'x' ? P.getX(i) : P.getZ(i);
+    for (let t = 0; t < N; t += 3) for (const [y0, y1] of bands) {
+      // the wall's own triangles, cut to the band: they already leave the window out and carry the baked light
+      let Q = [0, 1, 2].map(j => { const i = at(t + j); return [A(i), P.getY(i), U.getX(i), U.getY(i)]; });
+      for (const [c, v, sg] of [[0, a0, 1], [0, a1, -1], [1, y0, 1], [1, Math.min(y1, RM.H), -1]]) {
+        const O = []; Q.forEach((p, i) => { const q = Q[(i + 1) % Q.length], u = (p[c] - v) * sg, x = (q[c] - v) * sg; if (u >= 0) O.push(p); if (u >= 0 !== x >= 0) { const k = u / (u - x); O.push(p.map((e, m) => e + (q[m] - e) * k)); } }); Q = O; if (!Q.length) break;
+      }
+      for (let i = 1; i + 1 < Q.length; i++) for (const p of [Q[0], Q[i], Q[i + 1]]) {
+        if (ax === 'x') { pos.push(p[0], p[1], sb.max.z + 0.003); nor.push(0, 0, 1); uv.push(p[0], 1 - p[1]); } else { pos.push(sl.max.x + 0.003, p[1], p[0]); nor.push(1, 0, 0); uv.push(-p[0], 1 - p[1]); }
+        lm.push(p[2], p[3]);
+      }
+    }
+    if (!pos.length) continue;
+    const q = skinGeo(pos, nor, uv); q.setAttribute('uv1', new THREE.Float32BufferAttribute(lm, 2));
+    const m = new THREE.Mesh(q, SM.splash.mat); m.name = 'dadoMore'; m.userData.surf = 'splash'; dadoG.add(m); RAY_TARGETS.push(m); area += triArea(q);
+  }
+  room.add(dadoG); liveArea.splash = SF('splash').area + area;
+}
 function furnPill() {
   const p = $('#furnSeg .pill'), bs = $('#furnSeg').querySelectorAll('button'), b = bs[noFurn];
   bs.forEach((x, i) => x.classList.toggle('on', i === noFurn));
@@ -2529,6 +2609,10 @@ function applyFurn() {
   if (!room) return;
   room.traverse(o => { if (o.isMesh && (isFurn(o) || isFurn(o.parent))) o.layers.set(noFurn ? 1 : 0); });
   if (kdOn()) kdHideOld(1);
+  if (tvS && tvS.mesh) tvS.mesh.visible = !noFurn;
+  if (RM.room === 'stairs') mirrors.forEach(m => { m.visible = !noFurn; });
+  if (!kdOn()) edgeBuild();                       // no moulding left where a console was
+  slabLegs(); if (goneSurf(cur)) selectSurf('floor'); else renderSurfs();
   lmSwap();
 }
 function lmSwap() {
@@ -2539,7 +2623,7 @@ function lmSwap() {
   }
   invalidate(); setTimeout(updateEnv, 60);
 }
-function setFurn(v) { if (v === noFurn) return; holdFrame(); noFurn = v; applyFurn(); releaseFrame(500); if (v && !LM.arche) toast('Furniture hidden · the empty-room light comes with the next studio bake'); }
+function setFurn(v) { if (v === noFurn) return; holdFrame(); noFurn = v; applyFurn(); releaseFrame(500); if (v && !LM.arche) toast('Furniture hidden · the empty-room light comes with the next studio bake'); renderEst(); }
 // which surface a view is about: a few by name, the rest by what is in the middle of the view
 const VIEW_SURF = { wc: 'vanity', srail: 'tread', sfront: 'tread', sclose: 'tread', sedge: 'tread', sedge2: 'tread', sup: 'tread', staircase: 'tread', gallery: 'tread', sinkc: 'counter', hob: 'counter', cedge: 'counter', sink: 'counter', platform: 'counter', basin: 'vanity', vanity: 'vanity', console: 'console', headboard: 'headboard', feature: 'feature', floor: 'floor', close: 'floor', pildes: 'pildes', base: 'pilbase', railclose: 'rail', rail: 'rail', pil: 'pillar' };
 // the other way round: tapping a dot or a surface name turns the camera to it
@@ -3371,7 +3455,7 @@ function dotEdges() { const st = $('#stage').getBoundingClientRect(), d = $('.do
 function updateHot() {
   const mv = lookMoving(), w = canvas.clientWidth, h = canvas.clientHeight; const occl = !mv && (hotMv || (hotTick++ % 6) === 0); hotMv = mv;
   for (const [k, { b, p }] of Object.entries(hot)) {
-    b.style.visibility = fxHideHot[k] ? 'hidden' : '';
+    b.style.visibility = fxHideHot[k] || goneSurf(k) ? 'hidden' : '';
     v3.copy(p).project(camera);
     const sx = (v3.x * .5 + .5) * w, sy = (-v3.y * .5 + .5) * h;
     const vis = v3.z < 1 && Math.abs(v3.x) < 1.05 && sy > dotTop && sy < h - dotBot;   // not under the room tabs or the buttons
@@ -3425,7 +3509,7 @@ function info(sf, st) {
 function renderSurfs() {
   $('#surfN').textContent = RM.surfaces.length + ' in this room';
   const W = wallKeys();
-  $('#surfs').innerHTML = RM.surfaces.filter(sf => !(kdOn() && (sf.k === 'splash' || sf.k === 'shutter'))).map(sf => { const st = state[sf.k]; return `<button data-s="${sf.k}" class="${sf.k === cur && !allW ? 'on' : ''}"><span class="sw" style="${swCss(st)}"></span><span><b>${sf.label}</b><small>${itemName(st)}</small></span></button>`; }).join('')
+  $('#surfs').innerHTML = RM.surfaces.filter(sf => !goneSurf(sf.k) && !(kdOn() && (sf.k === 'splash' || sf.k === 'shutter'))).map(sf => { const st = state[sf.k]; return `<button data-s="${sf.k}" class="${sf.k === cur && !allW ? 'on' : ''}"><span class="sw" style="${swCss(st)}"></span><span><b>${sf.label}</b><small>${itemName(st)}</small></span></button>`; }).join('')
     + (fxKey() ? `<button class="fxc ${cur === fxKey() ? 'on' : ''}" id="fxC"><span class="sw"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 4v4h6V6h3"/><path d="M3 12h18l-2 5a3 3 0 0 1-3 2H8a3 3 0 0 1-3-2z"/></svg></span><span><b>${RM.room === 'bathroom' ? 'Basin, WC & tap' : 'Sink & tap'}</b><small>${RM.room === 'bathroom' ? FX.BASINS[fxOf().basin].n : FX.SINK[fxOf().sink][0]}</small></span></button>` : '')
     + (W.length > 2 ? `<button class="all ${allW ? 'on' : ''}" id="allW" title="Put one stone or paint on every wall"><span class="sw"></span><span><b>All walls</b><small>${W.length} walls at once</small></span></button>` : '');
   $('#surfs').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { selectSurf(b.dataset.s); focusSurf(b.dataset.s); });
@@ -3478,7 +3562,8 @@ function changed(opts) {
     applySurface(k, opts);
   }
   if (cur === 'tread' && bitOf().bit === 'bit') edgeBuild();
-  applySurface(cur, opts); if (cur === 'counter' && kdOn()) kdBuild(); renderSurfs(); renderOpts(); renderEst(); writeHash(); if (cat !== 'Paint' || pick) renderGrid(); else renderGrid(); }
+  applySurface(cur, opts); if (cur === 'counter') { if (kdOn()) kdBuild(); slabLegs(); }
+  if (cur === 'splash') dadoBuild(); renderSurfs(); renderOpts(); renderEst(); writeHash(); if (cat !== 'Paint' || pick) renderGrid(); else renderGrid(); }
 
 function acc(id, title, sub, body) {
   return `<div class="acc ${openAcc === id ? 'open' : ''}" data-a="${id}"><button><b>${title}</b><small>${sub}</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="bd">${body}</div></div>`;
@@ -3511,7 +3596,14 @@ function renderOpts() {
       `<div class="lbl">Medallion in the middle</div>` + chipRow('med', [[0, 'None'], [45, 'Ø 90 cm'], [60, 'Ø 120 cm'], [80, 'Ø 160 cm']], st.med) +
       `<label class="tog"><input type="checkbox" id="patti" ${st.patti ? 'checked' : ''}> Patti line (inlay strip)</label>` + `<div class="lbl">Patti colour</div>` + swRow('pc', PATTI, st.pc) +
       ((st.border || st.med) ? secondBtn(st, 'Border stone') : ''));
-    if (sf.type === 'wall') h += acc('dado', 'Half wall', st.dado ? 'Up to ' + st.dado + ' cm, paint above' : 'Full height',
+    if (sf.k === 'splash') {
+      const H = Math.round((st.dado || 150) / 30.48), rows = tiles ? ((st.dado || 150) / 100 / L.L.y).toFixed(1).replace('.0', '') : 0;
+      h += '<div class="ogrp">Tile height</div>' + acc('dado', 'Height from the floor', (st.dado === 300 ? 'Up to the ceiling' : H + ' ft') + (st.low ? ' · from the floor' : ' · above the slab'),
+        `<div class="lbl">Tiles go up to</div>` + chipRow('dado', [[0, '5 ft (cabinets)'], [180, '6 ft'], [210, '7 ft'], [240, '8 ft'], [300, 'Ceiling']], st.dado) +
+        `<div class="lbl">Tiles start</div>` + chipRow('low', [[0, 'Above the slab'], [1, 'From the floor']], st.low || 0) +
+        (rows ? `<p class="fintip">${rows} rows of tiles from the floor to the top.</p>` : ''));
+    }
+    if (sf.type === 'wall' && sf.k !== 'splash') h += acc('dado', 'Half wall', st.dado ? 'Up to ' + st.dado + ' cm, paint above' : 'Full height',
       `<div class="lbl">Stone up to</div>` + chipRow('dado', [[0, 'Full wall'], [90, '3 ft'], [120, '4 ft'], [150, '5 ft'], [210, '7 ft']], st.dado) +
       (st.dado ? `<div class="lbl">Paint above</div>` + swRow('dp', PAINTS.flatMap(([, l]) => l.map(([n, x]) => [x, n])), st.dpaint) +
         `<div class="lbl">Border strip on top</div>` + chipRow('dband', [[0, 'None'], [5, '5 cm'], [8, '8 cm'], [15, '15 cm']], st.dband) + (st.dband ? secondBtn(st, 'Strip stone') : '') : ''));
@@ -3521,7 +3613,7 @@ function renderOpts() {
   el.innerHTML = h;
   el.querySelectorAll('.acc>button').forEach(b => b.onclick = () => { const a = b.parentElement.dataset.a; openAcc = openAcc === a ? null : a; el.querySelectorAll('.acc').forEach(x => x.classList.toggle('open', x.dataset.a === openAcc)); });
   const num = v => isNaN(+v) ? v : +v;
-  const map = { f: 'f', size: 'size', pat: 'pat', vein: 'vein', gw: 'gw', mix: 'mix', border: 'border', med: 'med', dado: 'dado', dband: 'dband' };
+  const map = { f: 'f', size: 'size', pat: 'pat', vein: 'vein', gw: 'gw', mix: 'mix', border: 'border', med: 'med', dado: 'dado', dband: 'dband', low: 'low' };
   el.querySelectorAll('[data-c]').forEach(c => c.querySelectorAll('button').forEach(b => b.onclick = () => {
     const key = map[c.dataset.c]; state[cur][key] = key === 'f' || key === 'size' ? b.dataset.v : num(b.dataset.v);
     if ((key === 'mix' || key === 'border' || key === 'med' || key === 'dband') && +b.dataset.v && !state[cur].k2) state[cur].k2 = 'marquina';
@@ -3622,7 +3714,7 @@ function renderEstAll() {
 /* ------------------------------------------------------------------ saved designs */
 const SL_KEY = 'd8v2-saved';
 const getSL = () => { try { return JSON.parse(localStorage.getItem(SL_KEY)) || []; } catch { return []; } };
-function renderSaved() {
+function renderSaved() { if (window.Showcase) return Showcase.list();
   const L = getSL(); $('#savedN').textContent = L.length;
   $('#sl').innerHTML = L.length ? L.map((d, i) => `<div class="it"><div class="ph" style="background-image:${d.img ? `url(${d.img})` : 'none'}"></div><div class="tx"><b>${RLABEL[d.room.split('-')[0]] || d.room} · ${SIZEN[d.room.split('-')[1]] || ''}</b>${new Date(d.at).toLocaleDateString()} · ${d.n ? 'Evening' : 'Day'}</div><button data-o="${i}">Open</button><button data-x="${i}" title="Remove">✕</button></div>`).join('')
     : `<div class="empty">Nothing saved yet.<br>Press <b>Save</b> on a design you like. It stays on this device.</div>`;
@@ -3744,7 +3836,7 @@ const NO = k => (window.STONE_NO || {})[k];
 const ROOM_NO = { house: 1, living: 2, kitchen: 3, bathroom: 4, stairs: 5, pooja: 6, balcony: 7, bedroom: 8, parking: 11 };
 function numberMode() {
   if (typeof Numbers === 'undefined') { $('#numBtn').style.display = 'none'; return; }
-  const parts = () => RM.surfaces.filter(sf => !(kdOn() && (sf.k === 'splash' || sf.k === 'shutter')));
+  const parts = () => RM.surfaces.filter(sf => !goneSurf(sf.k) && !(kdOn() && (sf.k === 'splash' || sf.k === 'shutter')));
   const options = () => {                                 // every button of the pillar, railing, kitchen, sink, bath and pooja designers
     const L = [{ no: 1, n: 'Keep this design', on: true, pick() {} }];
     $('#dzBox').querySelectorAll('[data-dz],[data-kd],[data-fx]').forEach(b => {
@@ -3808,7 +3900,7 @@ const unb64 = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/
 function hashStr() { return `r=${roomId}&m=${night}&v=${view || ''}&d=${b64(JSON.stringify(state))}`; }
 function shareURL() { return location.href.split('#')[0] + '#' + hashStr(); }
 let hashT;
-function writeHash() { if (ART || TVSHOW || !roomId) return; clearTimeout(hashT); hashT = setTimeout(() => history.replaceState(null, '', '#' + hashStr()), 300); }
+function writeHash() { if (window.Showcase && roomId && !TVSHOW) Showcase.mark(roomId, state); if (ART || TVSHOW || !roomId) return; clearTimeout(hashT); hashT = setTimeout(() => history.replaceState(null, '', '#' + hashStr()), 300); }
 function readHash() {
   const P = new URLSearchParams(location.hash.slice(1)); let id = null;
   if (ROOMS[P.get('r')]) id = P.get('r');
@@ -3872,7 +3964,10 @@ async function init() {
   showInit(); if (/[?&]show=1/.test(location.search)) setShow(1);
   window.__d8 = { preloadRoom, isReady, dbg: () => ({ cam: camera.position.toArray().map(v => +v.toFixed(2)), view, enterAnim, walking: !!walking, glide: !!look.glide, vp: VIEWS[view] && VIEWS[view].p.toArray().map(v => +v.toFixed(2)), room: RM.room }), setNight, goView, loadRoom, selectSurf, openPanel, state: () => state, applySurface, changed, tab, rooms,
     setStone, glow, spin, look, glideTo, dirOf, surfView, snapshot, items: IK, roomList: ROOMS, label: RLABEL, hindi: HINDI,
-    views: () => VIEWS, meta: () => RM, roomId: () => roomId, night: () => night, camera: () => camera };
+    views: () => VIEWS, meta: () => RM, roomId: () => roomId, night: () => night, camera: () => camera,
+    x: { ITEMS, PAINTS, TAB_ORDER, ROOM_NO, NO, SF, SIZEN, dkey, goneSurf, kdOn, catsFor, isTile, finFor, FIN_PAINT, itemTex, itemName, thumb, focusSurf, stepView, setShow, setFurn, applyReady, lookList, openDesign, openRoom, tabRoomId, roomIdFor, present, toast, wallKeys, renderSaved,
+      get cur() { return cur; }, get cat() { return cat; }, set cat(v) { cat = v; }, get allW() { return allW; }, set allW(v) { allW = v; }, get show() { return SHOW; }, get empty() { return noFurn; }, get lookOn() { return lookOn; }, get busy() { return !!(opening || walking || enterAnim); }, stopTour() { tourOn = 0; } } };
+  if (window.Showcase) Showcase.start(window.__d8);
   if (fromTV) setTimeout(() => toast('This is the design from our showroom screen · change anything you like'), 1200);
 }
 

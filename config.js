@@ -14,7 +14,7 @@
     },
     hours: { on: false, from: '10:00', to: '20:30' },
     home: { title: 'See your stone in a real room before you buy', hi: 'ख़रीदने से पहले अपना पत्थर असली कमरे में देखें', lead: 'Pick a marble, granite or tile and watch it on the floor, walls, kitchen platform and stairs, in daylight and in the evening.', rooms: ['living-L', 'kitchen-M', 'bathroom-M', 'bedroom-L', 'stairs-M', 'house-M', 'parking-M', 'balcony-M', 'poojat-M'], designer: true, screens: true },
-    screens: 2, mode: 'spread', roomSeconds: 72, cardSeconds: 12, playlist: ['living-M', 'spot'], perScreen: {}, cards: {}, names: {}, rates: {}, hide: [], stones: {}, slabs: [],
+    screens: 2, mode: 'spread', roomSeconds: 72, cardSeconds: 12, playlist: ['living-M', 'spot'], perScreen: {}, cards: {}, names: {}, rates: {}, hide: [], stones: {}, slabs: [], designs: [],
     publicURL: '', assetVersion: 1,
   };
   const obj = x => x && typeof x === 'object' && !Array.isArray(x);
@@ -31,12 +31,14 @@
     S.screens = Math.round(num(S.screens, 1, 10, 2)); S.roomSeconds = num(S.roomSeconds, 30, 600, 72); S.cardSeconds = num(S.cardSeconds, 5, 120, 12);
     S.look.size = num(S.look.size, .7, 1.4, 1); S.look.shade = num(S.look.shade, 0, 1.5, 1);
     S.slabs = S.slabs.filter(s => obj(s) && /^own-[\w-]+$/.test(s.k) && s.photo);
+    S.designs = S.designs.filter(d => obj(d) && obj(d.s) && /^[a-z]+-[SML]$/.test(d.room));
     return S;
   }
   const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const site = window.SHOWROOM || {};
   let from = 'site', over = null;
-  if (/[?&]draft\b/.test(location.search)) { over = read('um9-draft'); if (over) from = 'draft'; }
+  if (/[?&]draft\b/.test(location.search)) { try { over = JSON.parse(window.parent.__um9 || window.parent.parent.__um9 || 'null'); } catch {} over = over || read('um9-draft');       // straight from customize.html, also where browser storage is off
+    if (over) from = 'draft'; }
   else { over = read('um9-local'); if (over) from = 'pc'; }
   const S = window.SHOWROOM = merge(over || site);
   const url = p => !p ? '' : /^(data:image\/|https?:)/.test(p) ? p : new URL(encodeURI(p), ROOT).href;

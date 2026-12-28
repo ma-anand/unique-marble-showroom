@@ -3,7 +3,7 @@
    - rooms, stones, three.js, fonts: the saved copy first (they only change with assetVersion) */
 const V = new URL(self.location).searchParams.get('v') || '1';
 const CACHE = 'um-showroom-' + V;
-const FRESH = /(\.html?$|\/$|showroom\.js$|config\.js$|rooms\.js$|catalog\.js$|meta\.js$)/;
+const FRESH = /(\.html?$|\/$|showroom\.js$|config\.js$|showcase\.js$|rooms\.js$|catalog\.js$|meta\.js$)/;
 
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['tv.html', 'showroom.js', 'config.js', 'vendor/qrcode.js']).catch(() => {}))); });
 self.addEventListener('activate', e => {

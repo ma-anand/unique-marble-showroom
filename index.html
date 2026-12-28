@@ -91,6 +91,7 @@ footer{padding:34px 0 46px;color:var(--ink3);font-size:14px}
     <p class="lead" data-um="home.lead">Pick a marble, granite or tile and watch it on the floor, walls, kitchen platform and stairs, in daylight and in the evening.</p>
     <div class="btns">
       <a class="btn p" href="studio/index.html">Open the 3D rooms <span aria-hidden="true">→</span></a>
+      <a class="btn g" href="studio/index.html?saved">Show saved designs</a>
       <a class="btn g" href="designer/room-360.html">Full design maker</a>
     </div>
   </div>
@@ -161,6 +162,13 @@ if (!S.home.designer) document.querySelectorAll('a[href^="designer/"]').forEach(
   if (U.phone) add('WhatsApp us', 'https://wa.me/' + U.phone, 'd');
   if (/^https:\/\//.test(S.shop.map)) add('Open in Maps', S.shop.map, 'o');
   if (c.length || b.children.length) { el('cTx').textContent = c.join(' · '); el('contact').hidden = false; } }
+const NO = { 1: 'house', 2: 'living', 3: 'kitchen', 4: 'bathroom', 5: 'stairs', 6: 'poojat', 7: 'balcony', 8: 'bedroom', 9: 'parking' };          // the same room keys as in the studio
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input,textarea,select')) return;
+  const go = u => { location.href = u; };
+  if (NO[e.key]) go(`studio/index.html${DQ}#r=${(pick.find(r => r[0].split('-')[0] === NO[e.key]) || [NO[e.key] + '-M'])[0]}`);
+  else if (e.key.toLowerCase() === 'v') go('studio/index.html?saved');
+});
 if (window.claude) {                     // the claude.ai copy has no design maker: it opens on the website
   const W = ((window.SHOWROOM || {}).publicURL || '').replace(/\/?$/, '/');
   if (W.length > 1) document.querySelectorAll('a[href^="designer/"]').forEach(a => { a.href = W + a.getAttribute('href'); a.target = '_blank'; a.rel = 'noopener'; });

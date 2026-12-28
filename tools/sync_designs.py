@@ -115,7 +115,9 @@ html.show #c{cursor:none}
         "const canvas = $('#c');\ncanvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (TVSHOW) setTimeout(() => location.reload(), 1200); });")
     rep("if (k === 'centre' && !SHOT && view === 'centre')", "if (k === 'centre' && !SHOT && !TVSHOW && view === 'centre')")
     rep("if (!guided && !SHOT) setTimeout", "if (!guided && !SHOT && !TVSHOW && !fromTV) setTimeout")
-    rep("function writeHash() { if (ART || !roomId) return;", "function writeHash() { if (ART || TVSHOW || !roomId) return;")
+    rep("function writeHash() { if (ART || !roomId) return;", "function writeHash() { if (window.Showcase && roomId && !TVSHOW) Showcase.mark(roomId, state); if (ART || TVSHOW || !roomId) return;")
+    rep("!RM._hdOn) loadRoom(roomId);", "!RM._hdOn) window.__hdLoad = loadRoom(roomId);")          # showcase.js waits for it before it opens another room
+    rep("function renderSaved() {", "function renderSaved() { if (window.Showcase) return Showcase.list();")
     rep("if (look.spin && !look.drag && !look.glide) { look.yaw += 0.00011 * dt; applyLook(); }",
         "if (look.spin && !look.drag && !look.glide) { look.yaw += (look.spinV || 0.00011) * dt; applyLook(); }")
     rep("""  if (id && P.get('d')) { try { designs[dkey(ROOMS[id].room)] = JSON.parse(unb64(P.get('d'))); } catch {} }
@@ -144,7 +146,10 @@ async function setStone(k, v, extra, o = {}) {
     rep("selectSurf, openPanel, state: () => state, applySurface, changed, tab, rooms };",
         """selectSurf, openPanel, state: () => state, applySurface, changed, tab, rooms,
     setStone, glow, spin, look, glideTo, dirOf, surfView, snapshot, items: IK, roomList: ROOMS, label: RLABEL, hindi: HINDI,
-    views: () => VIEWS, meta: () => RM, roomId: () => roomId, night: () => night, camera: () => camera };
+    views: () => VIEWS, meta: () => RM, roomId: () => roomId, night: () => night, camera: () => camera,
+    x: { ITEMS, PAINTS, TAB_ORDER, ROOM_NO, NO, SF, SIZEN, dkey, goneSurf, kdOn, catsFor, isTile, finFor, FIN_PAINT, itemTex, itemName, thumb, focusSurf, stepView, setShow, setFurn, applyReady, lookList, openDesign, openRoom, tabRoomId, roomIdFor, present, toast, wallKeys, renderSaved,
+      get cur() { return cur; }, get cat() { return cat; }, set cat(v) { cat = v; }, get allW() { return allW; }, set allW(v) { allW = v; }, get show() { return SHOW; }, get empty() { return noFurn; }, get lookOn() { return lookOn; }, get busy() { return !!(opening || walking || enterAnim); }, stopTour() { tourOn = 0; } } };
+  if (window.Showcase) Showcase.start(window.__d8);
   if (fromTV) setTimeout(() => toast('This is the design from our showroom screen · change anything you like'), 1200);""")
     rep("  const dt = Math.min(64, now - lastT); lastT = now;",
         "  const dt = Math.min(64, now - lastT); lastT = now; window.__beat = (window.__beat || 0) + 1;")
@@ -164,7 +169,7 @@ def swap(s, pairs, what):
 def shop_studio(s):
     """Shop name, logo, WhatsApp number, colours and the shop's own slabs in the room studio."""
     return swap(s, [
-        ('<script src="assets/stone-numbers.js"></script>', '<script src="../showroom.js"></script><script src="../config.js"></script>\n<script src="assets/stone-numbers.js"></script>', 1),
+        ('<script src="assets/stone-numbers.js"></script>', '<script src="../showroom.js"></script><script src="../config.js"></script><script src="../showcase.js"></script>\n<script src="assets/stone-numbers.js"></script>', 1),
         ('<span class="mark">U</span>', '<span class="mark" data-um="mark">U</span>', 3),
         ('<b>Unique Marble<span class="ng"> &amp; Granite</span></b>', '<b data-um="name">Unique Marble &amp; Granite</b>', 1),
         ('</span><b>Unique Marble &amp; Granite</b></div>', '</span><b data-um="name">Unique Marble &amp; Granite</b></div>', 1),

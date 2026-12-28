@@ -134,7 +134,7 @@ function changed(redraw) {
   last = now; $('#undo').disabled = false;
   store(); preview(light); if (redraw) draw();
 }
-function store() { try { localStorage.setItem('um9-draft', last); return true; } catch { say('This browser has no room for more photos. Remove one, or use smaller ones.'); return false; } }
+function store() { window.__um9 = last; try { localStorage.setItem('um9-draft', last); return true; } catch { if (!window.claude) say('This browser has no room for more photos. Remove one, or use smaller ones.'); return false; } }
 let needLoad = false;
 function preview(light) {
   if (!light) needLoad = true;
@@ -150,7 +150,7 @@ function loadPv() {
 function jumps() {
   const n = Math.max(S.screens, ...Object.keys(S.perScreen).map(Number)); screen = Math.min(screen, n);
   $('#scr').replaceChildren(...Array.from({ length: n }, (_, i) => h('option', { value: i + 1, text: i + 1 }))); $('#scr').value = screen;
-  $('#full').href = 'tv.html?draft&screen=' + screen;
+  if ($('#full')) $('#full').href = 'tv.html?draft&screen=' + screen;
 }
 let shown = '';
 setInterval(() => {                                    // the list under the preview follows what is playing
@@ -159,7 +159,7 @@ setInterval(() => {                                    // the list under the pre
   if (key === shown) return; shown = key;
   $('#jump').replaceChildren(...t.list.map((x, i) => h('button', { class: i === at ? 'on' : '', text: itemName(x)[0], onclick: () => { evening = false; t.jump(i); } })));
 }, 400);
-$('#scr').onchange = e => { screen = +e.target.value; $('#full').href = 'tv.html?draft&screen=' + screen; loadPv(); };
+$('#scr').onchange = e => { screen = +e.target.value; if ($('#full')) $('#full').href = 'tv.html?draft&screen=' + screen; loadPv(); };
 $('#rot').onclick = e => { const up = $('#tv').classList.toggle('up'); e.target.textContent = up ? 'Wide screen' : 'Upright screen'; };
 $('#eve').onclick = () => { const t = pv(); if (!t) return; if (!S.look.evening) return say('The evening light is switched off (Look).'); let i = t.where().i; if (!(D8ROOMS[t.list[i]])) i = t.list.findIndex(x => D8ROOMS[x]); if (i < 0) return; t.jump(i, S.roomSeconds - 13); };
 $('#undo').onclick = () => { if (!past.length) return; S = JSON.parse(past.pop()); last = JSON.stringify(S); $('#undo').disabled = !past.length; store(); preview(false); draw(); };
@@ -246,13 +246,17 @@ const PANES = {
         h('div', { class: 'vb' }, c.photo && h('div', { class: 'th', style: 'width:96px;height:56px', img: M.url(c.photo) }), h('button', { class: 'b s', text: c.photo ? 'Change photo' : 'Use your own photo', onclick: () => photo(1600, 'image/jpeg', u => { c.photo = u; changed(true); }) }), c.photo && h('button', { class: 'b s', text: 'Remove photo', onclick: () => { delete c.photo; changed(true); } }))); }),
     h('button', { class: 'b p', text: 'New card', onclick: () => { const k = 'c' + Date.now().toString(36); S.cards[k] = { title: 'New offer', hi: 'नया ऑफ़र', sub: 'Write the details here', bg: 's7-galaxy' }; S.playlist.push('card:' + k); changed(true); } }), h('p', { class: 'note', style: 'margin-top:10px', text: 'A photo with all three lines empty fills the whole screen, for a ready-made poster.' })]],
   words: ['Words', () => [h('h2', { text: 'Words on the screens' }), Object.entries(WORDS).map(([k, n]) => h('div', { class: 'f' }, h('b', { text: n }), h('div', { class: 'two', style: 'gap:8px 14px' }, [0, 1].map(i => h('input', { type: 'text', 'aria-label': n + (i ? ', Hindi' : ', English'), value: S.texts[k][i] || '', oninput: e => { S.texts[k] = [...S.texts[k]]; S.texts[k][i] = e.target.value; changed(); } })))))]],
+  designs: ['Saved designs', () => { const mine = (get('d8v2-saved') || []).filter(d => d && d.id && d.s), on = new Set(S.designs.map(d => d.id)); return [h('h2', { text: 'Saved designs' }), h('p', { class: 'note' }, 'Designs saved in the ', h('a', { href: 'studio/index.html', target: '_blank', text: '3D rooms' }), ' (press Save or Enter there) stay in this browser. Tick the ones that every PC, tablet and phone should have, then use Save here.'),
+    ![...mine, ...S.designs].length && h('p', { class: 'st', text: 'No design is saved in this browser yet.' }),
+    [...mine, ...S.designs.filter(d => !mine.some(m => m.id === d.id))].map(d => h('label', { class: 'li', style: 'cursor:pointer' }, h('input', { type: 'checkbox', checked: on.has(d.id), onchange: e => { S.designs = S.designs.filter(x => x.id !== d.id); if (e.target.checked) S.designs.push(clone(d)); changed(true); } }), h('div', { class: 'th', style: 'width:96px;height:54px', img: M.url(d.img) }), h('div', { class: 'n', text: d.name || d.room }))),
+    S.designs.length > 0 && h('p', { class: 'note', style: 'margin-top:10px', text: `${S.designs.length} will be on the website. They are shown in the order you ticked them.` })]; }],
   home: ['Home page', () => [h('h2', { text: 'Home page' }), h('p', { class: 'note' }, 'What customers see on their phone. ', h('a', { href: 'index.html?draft', target: '_blank', text: 'See the page with your changes' })),
     text(S.home, 'title', 'Big line'), text(S.home, 'hi', 'Hindi line'), text(S.home, 'lead', 'Text under it', '', { area: 1 }), h('h3', { text: 'Rooms on the page' }),
     h('div', { class: 'two' }, Object.keys(ROOM).filter(r => r !== 'pooja').map(r => { const at = S.home.rooms.find(x => x.split('-')[0] === r); return h('label', { class: 'ck' }, h('input', { type: 'checkbox', checked: !!at, onchange: e => { if (e.target.checked) S.home.rooms.push(r + '-M'); else if (S.home.rooms.length > 1) S.home.rooms = S.home.rooms.filter(x => x !== at); else { e.target.checked = true; say('Keep at least one room.'); } changed(); } }), ROOM[r]); })),
     h('h3', { text: 'Parts of the page' }), check(S.home, 'designer', 'Full design maker'), check(S.home, 'screens', 'Showroom screens section')]],
   save: ['Save', () => { const pc = get('um9-local'), same = pc && JSON.stringify(plain(pc)) === JSON.stringify(S), up = repo(); return [h('h2', { text: 'Save' }), h('p', { class: 'note', text: 'Your changes are kept in this browser while you work. Choose where they should play.' }),
     h('h3', { text: 'Screens on this PC' }), h('p', { class: 'note', text: 'For a demo, or a PC with a TV connected. Screens open in this browser change at once.' }), pc && h('div', { class: 'st', text: same ? 'This PC is playing these settings.' : 'This PC is playing an older copy of your settings.' }),
-    h('div', { class: 'vb' }, h('button', { class: 'b p', text: 'Use on this PC', disabled: same, onclick: () => { try { localStorage.setItem('um9-local', JSON.stringify(S)); say('Saved. Screens on this PC now play your settings.'); } catch { say('This browser has no room for this many photos.'); } draw(); } }), pc && h('button', { class: 'b', text: 'Go back to the website’s settings on this PC', onclick: () => { localStorage.removeItem('um9-local'); say('This PC follows the website again.'); draw(); } })),
+    h('div', { class: 'vb' }, h('button', { class: 'b p', text: 'Use on this PC', disabled: same, onclick: () => { try { localStorage.setItem('um9-local', JSON.stringify(S)); say('Saved. Screens on this PC now play your settings.'); } catch { say(window.claude ? 'This view cannot keep settings. Save a backup and open it on the website.' : 'This browser has no room for this many photos.'); } draw(); } }), pc && h('button', { class: 'b', text: 'Go back to the website’s settings on this PC', onclick: () => { localStorage.removeItem('um9-local'); say('This PC follows the website again.'); draw(); } })),
     h('h3', { text: 'All screens and customers’ phones' }), h('p', { class: 'note', text: 'QR codes open the website, so your own slabs work on phones only after this step.' }),
     h('ol', {}, h('li', {}, h('button', { class: 'b p s', text: 'Download website files', onclick: download })), h('li', { text: 'Unzip the download.' }), h('li', {}, up ? h('a', { href: up, target: '_blank', rel: 'noopener', text: 'Open the upload page' }) : 'Open the website’s upload page on GitHub', ' and drop everything from the unzipped folder on it.'), h('li', { text: 'Press Commit changes. The screens change within about 20 minutes.' })),
     h('h3', { text: 'Backup' }), h('p', { class: 'note', text: 'One file with all settings and photos, to keep or to open on another PC.' }), h('div', { class: 'vb' }, h('button', { class: 'b', text: 'Save a backup', onclick: () => file('showroom-settings.json', new Blob([JSON.stringify({ app: 'showroom-settings', v: 1, settings: S })], { type: 'application/json' })) }), h('button', { class: 'b', text: 'Open a backup', onclick: restore })),
@@ -267,7 +271,12 @@ function draw() {
 }
 
 /* ---------- files */
-function file(name, blob) { const a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); }
+async function file(name, blob) {
+  if (window.claude) {                                    // the claude.ai copy saves files its own way
+    const d = await window.claude.use('downloads'); if (!d) return say('Files cannot be saved from this view. Use the customise page on the website.');
+    try { await d.save({ filename: name, data: blob }); } catch { say('The file was not saved.'); } return;
+  }
+  const a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); }
 function repo() { const m = /^https:\/\/([\w-]+)\.github\.io\/([\w.-]+)/.exec(S.publicURL || ''); return m && `https://github.com/${m[1]}/${m[2]}/upload/main`; }
 function restore() {
   const i = h('input', { type: 'file', accept: '.json,application/json' });
@@ -283,6 +292,7 @@ function websiteFiles() {                                // photos become files 
   };
   O.shop.logo = out(O.shop.logo, 'logo');
   for (const s of O.slabs) s.photo = out(s.photo, 'slab');
+  for (const d of O.designs) if (d.img) d.img = out(d.img, 'design');
   for (const c of Object.values(O.cards)) if (c.photo) c.photo = out(c.photo, 'card');
   const js = `/* SHOWROOM SCREENS — settings, made with customize.html on ${new Date().toISOString().slice(0, 10)}.\n   Change them there, or edit here by hand (README.md explains each one). */\nwindow.SHOWROOM = ${JSON.stringify(O, null, 2)};\n`;
   return [{ p: 'showroom.js', b: new TextEncoder().encode(js) }, ...files];
@@ -302,6 +312,7 @@ function zip(files) {                                     // a plain zip, nothin
 function download() { file('showroom-website-files.zip', zip(websiteFiles())); }
 
 window.__cz = { S: () => S, set: f => { f(S); changed(true); }, zip: () => zip(websiteFiles()), tab: t => { tab = t; draw(); } };
+if (window.claude) $('#full').remove();
 last = JSON.stringify(S); store(); jumps(); draw(); loadPv();
 </script>
 </body>

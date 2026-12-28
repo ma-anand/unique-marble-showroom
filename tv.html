@@ -106,6 +106,7 @@ html,body{margin:0;height:100%;background:rgb(var(--b));overflow:hidden;color:va
 </style>
 </head>
 <body>
+<div id="kNote" role="status" style="position:fixed;left:50%;bottom:5vh;transform:translateX(-50%);z-index:60;padding:14px 24px;border-radius:14px;background:rgba(12,11,10,.88);color:#f6f1e7;font:600 18px Manrope,system-ui,sans-serif;opacity:0;transition:opacity .25s;pointer-events:none;max-width:92vw"></div>
 <div id="tv">
   <iframe id="stage" title="3D room" allow="fullscreen; screen-wake-lock"></iframe>
   <div class="shade"></div>
@@ -214,7 +215,10 @@ if (MODE !== 'same' && !own && !PREVIEW) {
   if (roomsIdx.length) OFFSET = STARTS[roomsIdx[((SCREEN - 1) * step) % roomsIdx.length]];
 }
 let skew = PREVIEW ? CYCLE - ((Date.now() / 1000 - EPOCH) % CYCLE) + (STARTS[+Q.get('at')] || 0) : 0;                                    // 'N' moves on by hand
+let held = 0;                                                      // Space holds the room that is showing
+function hold(on = !held) { if (on === !!held) return; if (on) held = Date.now(); else { skew -= (Date.now() - held) / 1000; held = 0; } }
 function where(nowMs = Date.now()) {
+  if (held) nowMs = held;
   const t = ((nowMs / 1000 - EPOCH + OFFSET + skew) % CYCLE + CYCLE) % CYCLE;
   let i = STARTS.length - 1; while (STARTS[i] > t) i--;
   const loop = Math.floor((nowMs / 1000 - EPOCH + OFFSET + skew) / CYCLE);
@@ -258,9 +262,17 @@ addEventListener('click', () => { if (!PREVIEW && !document.fullscreenElement) d
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'f') document.documentElement.requestFullscreen().catch(() => {});
-  if (k === 'n' || k === 'arrowright') { const w = where(); skew += durOf(LIST[w.i]) - w.tau + 0.05; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === ' ') { e.preventDefault(); if (!e.repeat) { hold(); note(held ? 'Held. Press Space to go on.' : 'Playing'); } }
+  if (k === 'arrowleft') { hold(false); const w = where(), p = (w.i - 1 + LIST.length) % LIST.length; skew -= w.tau + (w.tau < 4 ? durOf(LIST[p]) - 0.05 : 0); }
+  if (k === 'enter') { const id = LIST[where().i]; location.href = 'studio/index.html#r=' + (ROOMS[id] ? id : firstRoom); }
+  if (k === 'v') location.href = 'studio/index.html?saved';
+  if (k === 'h' || k === '?') note('← → change the room · Space hold · Enter design this room · V saved designs · F full screen · R start again', 9000);
+  if (k === 'n' || k === 'arrowright') { hold(false); const w = where(); skew += durOf(LIST[w.i]) - w.tau + 0.05; }
   if (k === 'r') location.reload();
 });
+
+function note(t, ms = 2600) { const n = $('#kNote'); n.textContent = t; n.style.opacity = 1; clearTimeout(n._t); n._t = setTimeout(() => { n.style.opacity = 0; }, ms); }
 
 /* ---------- text on screen */
 const shop = C.shop;
@@ -518,7 +530,7 @@ addEventListener('storage', e => { if (e.key === 'um9-local' && UMC.from !== 'dr
 
 /* ---------- start */
 const badge = $('#badge');
-badge.innerHTML = `Screen ${SCREEN} of ${NSCREENS}<small>${MODE === 'same' ? 'All screens show the same' : 'Each screen shows a different room'} · press F for full screen</small>`;
+badge.innerHTML = `Screen ${SCREEN} of ${NSCREENS}<small>${MODE === 'same' ? 'All screens show the same' : 'Each screen shows a different room'} · F: full screen · H: all keys</small>`;
 if (PREVIEW) badge.remove(); else setTimeout(() => badge.classList.add('gone'), 9000);
 hours();
 if (!closed) { const w = where(); const x = LIST[w.i]; loadFrame(ROOMS[x] ? x : (LIST.slice(w.i + 1).concat(LIST).find(y => ROOMS[y]) || firstRoom)); }

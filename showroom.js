@@ -71,5 +71,5 @@ window.SHOWROOM = {
   publicURL: 'https://ma-anand.github.io/unique-marble-showroom/',
 
   // Change this number after replacing room or stone files, so screens download them again.
-  assetVersion: 1,
+  assetVersion: 2,
 };

@@ -1,0 +1,11 @@
+// Writes the places and light-map corners of the baked rooms as JSON, for empty_light.py:  node tools/dump_rooms.mjs OUT
+import fs from 'node:fs';import {pathToFileURL} from 'node:url';import path from 'node:path';
+const ROOT=new URL('..',import.meta.url).pathname.replace(/^\/(\w:)/,'$1');
+const {MeshoptDecoder:D}=await import(pathToFileURL(path.resolve(ROOT+'vendor/three/jsm/libs/meshopt_decoder.module.js')));await D.ready;
+const CT={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array},NC={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
+for(const r of ['living','bedroom','kitchen','stairs','parking'])for(const z of 'SML'){
+ const b=fs.readFileSync(`${ROOT}studio/assets/rooms/${r}-${z}/room.glb`),n=b.readUInt32LE(12),J=JSON.parse(b.subarray(20,20+n)),bin=b.subarray(28+n),C={};
+ const view=i=>C[i]||=(()=>{const v=J.bufferViews[i],m=v.extensions?.EXT_meshopt_compression;if(!m)return bin.subarray(v.byteOffset||0,(v.byteOffset||0)+v.byteLength);const o=new Uint8Array(m.count*m.byteStride);D.decodeGltfBuffer(o,m.count,m.byteStride,bin.subarray(m.byteOffset||0,(m.byteOffset||0)+m.byteLength),m.mode,m.filter);return o})();
+ const acc=i=>{const a=J.accessors[i],v=J.bufferViews[a.bufferView],T=CT[a.componentType],k=NC[a.type],st=v.extensions?.EXT_meshopt_compression?.byteStride||v.byteStride||k*T.BYTES_PER_ELEMENT,raw=view(a.bufferView),dv=new DataView(raw.buffer,raw.byteOffset),out=[],get={5120:'getInt8',5121:'getUint8',5122:'getInt16',5123:'getUint16',5125:'getUint32',5126:'getFloat32'}[a.componentType],mx=a.normalized?{5120:127,5121:255,5122:32767,5123:65535}[a.componentType]:1;for(let q=0;q<a.count;q++)for(let c=0;c<k;c++)out.push(dv[get]((a.byteOffset||0)+q*st+c*T.BYTES_PER_ELEMENT,true)/mx);return out};
+ const O=[];for(const x of J.nodes){if(x.mesh==null)continue;const e=x.extras||{};for(const p of J.meshes[x.mesh].primitives){const A=p.attributes,q=J.accessors[A.POSITION],o={n:x.name,lm:e.lm,tr:!!(x.translation||x.rotation||x.scale||x.matrix),min:q.min,max:q.max};if(e.lm==='arch'&&A.TEXCOORD_1!=null){o.p=acc(A.POSITION);o.u=acc(A.TEXCOORD_1);o.i=p.indices!=null?acc(p.indices):null}O.push(o)}}
+ fs.writeFileSync(`${process.argv[2]}/${r}-${z}.json`,JSON.stringify(O));console.log(r,z,O.length,O.filter(o=>o.p).length,'moved',O.filter(o=>o.tr&&o.p).length)}
