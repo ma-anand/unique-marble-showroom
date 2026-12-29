@@ -255,7 +255,7 @@ body.night .chips button.on{color:#1b1712}
 .dgown{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dgown button{border:1px solid var(--line2);background:var(--glass2);border-radius:10px;padding:9px 3px;font-size:12px;font-weight:700}.dgown .mk1{grid-column:1/-1;background:var(--acc);color:var(--acc-ink);border-color:transparent;padding:12px;font-size:13.5px}
 .dgset{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.dgset button{border:1px solid var(--line);background:var(--glass2);border-radius:11px;padding:7px;display:flex;align-items:center;gap:3px;font-size:11.5px;font-weight:650;text-align:left}.dgset button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}.dgset i{width:16px;height:26px;border-radius:4px;background:#ddd center/cover;flex:none}.dgset span{margin-left:5px;line-height:1.2}
 .acc .size{border:1px solid var(--line);background:none;border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:650;color:var(--ink2)}.acc .size.on{background:var(--ink);color:var(--glass)}.acc .cz{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;align-items:end;margin-top:8px;font-size:12px}.acc .cz .pin{width:100%;border:1px solid var(--line2);border-radius:9px;background:var(--glass2);padding:7px 8px}.acc .cz .bad{border-color:#b3261e}
-.ico.dgi svg{width:46px;height:46px}.dgnow{margin:0 0 4px}
+.dged{width:100%;margin:8px 0 2px;border:1.5px solid var(--acc);background:none;color:inherit;border-radius:12px;padding:10px;font-weight:700;font-size:13px}.ico.hz{grid-template-columns:repeat(5,1fr)}.ico.hz svg{width:46px;height:46px}.ico.hz span{line-height:1.15}.ico.dgi svg{width:46px;height:46px}.dgnow{margin:0 0 4px}
 .fintip{font-size:12px;color:var(--ink2);line-height:1.45;margin:9px 0 0}
 .fintip .warn{color:#b4553f}
 .addph{margin-top:9px;border:1px dashed var(--line2);background:none;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;display:inline-flex}
@@ -642,7 +642,7 @@ vec4 decPic(sampler2D tx, vec4 r, vec4 c, vec4 g, vec2 m, inout float hit, inout
 }
 #endif
 #ifdef PICT
-uniform sampler2D tPic; uniform sampler2D tPicM; uniform vec4 uPicR, uPicS, uPicN;       // place and size of one picture (m), step and count, flip / top / on / roughness
+uniform sampler2D tPic; uniform sampler2D tPicM; uniform vec4 uPicR, uPicS, uPicN, uPicB;       // place and size of one picture (m), step and count, flip / top / on / roughness
 #endif
 #ifdef FDES
 uniform sampler2D tB1; uniform sampler2D tB2; uniform sampler2D tCr; uniform sampler2D tInl;
@@ -711,7 +711,7 @@ const STONE_MAP = `
   }
 #endif
 #ifdef PICT
-  if (uPicN.z > 0.5 && m.y < uPicN.y) {
+  if (uPicN.z > 0.5 && m.y < uPicN.y && m.y > uPicB.x && !(uPicB.w > 0.5 && m.y > uPicB.y && m.y < uPicB.z)) {
     vec2 q = vec2(m.x * uPicN.x, m.y) - uPicR.xy, c = floor(q / uPicS.xy);
     if (c.x >= 0.0 && c.y >= 0.0 && c.x < uPicS.z && c.y < uPicS.w) {
       vec4 k = texelFetch(tPicM, ivec2(c), 0); vec2 l = (q - c * uPicS.xy) / uPicR.zw;
@@ -1415,6 +1415,7 @@ async function applySurfaceNow(k, o = {}) {
     S.mat.roughness = fin.r;
     if (isF) { reflU.uReflAmt.value = fin.refl; reflU.uReflLod.value = fin.lod; }
   }
+  if (k === 'splash') dadoFresh();
   try { dgApply(k, st, dgR); } catch (e) { console.error('design on ' + k, e); }
   invalidate();
   if (fade) { releaseFrame(o.ms || 650); setTimeout(updateEnv, 120); }
@@ -2628,36 +2629,56 @@ function splashStrip() {
   for (const o of RAY_TARGETS) { if (o.userData.surf !== 'splash') continue; const U = o.geometry.attributes.uv, N = o.geometry.attributes.normal, n = new THREE.Vector3();
     for (let i = 0; i < U.count; i++) { n.fromBufferAttribute(N, i).transformDirection(o.matrixWorld); if (Math.abs(n.x) > 0.7) U.setX(i, U.getX(i) + splU); const x = U.getX(i), y = 1 - U.getY(i); b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } U.needsUpdate = true; }
 }
+/* The tiles behind the slab. The baked strip (2 ft over the slab) stays as it is; more height is cut out of the wall behind it.
+   With an empty part, the strip itself is cut too, and its empty piece is shown as wall: the strip carries the light there, the wall behind it is dark. */
+let dadoAt = null, dadoSig = '';
+const dadoKey = () => { const s = state.splash || {}; return [s.dado || 0, s.eg || 0, s.ef || 0, s.low || 0, +kdOn()].join(); };
+function dadoFresh() { if (RM && RM.room === 'kitchen' && dadoAt === room && dadoSig !== dadoKey()) dadoBuild(); }     // after Undo, a ready look or a saved design
 function dadoBuild() {
   if (dadoG) { dadoG.traverse(m => { if (m.geometry) m.geometry.dispose(); }); dadoG.removeFromParent(); dadoG = null; }
   if (!RM || RM.room !== 'kitchen' || !SM.splash) return;
   delete liveArea.splash; RAY_TARGETS = RAY_TARGETS.filter(o => o.name !== 'dadoMore');
+  dadoAt = room; dadoSig = dadoKey();
+  const strip = []; room.traverse(o => { if (o.isMesh && o.userData.surf === 'splash') strip.push(o); });
+  for (const o of strip) if (o.userData.dadoCut) { delete o.userData.dadoCut; o.visible = true; RAY_TARGETS.push(o); }
   const st = state.splash, sb = objBox('SplashB'), sl = objBox('SplashL1', 'SplashL2'); if (!sb || kdOn()) return;
-  const H = (+st.dado || 0) / 100, bands = [];
-  if (H > sb.max.y) bands.push([sb.max.y, H]);
-  if (st.low) bands.push([0, sb.min.y]);
-  if (!bands.length) return;
+  const S0 = sb.min.y, S1 = sb.max.y, H = Math.min(RM.H, +st.dado === 300 ? RM.H : Math.max(st.dado ? st.dado / 100 : S1, S0 + 0.1));
+  let bands = [[S0, H]];
+  if (+st.eg) { const g = gapOf((H - S0) / FT, { eg: +st.eg, ef: +st.ef || 0 }).map(v => S0 + v * FT); bands = [[S0, g[0]], [g[1], H]]; }
+  if (st.low) bands.push([0, S0]);
+  bands = bands.filter(([a, b]) => b - a > 0.02);
+  const within = (a, b) => bands.map(([y0, y1]) => [Math.max(a, y0), Math.min(b, y1)]).filter(([y0, y1]) => y1 - y0 > 0.001), mid = within(S0, S1), cut = mid.length !== 1 || mid[0][1] - mid[0][0] < S1 - S0 - 0.002;
+  const more = [...within(0, S0), ...within(S1, RM.H)]; if (!more.length && !cut) return;
   dadoG = new THREE.Group(); let area = 0;
-  for (const [wall, ax, a0, a1] of [['Wall_b', 'x', sb.min.x, sb.max.x], ...(sl ? [['Wall_l', 'z', sl.min.z, sl.max.z]] : [])]) {
+  const clip = (Q, C) => { for (const [c, v, sg] of C) { const O = []; Q.forEach((p, i) => { const q = Q[(i + 1) % Q.length], u = (p[c] - v) * sg, x = (q[c] - v) * sg; if (u >= 0) O.push(p); if (u >= 0 !== x >= 0) { const k = u / (u - x); O.push(p.map((e, m) => e + (q[m] - e) * k)); } }); Q = O; if (!Q.length) break; } return Q; };
+  const mesh = (B, mat, tile) => { if (!B.pos.length) return; const q = skinGeo(B.pos, B.nor, B.uv); q.setAttribute('uv1', new THREE.Float32BufferAttribute(B.lm, 2)); const m = new THREE.Mesh(q, mat); m.name = tile ? 'dadoMore' : 'dadoWall'; if (tile) { m.userData.surf = 'splash'; RAY_TARGETS.push(m); area += B.a; } dadoG.add(m); };
+  const buf = () => ({ pos: [], nor: [], uv: [], lm: [], a: 0 });
+  // p = [along the wall, height, light u, light v]; 'off' = how far the face stands out
+  const face = (B, Q, ax, off, u0) => { for (let i = 1; i + 1 < Q.length; i++) { const T = [Q[0], Q[i], Q[i + 1]]; B.a += Math.abs((T[1][0] - T[0][0]) * (T[2][1] - T[0][1]) - (T[2][0] - T[0][0]) * (T[1][1] - T[0][1])) / 2;
+    for (const p of T) { if (ax === 'x') { B.pos.push(p[0], p[1], off); B.nor.push(0, 0, 1); B.uv.push(p[0], 1 - p[1]); } else { B.pos.push(off, p[1], p[0]); B.nor.push(1, 0, 0); B.uv.push(-p[0] + u0, 1 - p[1]); } B.lm.push(p[2], p[3]); } } };
+  // the thickness of the tiles, seen along a cut edge
+  const edge = (B, Q, ax, y, dn, w0, w1, u0) => Q.forEach((p, i) => { const q = Q[(i + 1) % Q.length]; if (Math.abs(p[1] - y) > 1e-4 || Math.abs(q[1] - y) > 1e-4 || Math.abs(p[0] - q[0]) < 1e-4) return; const [a, b] = (p[0] < q[0]) ? [p, q] : [q, p];
+    let L = [[a, w1], [b, w1], [b, w0], [a, w1], [b, w0], [a, w0]]; if ((dn < 0) !== (ax === 'z')) L = [L[0], L[2], L[1], L[3], L[5], L[4]];
+    for (const [r, o] of L) { if (ax === 'x') { B.pos.push(r[0], y, o); B.uv.push(r[0], 1 - y); } else { B.pos.push(o, y, r[0]); B.uv.push(-r[0] + u0, 1 - y); } B.nor.push(0, dn, 0); B.lm.push(r[2], r[3]); } });
+  const ends = new Set(bands.flat().filter(y => y > 0.01 && y < RM.H - 0.01)), T = buf();
+  for (const [wall, ax, a0, a1, back, front] of [['Wall_b', 'x', sb.min.x, sb.max.x, sb.min.z, sb.max.z], ...(sl ? [['Wall_l', 'z', sl.min.z, sl.max.z, sl.min.x, sl.max.x]] : [])]) {
     const w = room.getObjectByName(wall); if (!w) continue;
-    const g = w.geometry, P = g.attributes.position, U = g.attributes.uv1, I = g.index, N = I ? I.count : P.count, at = i => I ? I.getX(i) : i, pos = [], nor = [], uv = [], lm = [];
-    const A = i => ax === 'x' ? P.getX(i) : P.getZ(i);
-    for (let t = 0; t < N; t += 3) for (const [y0, y1] of bands) {
-      // the wall's own triangles, cut to the band: they already leave the window out and carry the baked light
-      let Q = [0, 1, 2].map(j => { const i = at(t + j); return [A(i), P.getY(i), U.getX(i), U.getY(i)]; });
-      for (const [c, v, sg] of [[0, a0, 1], [0, a1, -1], [1, y0, 1], [1, Math.min(y1, RM.H), -1]]) {
-        const O = []; Q.forEach((p, i) => { const q = Q[(i + 1) % Q.length], u = (p[c] - v) * sg, x = (q[c] - v) * sg; if (u >= 0) O.push(p); if (u >= 0 !== x >= 0) { const k = u / (u - x); O.push(p.map((e, m) => e + (q[m] - e) * k)); } }); Q = O; if (!Q.length) break;
-      }
-      for (let i = 1; i + 1 < Q.length; i++) for (const p of [Q[0], Q[i], Q[i + 1]]) {
-        if (ax === 'x') { pos.push(p[0], p[1], sb.max.z + 0.003); nor.push(0, 0, 1); uv.push(p[0], 1 - p[1]); } else { pos.push(sl.max.x + 0.003, p[1], p[0]); nor.push(1, 0, 0); uv.push(-p[0] + splU, 1 - p[1]); }
-        lm.push(p[2], p[3]);
-      }
+    const u0 = ax === 'x' ? 0 : splU;
+    const tris = (g, fn) => { const P = g.attributes.position, U = g.attributes.uv1, I = g.index, N = I ? I.count : P.count; for (let t = 0; t < N; t += 3) { const id = [0, 1, 2].map(j => I ? I.getX(t + j) : t + j); fn(id.map(i => [ax === 'x' ? P.getX(i) : P.getZ(i), P.getY(i), U.getX(i), U.getY(i)]), id, P); } };
+    const lay = (Q0, L, off) => { for (const [y0, y1] of L) { const Q = clip(Q0, [[0, a0, 1], [0, a1, -1], [1, y0, 1], [1, y1, -1]]); if (Q.length < 3) continue; face(T, Q, ax, off, u0); for (const y of [y0, y1]) if (ends.has(y)) edge(T, Q, ax, y, y === y1 ? 1 : -1, back, off, u0); } };
+    // the wall's own triangles, cut to the height: they already leave the window out and carry the baked light
+    if (more.length) tris(w.geometry, Q => lay(Q, more, front + (cut ? 0 : 0.003)));
+    if (!cut) continue;
+    const E = buf(), gaps = []; let y = S0; for (const [p, q] of mid.sort((p, q) => p[0] - q[0])) { if (p - y > 0.001) gaps.push([y, p]); y = q; } if (S1 - y > 0.001) gaps.push([y, S1]);
+    for (const o of strip) {
+      const s = objBox(o.name); if (!s || (s.max.x - s.min.x > s.max.z - s.min.z) !== (ax === 'x')) continue;
+      tris(o.geometry, (Q, id, P) => { if (!id.every(i => Math.abs((ax === 'x' ? P.getZ(i) : P.getX(i)) - front) < 0.002)) return; lay(Q, mid, front); for (const [y0, y1] of gaps) { const R = clip(Q, [[1, y0, 1], [1, y1, -1]]); if (R.length > 2) face(E, R, ax, back + 0.002, 0); } });
     }
-    if (!pos.length) continue;
-    const q = skinGeo(pos, nor, uv); q.setAttribute('uv1', new THREE.Float32BufferAttribute(lm, 2));
-    const m = new THREE.Mesh(q, SM.splash.mat); m.name = 'dadoMore'; m.userData.surf = 'splash'; dadoG.add(m); RAY_TARGETS.push(m); area += triArea(q);
+    const W = SM[ax === 'x' ? 'wall_b' : 'wall_l']; if (W) mesh(E, W.mat);
   }
-  room.add(dadoG); liveArea.splash = SF('splash').area + area;
+  mesh(T, SM.splash.mat, true);
+  if (cut) for (const o of strip) { o.userData.dadoCut = 1; o.visible = false; RAY_TARGETS = RAY_TARGETS.filter(x => x !== o); }
+  room.add(dadoG); liveArea.splash = cut ? area : SF('splash').area + area;
 }
 function furnPill() {
   const p = $('#furnSeg .pill'), bs = $('#furnSeg').querySelectorAll('button'), b = bs[noFurn];
@@ -3331,7 +3352,36 @@ const dgInter = (r, o) => Math.max(0, Math.min(r[2], o[2]) - Math.max(r[0], o[0]
 function dgTile(p, k) { const z = DMK.SZ[p.z] ? p.z : k === 'floor' ? '2x2' : k === 'splash' ? '1x1' : '1x1.5', [a, b] = DMK.SZ[z], up = p.up && a !== b; return { z, up, tw: up ? b : a, th: up ? a : b }; }
 const dgAsp = p => { const t = dgKind(p); return t === 'art' ? DMK.ART[p.k].asp : t === 'pic' ? picAsp(p.k) : 1; };
 /* where the pictures go on this surface */
+/* from where to where a wall's picture tiles go: st.hz = { fr: 'floor' | 'slab', ht: feet (0 = to the top), eg: feet left empty, ef: where that starts (0 = middle) }. Kitchen walls start at the slab. */
+const slabY = () => { const b = RM && RM.room === 'kitchen' && objBox('SplashB'); return b ? b.min.y : 0; };
+const hzOf = (k, st) => ({ fr: slabY() ? 'slab' : 'floor', ht: 0, eg: 0, ef: 0, ...(st.hz || {}) });
 function dgPlan(k, st, q, S = dgScan(k)) {
+  if (S && k === 'splash' && +st.eg) S = { ...S, gap: gapOf(S.h, { eg: +st.eg, ef: +st.ef || 0 }) };
+  if (!S || !/^wall_/.test(k)) return dgPlan0(k, st, q, S);
+  const z = hzOf(k, st), a = z.fr === 'slab' ? Math.max(0, (slabY() - S.y0) / FT) : 0, up = r => [r[0], r[1] - a, r[2], r[3] - a], h = Math.min(S.h - a, z.ht || 99), top = st.mode !== 'paint' && st.dado ? Math.min(h, (st.dado / 100 - S.y0) / FT - a) : h;
+  if (h < .3) return dgPlan0(k, st, q, S); const g = z.eg ? gapOf(top, z) : null, O = S.O.map(up).filter(r => r[3] > 0 && r[1] < h); if (g) O.push([-1, g[0], S.w + 1, g[1]]);
+  const P = dgPlan0(k, st, q, { ...S, y0: S.y0 + a * FT, h, O, F: S.F.map(up), gap: g }); if (P) P.gap = g; return P;
+}
+const gapOf = (h, z) => { const a = clampN(z.ef || (h - z.eg) / 2, 0, Math.max(0, h - .25)); return [a, Math.min(h, a + z.eg)]; };        // in feet from where the tiles start
+const HZH = [[2, '2 ft'], [3, '3 ft'], [4, '4 ft'], [5, '5 ft'], [0, 'Full wall']], HZG = [[0, 'No gap'], [.5, '6 inch'], [1, '1 ft'], [1.5, '1½ ft'], [2, '2 ft'], [3, '3 ft']], HZF = [[0, 'In the middle'], [1, '1 ft up'], [2, '2 ft up'], [3, '3 ft up'], [4, '4 ft up']];
+const hzLooks = [['2 ft', 2, 0], ['3 ft', 3, 0], ['5 ft', 5, 0], ['Full wall', 0, 0], ['Full, gap between', 0, 2]];
+const hzIcon = (ht, eg) => { const y = ht ? 40 - ht * 5 : 5, g = eg ? '<rect x="4" y="18" width="38" height="9" fill="#f3efe6"/>' : ''; return `<svg viewBox="0 0 46 46" aria-hidden="true"><rect x="3" y="4" width="40" height="38" rx="2" fill="#f3efe6" stroke="currentColor" stroke-opacity=".35"/><rect x="4" y="${y}" width="38" height="${35 - y}" fill="#6f9fb8"/><path d="M4 ${y + 5}h38M13 ${y}V35M23 ${y}V35M33 ${y}V35" stroke="#fff" stroke-width=".8" opacity=".7"/>${g}<rect x="2" y="35" width="42" height="3" fill="#2b2a28"/></svg>`; };
+/* the kitchen tiles themselves: st.dado = top in cm from the floor (0 = 2 ft over the slab, 300 = ceiling), st.eg and st.ef as above */
+const spFt = st => +st.dado === 300 ? 0 : st.dado ? Math.round((st.dado / 100 - (slabY() || .9)) / FT) : 2, spCm = ft => ft === 0 ? 300 : ft === 2 ? 0 : Math.round(((slabY() || .9) + ft * FT) * 100);
+const hzNow = k => { const st = state[k]; return k === 'splash' ? { ht: spFt(st), eg: +st.eg || 0, ef: +st.ef || 0 } : hzOf(k, st); };
+function hzSet(k, o) { const st = state[k]; if (k === 'splash') { if ('ht' in o) st.dado = spCm(o.ht); if ('eg' in o) st.eg = o.eg; if ('ef' in o) st.ef = o.ef; } else st.hz = { ...hzOf(k, st), ...o }; }
+function hzHTML(k) {
+  const sp = k === 'splash', z = hzNow(k), slab = sp || z.fr === 'slab', ic = hzLooks.map(([n, ht, eg]) => `<button data-hzl="${ht},${eg}" class="${z.ht === ht && !!z.eg === !!eg ? 'on' : ''}">${hzIcon(ht, eg)}<span>${n}</span></button>`).join('');
+  const name = (z.ht ? z.ht + ' ft' : 'Full wall') + (slab ? ' above the slab' : ' from the floor') + (z.eg ? ' · gap' : '');
+  return `<div class="ogrp">Tile height</div><div class="ico hz">${ic}</div>` + acc('hz', 'Height and gap', name,
+    `<div class="lbl">${slab ? 'Height above the slab' : 'Height'}</div>` + dgChips('hzht', HZH, z.ht) + `<div class="lbl">Empty part between the tiles</div>` + dgChips('hzeg', HZG, z.eg) + (z.eg ? `<div class="lbl">Where the empty part starts</div>` + dgChips('hzef', HZF, z.ef) + '<p class="fintip">The wall colour shows in the empty part.</p>' : '')
+    + (sp ? `<div class="lbl">Below the slab</div>` + dgChips('hzlow', [[0, 'No tiles'], [1, 'Tiles too']], state[k].low || 0) : slabY() ? `<div class="lbl">Tiles start</div>` + dgChips('hzfr', [['slab', 'Above the slab'], ['floor', 'From the floor']], z.fr) : ''));
+}
+function hzNext(d) {                                       // key D
+  const k = cur === 'splash' || (/^wall_/.test(cur) && dgKind(state[cur].pic)) ? cur : RM.room === 'kitchen' && !kdOn() ? 'splash' : ''; if (!k) return toast(RM.room === 'kitchen' ? 'Choose a wall and its picture tiles first' : 'Choose a wall with picture tiles first');
+  if (cur !== k) selectSurf(k, true); const z = hzNow(k), i = hzLooks.findIndex(l => l[1] === z.ht && !!l[2] === !!z.eg), L = hzLooks[(i + d + hzLooks.length) % hzLooks.length]; hzSet(k, { ht: L[1], eg: L[2], ef: 0 }); dgSet(''); toast('Tile height: ' + L[0]);
+}
+function dgPlan0(k, st, q, S) {
   const p = { ...DG0, ...(q || st.pic || {}) }, kind = dgKind(p); if (!S || !kind) return null;
   const fl = k === 'floor', sp = k === 'splash', w = S.w, y0 = 0, top = !fl && !sp && st.mode !== 'paint' && st.dado ? Math.min(S.h, (st.dado / 100 - S.y0) / FT) : S.h, h = top, O = S.O;
   const m = kind === 'mk' ? DMK.clean(mkOf(p).d) : null; if (m) { p.z = m.z; p.up = m.up; }
@@ -3344,9 +3394,10 @@ function dgPlan(k, st, q, S = dgScan(k)) {
       if (any) { count++; tiles += any; M[(j * kx + i) * 4] = 255; M[(j * kx + i) * 4 + 1] = f ? 255 : 0; } }
     return { ...base, C, R, n: C * R, sw, sh, ox, oy, sx, sy, kx, ky, M, tiles, area, count, T, ...x }; };
   if (!fix && p.n === 0) { const C = Math.ceil(w / tw - .02), R = Math.ceil(h / th - .02); return out(C, R, C * tw, R * th, (w - C * tw) / 2, 0, C * tw, R * th, 1, 1, () => [1, 0], { full: true, dw: w, dh: h }); }
-  if (SE && SE[2] && !fl) { const R = Math.max(1, Math.ceil(h / th - (sp ? .12 : .02))), n = Math.ceil(w / tw - .01), my = DMK.setMove(p.k, R, p.my, th); return out(1, R, tw, R * th, (w - n * tw) / 2, 0, tw, R * th, n, 1, () => [1, 0], { grow: R, my }); }
+  if (SE && SE[2] && !fl) { const R = Math.max(1, Math.ceil(h / th - (sp ? .12 : .02))), n = Math.ceil(w / tw - .01), [, l] = DMK.setLow(p.k, R, th), hl = SE[1].length - 2, kit = sp || (/^wall_/.test(k) && S.y0 > .5), g = S.gap,        // in the kitchen the picture sits one tile over the slab; with an empty part, just below that
+    A = Math.min(l, g && g[0] >= hl * th ? Math.min(kit ? 1 : 9, Math.floor(g[0] / th + .01) - hl) : g ? Math.ceil(g[1] / th - .01) : kit ? 1 : l) - l, my = DMK.setMove(p.k, R, A + p.my, th); return out(1, R, tw, R * th, (w - n * tw) / 2, 0, tw, R * th, n, 1, () => [1, 0], { grow: R, my, A }); }
   const asp = dgAsp(p), nr = Math.floor(h / th + (sp ? .12 : .01)), nc = Math.floor(w / tw + .01), shapes = n => fix ? [fix] : DMK.picShapes(n, tw, th, asp);
-  if (p.at === 'fill') { const L = shapes(p.n), [C, R] = L[p.sh] || L[0], sw = C * tw, sh = R * th, kx = Math.ceil(w / sw - .01), ky = Math.ceil(h / sh - (sp ? .12 : .01)); return out(C, R, sw, sh, (w - kx * sw) / 2, fl ? (h - ky * sh) / 2 : h - ky * sh, sw, sh, kx, ky, (i, j) => [1, p.fl && (i + j) % 2]); }
+  if (p.at === 'fill') { const L = shapes(p.n), [C, R] = L[p.sh] || L[0], sw = C * tw, sh = R * th, kx = Math.ceil(w / sw - .01), ky = Math.ceil(h / sh - (sp ? .12 : .01)); return out(C, R, sw, sh, (w - kx * sw) / 2, fl ? (h - ky * sh) / 2 : kind === 'mk' && ky === 1 ? 0 : h - ky * sh, sw, sh, kx, ky, (i, j) => [1, p.fl && (i + j) % 2]); }
   let best = null; for (const n of fix ? [0] : DGN.filter(x => x <= p.n).reverse()) { const L = shapes(n), a = n === p.n ? L[p.sh] || L[0] : L[0]; best = [a, ...L].find(([c, r]) => c <= nc && r <= nr); if (best) break; }
   if (!best) return { ...base, none: true, tiles: 0, area: 0, count: 0, T: {} };
   const [C, R] = best, sw = C * tw, sh = R * th, small = !fix && C * R < p.n, gx = (w - nc * tw) / 2, gy = fl ? (h - nr * th) / 2 : sp ? Math.max(0, (h - nr * th) / 2) : 0, free = r => O.every(o => dgInter(r, o) < .02 * sw * sh);
@@ -3424,9 +3475,9 @@ function dgApply(k, st, R) {
   if (P) {
     I.P = P; st.pic.t = P.tiles; st.pic.a = +P.area.toFixed(1);
     if (P.count) {
-      dgUni(S, 'PICT', { tPic: { value: WHITE }, tPicM: { value: dgNoise }, uPicR: V4(), uPicS: V4(), uPicN: V4() }); const u = S.u;
+      dgUni(S, 'PICT', { tPic: { value: WHITE }, tPicM: { value: dgNoise }, uPicR: V4(), uPicS: V4(), uPicN: V4(), uPicB: V4() }); const u = S.u;
       u.tPic.value = dgPicTex(P, R, st); if (u.tPicM.value !== dgNoise) u.tPicM.value.dispose(); const m = u.tPicM.value = new THREE.DataTexture(P.M, P.kx, P.ky); m.needsUpdate = true;
-      u.uPicR.value.set(G.x0 + P.ox * FT, G.y0 + P.oy * FT, P.sw * FT, P.sh * FT); u.uPicS.value.set(P.sx * FT, P.sy * FT, P.kx, P.ky); u.uPicN.value.set(G.f, G.y0 + P.h * FT, 1, .15);
+      u.uPicR.value.set(G.x0 + P.ox * FT, P.S.y0 + P.oy * FT, P.sw * FT, P.sh * FT); u.uPicS.value.set(P.sx * FT, P.sy * FT, P.kx, P.ky); u.uPicN.value.set(G.f, P.S.y0 + P.h * FT, 1, .15); u.uPicB.value.set(k === 'floor' ? -99 : P.S.y0 - .001, 0, 0, 0); if (P.gap) u.uPicB.value.set(P.S.y0 - .001, P.S.y0 + P.gap[0] * FT, P.S.y0 + P.gap[1] * FT, 1);
     }
   }
   let spot = null, d = 0, o = null;
@@ -3453,7 +3504,7 @@ function dgApply(k, st, R) {
     let r; if (k === 'floor') r = [(bx.min.x - G.x0) / FT, (-bx.max.z - G.y0) / FT, (bx.max.x - G.x0) / FT, (-bx.min.z - G.y0) / FT];
     else { const g = G.groups.find(g => Math.abs(ce.clone().sub(g.p).dot(g.n)) < .15); if (!g) return false; const m = g.u * G.f + ce.clone().sub(g.p).dot(g.r) * (Math.sign(g.s) || 1) * G.f; r = [(m - .1 - G.x0) / FT, (bx.min.y - G.y0) / FT, (m + .1 - G.x0) / FT, (bx.max.y - G.y0) / FT]; }
     if (spot) { const cx = G.w / 2 + spot[0], cy = G.h / 2 + spot[1], x = Math.max(r[0] - cx, 0, cx - r[2]), y = Math.max(r[1] - cy, 0, cy - r[3]); if (Math.hypot(x, y) < d / 2 * .95) return true; }
-    return !!(P && P.count && (one || k !== 'floor') && dgInter(r, [P.ox, P.oy, P.ox + P.sx * (P.kx - 1) + P.sw, P.oy + P.sy * (P.ky - 1) + P.sh]) > .1);
+    return !!(P && P.count && (one || k !== 'floor') && dgInter(r.map((v, i) => i % 2 ? v - (P.S.y0 - G.y0) / FT : v), [P.ox, P.oy, P.ox + P.sx * (P.kx - 1) + P.sw, P.oy + P.sy * (P.ky - 1) + P.sh]) > .1);
   });
 }
 /* ---- the panel */
@@ -3477,6 +3528,7 @@ function dgHTML() {
     if (kind) {
       const P = I.P || {}, fix = kind === 'mk' || kind === 'set', grow = P.grow, t = dgTile(kind === 'set' && !p.z ? { ...p, z: '1x1.5' } : p, cur), L = fix || !p.n ? [] : DMK.picShapes(p.n, t.tw, t.th, dgAsp(p));
       b += `<p class="fintip dgnow"><b>${dgName(p)}</b>${P.tiles ? `: ${P.tiles} picture tiles${P.full || grow ? '' : ` in ${P.count} picture${P.count > 1 ? 's' : ''}, ${P.C} across × ${P.R} high`}` : ''}. ${P.none ? '<span class="warn">These tiles are too big for this place. Choose a smaller tile or fewer tiles.</span>' : P.small ? '<span class="warn">There is no space for that many tiles, so a smaller set is shown.</span>' : ''}</p>`;
+      if (kind !== 'mk' || !MKS[p.k]) b += '<button class="dged" data-dgedit>Edit this design: change each tile</button>';
       if (kind !== 'set') b += dgPal('pc', p.k, p.c); if (!fix) b += `<div class="lbl">Tiles in one picture</div>` + dgChips('pn', [...DGN.map(n => [n, n]), [0, fl ? 'Whole floor' : 'Whole ' + (sp ? 'dado' : 'wall')]], p.n);
       if (L.length > 1) b += `<div class="lbl">Shape (across × high)</div><div class="ico">${L.map(([c, r], i) => `<button data-dg="psh" data-v="${i}" class="${(L[p.sh] ? p.sh : 0) === i ? 'on' : ''}">${DMK.shapeIcon(c, r, t.tw, t.th)}<span>${c} × ${r}</span></button>`).join('')}</div>`;
       if (kind !== 'mk') b += `<div class="lbl">Size of one tile</div>` + dgChips('pz', DGZ.map(z => [z, DMK.SZ[z][2]]), t.z) + DMK.czBox('pic', t.z, DMK.isCz(p.z), fl) + (kind !== 'set' && DMK.SZ[t.z][0] !== DMK.SZ[t.z][1] ? `<div class="chips mt">${dgChip('pu', 0, 'Tiles lying', !p.up)}${dgChip('pu', 1, 'Tiles standing', p.up)}</div>` : '');
@@ -3488,9 +3540,9 @@ function dgHTML() {
       b += '<div class="lbl">Change the design</div>';
     }
     b += dgPics('pk', kind ? p.k : '', true, true);
-    if (sp && !st.low) b += '<p class="fintip">For taller tiles, set “Height from the floor” below.</p>'; if (RM.room === 'kitchen' && kdOn() && !fl) b += '<p class="fintip">The platform design has its own backsplash; the pictures show on the wall above it.</p>';
+    if (RM.room === 'kitchen' && kdOn() && !fl) b += '<p class="fintip">The platform design has its own backsplash; the pictures show on the wall above it.</p>';
   }
-  h += acc('pic', 'Picture tiles', kind ? dgName(p) : 'None', b);
+  h += acc('pic', 'Picture tiles', kind ? dgName(p) : 'None', b); if (sp || (kind && /^wall_/.test(cur))) h += hzHTML(cur);
   if (fl) {
     const B = bdOf(st), W = [[.5, '½ inch'], [1, '1 inch'], [2, '2 inch'], [3, '3 inch'], [4, '4 inch'], [6, '6 inch'], [9, '9 inch'], [12, '12 inch']];
     b = dgChips('bt', [['', 'None'], ['single', 'Single border'], ['double', 'Double border']], B.type);
@@ -3524,7 +3576,7 @@ function dgPicStart(k, key = cur, at) {                   // sensible first sett
 }
 function dgSet(key, v) {
   const st = state[cur], p = st.pic || {}, P = (dgInfo[cur] || {}).P || {}, n = +v, pic = o => { st.pic = { ...p, ...o }; delete st.pic.lk; }, bd = o => { st.bd = { ...bdOf(st), ...o }; st.border = 0; if (!st.bd.type) delete st.bd; }, il = o => { st.inl = { ...inOf(st), ...o }; st.med = 0; if (!st.inl.type) delete st.inl; }, two = () => v.split(',').map(Number);
-  ({ pk: () => { if (v) st.pic = dgPicStart(v); else delete st.pic; }, pc: () => pic({ c: n }), pn: () => pic({ n, sh: 0 }), psh: () => pic({ sh: n }), pz: () => pic({ z: v, sh: 0, mx: 0, my: 0 }), pu: () => pic({ up: !!n, sh: 0, mx: 0, my: 0 }), pat: () => pic({ at: v, mx: 0, my: 0 }), pcnt: () => pic({ cnt: n, mx: 0 }), pfl: () => pic({ fl: !!n }), pgm: () => pic({ my: n ? clampN((P.my || 0) + n, -40, 40) : 0 }),
+  if (key) ({ hzht: () => hzSet(cur, { ht: n }), hzeg: () => hzSet(cur, { eg: n }), hzef: () => hzSet(cur, { ef: n }), hzfr: () => hzSet(cur, { fr: v }), hzlow: () => { st.low = n; }, pk: () => { if (v) st.pic = dgPicStart(v); else delete st.pic; }, pc: () => pic({ c: n }), pn: () => pic({ n, sh: 0 }), psh: () => pic({ sh: n }), pz: () => pic({ z: v, sh: 0, mx: 0, my: 0 }), pu: () => pic({ up: !!n, sh: 0, mx: 0, my: 0 }), pat: () => pic({ at: v, mx: 0, my: 0 }), pcnt: () => pic({ cnt: n, mx: 0 }), pfl: () => pic({ fl: !!n }), pgm: () => pic({ my: n ? clampN((P.my || 0) - (P.A || 0) + n, -40, 40) : 0 }),
     pmv: () => { const [x, y] = two(); if (!x && !y) return pic({ mx: 0, my: 0 }); const [c, cm, r, rm] = P.lim || [0, 0, 0, 0]; pic({ mx: clampN((p.mx || 0) + x, -c, cm - c), my: clampN((p.my || 0) + y, -r, rm - r) }); },
     bt: () => bd({ type: v }), bk: () => bd({ k: v }), bw: () => bd({ w: n }), bg: () => bd({ gap: n }), bk2: () => bd({ k2: v }), bw2: () => bd({ w2: n }), bsp: () => bd({ sp: n }), bc: () => bd({ corner: v }), bck: () => bd({ ck: v }), bcs: () => bd({ cs: n }),
     it: () => il({ type: v }), ipk: () => il({ pic: v, pc: 0, mk: MKS[v] ? { n: MKS[v].n, d: MKS[v].d } : undefined }), ipc: () => il({ pc: n }), ic: () => il(Object.fromEntries(INC[n][1].map((k, i) => ['k' + (i + 1), k]))), k1: () => il({ k1: v }), k2: () => il({ k2: v }), k3: () => il({ k3: v }), k4: () => il({ k4: v }), id: () => il({ d: n }),
@@ -3534,14 +3586,25 @@ function dgSet(key, v) {
 }
 function wireDesigns(el) {
   el.querySelectorAll('[data-dg]').forEach(b => b.onclick = () => dgSet(b.dataset.dg, b.dataset.v));
+  el.querySelectorAll('[data-dgedit]').forEach(b => b.onclick = dgEdit);
   el.querySelectorAll('[data-dgmk]').forEach(b => b.onclick = () => DMK.open(b.dataset.dgmk.length > 1 ? b.dataset.dgmk : ''));
+  el.querySelectorAll('[data-hzl]').forEach(b => b.onclick = () => { const [ht, eg] = b.dataset.hzl.split(',').map(Number); hzSet(cur, { ht, eg, ef: 0 }); dgSet(''); });
   el.querySelectorAll('[data-dgpick]').forEach(b => b.onclick = () => { const [key, tab] = b.dataset.dgpick.split('|'); DMK.host.addPic(k => dgSet(key, k), toast, { tab }); });
   el.querySelectorAll('[data-dgdrop]').forEach(b => b.onclick = () => { if (b.dataset.y) return dgDrop(b.dataset.dgdrop); b.dataset.y = 1; b.textContent = 'Tap again to delete'; setTimeout(() => { if (b.isConnected) { delete b.dataset.y; b.textContent = 'Delete'; } }, 3500); });
   const cz = el.querySelector('[data-czo]'); if (cz) DMK.czWire(el, 'pic', z => dgSet('pz', z), () => { const y = $('#dScroll').scrollTop; renderOpts(); $('#dScroll').scrollTop = y; });
   if (el.querySelector('.acc.open [data-art]')) dgThumbs(el);
 }
+const shT = k => typeof k === 'string' && k.startsWith('sh_') && Object.hasOwn(DMK.TIL, k.slice(3)) ? DMK.TIL[k.slice(3)] : '';      // one tile of the shop's sets
+function dgEdit() {                                        // the design on this wall, opened in the Tile Design Maker as a copy
+  const p = state[cur].pic, P = (dgInfo[cur] || {}).P, t = dgKind(p); if (!t || !P) return; if (t === 'mk' && MKS[p.k]) return DMK.open(p.k);
+  if (t === 'mk') return DMK.edit(mkOf(p).d, dgName(p), cur, p.at);
+  const z = { '4x12': 'i12x4', '6x12': 'i12x6' }[P.z] || P.z, d = { c: Math.min(12, P.C || 2), r: Math.min(12, P.R || 2), z, up: !!P.up, bg: { t: 'col', k: '#f4efe4' }, tl: {}, it: [] };
+  if (t === 'set') { const M = DMK.setRows(p.k, P.grow || P.R, P.my || 0, P.th).slice(0, 12); d.c = M[0].length; d.r = M.length; M.forEach((R, j) => R.forEach((x, i) => { const q = 'sh_' + x.replace('~', ''); d.tl[i + ',' + j] = { m: 'plain', a: 0, p: q, q, f: x[0] === '~' }; })); }
+  else d.bg = t === 'art' ? { t: 'art', k: p.k, c: p.c || 0 } : { t: 'pic', k: p.k };
+  DMK.edit(d, ('My ' + dgName(p)).slice(0, 28), cur, P.grow ? 'fill' : p.at);
+}
 if (DMK) Object.assign(DMK.host, {
-  has: k => !!(IK[k] || ownOf(k)), name: k => (IK[k] || ownOf(k) || {}).n || k, img: k => IK[k] ? stImg(k) : pImg(k), thumb: k => IK[k] ? thumb(k) : `url("${(ownOf(k) || {}).url}")`, stones: () => ITEMS.map(s => [s.k, s.n, s.cat]),
+  has: k => !!(IK[k] || ownOf(k) || shT(k)), name: k => shT(k) || (IK[k] || ownOf(k) || {}).n || k, img: k => shT(k) ? setImg(k.slice(3)) : IK[k] ? stImg(k) : pImg(k), thumb: k => shT(k) ? `url("assets/sets/${k.slice(3)}.jpg")` : IK[k] ? thumb(k) : `url("${(ownOf(k) || {}).url}")`, stones: () => ITEMS.map(s => [s.k, s.n, s.cat]),
   pics: () => [...Object.keys(PICS), ...OWN.map(o => o.k), ...Object.keys(MKS)], pic: k => typeof k !== 'string' ? undefined : MKS[k] ? { n: MKS[k].n, th: MKS[k].th, mk: MKS[k].d } : picOK(k) ? { n: picName(k), th: picTh(k), asp: picAsp(k) } : undefined,
   room: () => RLABEL[RM.room], sel: () => allW ? 'allWalls' : dgCan(cur) ? cur : 'floor' in state && SM.floor ? 'floor' : wallKeys()[0],
   targets: () => Object.fromEntries([...RM.surfaces.filter(s => dgCan(s.k) && !goneSurf(s.k) && !(s.k === 'splash' && kdOn())).map(s => [s.k, [s.label]]), ...(wallKeys().length > 1 ? [['allWalls', ['All walls']]] : [])]),
@@ -3562,8 +3625,8 @@ function dgRows(sf, st) {
 window.__dg = { next(d = 1) {
   if (!dgCan(cur)) return toast('Pick a wall, the kitchen tiles or the floor first'); const st = state[cur];
   if (cur === 'floor') { const L = Object.keys(DMK.INLT).filter(k => !/^pic/.test(k)); openAcc = 'inl'; const k = L[(L.indexOf(inOf(st).type) + d + L.length) % L.length]; dgSet('it', k); toast(k ? 'Floor design: ' + DMK.INLT[k] : 'No floor design'); return; }
-  const L = ['', ...Object.keys(DMK.SETS).slice(0, 7), ...Object.keys(MKS), ...Object.keys(DMK.ART), ...Object.keys(PICS).filter(k => /^[gh]/.test(k))], k = L[(Math.max(0, L.indexOf(dgKind(st.pic) ? st.pic.k : '')) + d + L.length) % L.length]; openAcc = 'pic'; dgSet('pk', k); toast(k ? dgName({ k }) : 'No picture tiles');
-}, info: () => dgInfo, scan: dgScan, plan: dgPlan,
+  const L = ['', ...Object.keys(DMK.SETS).slice(0, 9), ...Object.keys(MKS), ...Object.keys(DMK.ART), ...Object.keys(PICS).filter(k => /^[gh]/.test(k))], k = L[(Math.max(0, L.indexOf(dgKind(st.pic) ? st.pic.k : '')) + d + L.length) % L.length]; openAcc = 'pic'; dgSet('pk', k); toast(k ? dgName({ k }) : 'No picture tiles');
+}, info: () => dgInfo, height: d => hzNext(d), scan: dgScan, plan: dgPlan,
   owned: s => [...new Set(JSON.stringify(s).match(/own[0-9a-z]{8,}/g) || [])].map(ownOf).filter(Boolean),      // the photos a saved design needs on another device
   async take(L, keep) { for (const o of L || []) if (o && /^own[0-9a-z]+$/.test(o.k) && !ownOf(o.k) && /^(data:image\/|https?:|\.\.\/)/.test(o.url)) { const q = { k: o.k, n: String(o.n || 'Picture').replace(/[<>&"]/g, ''), url: o.url, asp: +o.asp || 1, b: o.b ? 1 : 0 }; OWN.push(q); if (keep && picDB) await picStore('readwrite', s => s.put(q)); } } };
 
@@ -3960,13 +4023,6 @@ function renderOpts() {
       `<div class="lbl">Medallion in the middle</div>` + chipRow('med', [[0, 'None'], [45, 'Ø 90 cm'], [60, 'Ø 120 cm'], [80, 'Ø 160 cm']], st.med) +
       `<label class="tog"><input type="checkbox" id="patti" ${st.patti ? 'checked' : ''}> Patti line (inlay strip)</label>` + `<div class="lbl">Patti colour</div>` + swRow('pc', PATTI, st.pc) +
       ((st.border || st.med) ? secondBtn(st, 'Border stone') : ''));
-    if (sf.k === 'splash') {
-      const H = Math.round((st.dado || 150) / 30.48), rows = tiles ? ((st.dado || 150) / 100 / L.L.y).toFixed(1).replace('.0', '') : 0;
-      h += '<div class="ogrp">Tile height</div>' + acc('dado', 'Height from the floor', (st.dado === 300 ? 'Up to the ceiling' : H + ' ft') + (st.low ? ' · from the floor' : ' · above the slab'),
-        `<div class="lbl">Tiles go up to</div>` + chipRow('dado', [[0, '5 ft (cabinets)'], [180, '6 ft'], [210, '7 ft'], [240, '8 ft'], [300, 'Ceiling']], st.dado) +
-        `<div class="lbl">Tiles start</div>` + chipRow('low', [[0, 'Above the slab'], [1, 'From the floor']], st.low || 0) +
-        (rows ? `<p class="fintip">${rows} rows of tiles from the floor to the top.</p>` : ''));
-    }
     if (sf.type === 'wall' && sf.k !== 'splash') h += acc('dado', 'Half wall', st.dado ? 'Up to ' + st.dado + ' cm, paint above' : 'Full height',
       `<div class="lbl">Stone up to</div>` + chipRow('dado', [[0, 'Full wall'], [90, '3 ft'], [120, '4 ft'], [150, '5 ft'], [210, '7 ft']], st.dado) +
       (st.dado ? `<div class="lbl">Paint above</div>` + swRow('dp', PAINTS.flatMap(([, l]) => l.map(([n, x]) => [x, n])), st.dpaint) +

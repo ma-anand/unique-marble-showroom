@@ -58,7 +58,8 @@ Three more suitable colours are beside it. Walls with stone or tiles stay as the
 
 **Designs from the Design Maker.** Under *Designs* in the side panel, for walls, the kitchen tiles, bathroom walls and the floor:
 picture tiles (the shop's tile sets, highlighters, gold strips, drawn designs), a floor border with corners, and a design in the middle
-of the floor. **G** shows the next one. *Make your own design* opens the Tile Design Maker: a picture for each tile box can come from
+of the floor. **G** shows the next one. *Tile height* sets 2, 3, 4 or 5 ft or the full wall, measured from the slab in the kitchen, with an empty part between if wanted (**D** steps through them). *Edit this design* opens the design on the wall as a copy: change, swap, turn or take away single tiles, or put in other shop tiles.
+*Make your own design* opens the Tile Design Maker: a picture for each tile box can come from
 the stock, the camera, a photo or a page of a PDF, and is cut to shape first. Own pictures stay in that browser; a saved design takes
 them along in *Copy to a file* and through `customize.html`. The drawings and the maker are in `studio/designs.js`, the PDF reader in `studio/assets/pdf/`.
 
