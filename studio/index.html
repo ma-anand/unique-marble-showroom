@@ -255,7 +255,9 @@ body.night .chips button.on{color:#1b1712}
 .dgown{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dgown button{border:1px solid var(--line2);background:var(--glass2);border-radius:10px;padding:9px 3px;font-size:12px;font-weight:700}.dgown .mk1{grid-column:1/-1;background:var(--acc);color:var(--acc-ink);border-color:transparent;padding:12px;font-size:13.5px}
 .dgset{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.dgset button{border:1px solid var(--line);background:var(--glass2);border-radius:11px;padding:7px;display:flex;align-items:center;gap:3px;font-size:11.5px;font-weight:650;text-align:left}.dgset button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}.dgset i{width:16px;height:26px;border-radius:4px;background:#ddd center/cover;flex:none}.dgset span{margin-left:5px;line-height:1.2}
 .acc .size{border:1px solid var(--line);background:none;border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:650;color:var(--ink2)}.acc .size.on{background:var(--ink);color:var(--glass)}.acc .cz{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;align-items:end;margin-top:8px;font-size:12px}.acc .cz .pin{width:100%;border:1px solid var(--line2);border-radius:9px;background:var(--glass2);padding:7px 8px}.acc .cz .bad{border-color:#b3261e}
-.dged{width:100%;margin:8px 0 2px;border:1.5px solid var(--acc);background:none;color:inherit;border-radius:12px;padding:10px;font-weight:700;font-size:13px}.ico.hz{grid-template-columns:repeat(5,1fr)}.ico.hz svg{width:46px;height:46px}.ico.hz span{line-height:1.15}.ico.dgi svg{width:46px;height:46px}.dgnow{margin:0 0 4px}
+.dged{width:100%;margin:8px 0 2px;border:1.5px solid var(--acc);background:none;color:inherit;border-radius:12px;padding:10px;font-weight:700;font-size:13px}.ico.hz{grid-template-columns:repeat(5,1fr)}.ico.hz svg{width:46px;height:46px}.ico.hz span{line-height:1.15}.myslab{grid-column:1/-1;border:1.5px dashed var(--acc);border-radius:14px;padding:10px 12px;display:grid;gap:2px}.myslab b{font-size:13.5px}.myslab small{color:var(--ink3);font-size:12px}.myslab div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:7px}.myslab button{border:1px solid var(--line2);background:var(--glass2);color:inherit;border-radius:10px;padding:9px 3px;font-size:12.5px;font-weight:700}
+.joinb{border:1px solid var(--line);border-radius:14px;padding:4px 12px 11px;margin:2px 0 10px}.joinb .ico button{justify-content:space-between}.joinb .ico svg{width:46px;height:38px}.joinb .ico span{line-height:1.2;text-align:center}
+.ico.dgi svg{width:46px;height:46px}.dgnow{margin:0 0 4px}
 .fintip{font-size:12px;color:var(--ink2);line-height:1.45;margin:9px 0 0}
 .fintip .warn{color:#b4553f}
 .addph{margin-top:9px;border:1px dashed var(--line2);background:none;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;display:inline-flex}
@@ -654,7 +656,9 @@ const STONE_MAP = `
   vec2 dmx = dFdx(m), dmy = dFdy(m);
   float kind = uLay.w, texM = uLay.z;
   vec2 lm, ts, cell; float turn;
-  tileOf(m - uOrg, kind < 0.5 ? uPat.x : 0.0, lm, ts, cell, turn);
+  bool across = kind > 0.5 && kind < 1.5 && uPat.y > 0.5;
+  if (across) { dmx = dmx.yx; dmy = dmy.yx; }
+  tileOf(across ? (m - uOrg).yx : m - uOrg, kind < 0.5 ? uPat.x : 0.0, lm, ts, cell, turn);
   vec2 local, cc = vec2(0.0); float gs = 1.0 / abs(texM), useB = 0.0;
   if (kind < 0.5) {
     cc = r90(lm - ts * 0.5, turn + uPat.y);
@@ -664,9 +668,10 @@ const STONE_MAP = `
     useB = mx < 0.5 ? 0.0 : (mx < 1.5 ? mod(cell.x + cell.y, 2.0) : (mx < 2.5 ? step(0.5, h21(cell + 31.0)) : (mx < 3.5 ? mod(cell.y, 2.0) : mod(cell.x, 2.0))));
   } else if (kind < 1.5) {
     vec2 f = lm / ts; float mm = uPat.x;
-    if (mm < 0.5 || mm > 1.5) f.x = mix(f.x, 1.0 - f.x, mod(cell.x, 2.0));
-    if (mm > 1.5) f.y = mix(f.y, 1.0 - f.y, mod(cell.y, 2.0));
-    local = r90((f - 0.5) * ts, uPat.y) / texM + 0.5;
+    if (mm < 0.5 || (mm > 1.5 && mm < 2.5)) f.x = mix(f.x, 1.0 - f.x, mod(cell.x, 2.0));
+    if (mm > 2.5) f = mix(f, 1.0 - f, mod(cell.x + cell.y, 2.0));
+    else if (mm > 1.5) f.y = mix(f.y, 1.0 - f.y, mod(cell.y, 2.0));
+    local = (f - 0.5) * ts / texM + 0.5;
   } else {
     local = r90(m - uOrg, uPat.y) / texM;
   }
@@ -918,9 +923,9 @@ const FIN_PAINT = { m: { n: 'Matt', r: 0.92 }, s: { n: 'Satin', r: 0.55 }, g: { 
 const PATS = ['Straight', 'Brick ½', 'Brick ⅓', 'Diagonal', 'Herringbone', 'Herringbone 45°', 'Quarter turn', 'Random turn'];
 const MIXES = ['None', 'Chequer board', 'Random', 'Rows', 'Stripes'];
 const SIZES = {
-  floor: [['60x60', '60×60'], ['80x80', '80×80'], ['60x120', '60×120'], ['80x160', '80×160'], ['120x120', '120×120'], ['120x240', '120×240'], ['bm', 'Bookmatch slabs'], ['c', 'Custom']],
+  floor: [['60x60', '60×60'], ['80x80', '80×80'], ['60x120', '60×120'], ['80x160', '80×160'], ['120x120', '120×120'], ['120x240', '120×240'], ['slabs', 'Slabs'], ['bm', '2 slabs, one design'], ['4way', '4 slabs, one design'], ['slip', 'Slabs, same way'], ['c', 'Custom']],
   tread: [['slab', 'One piece per step']],
-  wall: [['30x60', '30×60'], ['60x60', '60×60'], ['60x120', '60×120'], ['80x160', '80×160'], ['120x240', '120×240'], ['bm', 'Bookmatch'], ['4way', '4-way match'], ['slip', 'Slip match'], ['slab', 'One slab'], ['c', 'Custom']],
+  wall: [['30x60', '30×60'], ['60x60', '60×60'], ['60x120', '60×120'], ['80x160', '80×160'], ['120x240', '120×240'], ['slabs', 'Slabs'], ['bm', '2 slabs, one design'], ['4way', '4 slabs, one design'], ['slip', 'Slabs, same way'], ['slab', 'One slab'], ['c', 'Custom']],
   slab: [['slab', 'One slab']],
 };
 const sizesFor = sf => sf.k === 'tread' || sf.k === 'esteps' ? SIZES.tread : SIZES[sf.type] || [];
@@ -1005,7 +1010,7 @@ function popTex(t, [sat, gain]) {
     g.putImageData(D, 0, 0); t.image = c; t.needsUpdate = true;
   } catch {}                                       // opened as a file: the browser does not allow it, the photo stays as it is
 }
-const itemTex = k => texCache[k] ||= loadTex(IK[k].img).then(t => { if (POP[k]) popTex(t, POP[k]); if (IK[k].kind !== 'vein' && !IK[k].fit) { t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.needsUpdate = true; } return t; });
+const itemTex = k => !IK[k] ? itemTex('statuario') : texCache[k] ||= IK[k].slab ? slabTex(k).catch(e => { console.warn('slab', e); delete texCache[k]; return itemTex('statuario'); }) : loadTex(IK[k].img).then(t => { if (POP[k]) popTex(t, POP[k]); if (IK[k].kind !== 'vein' && !IK[k].fit) { t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.needsUpdate = true; } return t; });
 const SM = {};
 const emitters = [];
 let curtainMats = [], MT = {}, matTex = null;
@@ -1374,9 +1379,11 @@ function layoutOf(sf, st) {
     if (sf.k === 'floor' && st.border > 0) org.set(b[0] + st.border / 100, b[1] + st.border / 100);
     return { L: new THREE.Vector4(T.x, T.y, texM, 0), O: org };
   }
-  if (size === 'bm' || size === '4way' || size === 'slip') {
-    const T = sf.type === 'floor' ? new THREE.Vector2(1.6, 2.8) : new THREE.Vector2(1.6, Math.min(2.9, hgt + 0.001));
-    return { L: new THREE.Vector4(T.x, T.y, vein ? T.y : 0.55, 1), O: new THREE.Vector2(cx - T.x, b[1]), match: size === 'bm' ? 0 : size === 'slip' ? 1 : 2 };
+  if (size in JOINM) {                                             // whole slabs in their real size; "across" turns the slab, not only its picture
+    const fl = sf.type === 'floor', len = st.sl ? st.sl * FT : SLH, w = len * (it.slab ? it.asp : SLW / SLH), four = size === '4way', S = [w, len];
+    let h = len; if (!fl && !st.vein) { h = Math.min(len, four ? hgt / 2 : hgt); if (!four && !st.sl && hgt > len && hgt < len * 1.12) h = hgt; }
+    const tx = vein ? Math.max(len, h) : 0.55, T = st.vein ? [len, w] : [w, h], mid = fl && four;
+    return { L: new THREE.Vector4(w, h, tx, 1), S, match: JOINM[size], O: st.vein ? new THREE.Vector2(four ? cx - T[0] : cx - T[0] / 2, fl ? cy - T[1] : b[1]) : new THREE.Vector2(cx - T[0], mid ? cy - T[1] : b[1]) };
   }
   return { L: new THREE.Vector4(1, 1, vein ? 2.6 : 0.9, 2), O: new THREE.Vector2(b[0], b[1]) };
 }
@@ -3282,7 +3289,7 @@ const dgWallK = k => /^wall_|^(feature|headboard|splash|efeat)$/.test(k), dgCan 
 const MK8 = 'd8-mk'; let MKS = {}; try { MKS = JSON.parse(localStorage.getItem(MK8)) || {}; } catch {}
 let picDB = null;                                       // photos are kept in the browser's database: there is far more room than in localStorage
 const picStore = (m, fn) => new Promise(res => { try { const t = picDB.transaction('p', m), r = fn(t.objectStore('p')); t.oncomplete = () => res(r.result || true); t.onerror = t.onabort = () => res(false); } catch { res(false); } });
-const ownReady = Promise.race([new Promise(r => setTimeout(r, 1500)), new Promise(res => { try { const q = indexedDB.open('d8-pics', 1); q.onupgradeneeded = () => q.result.createObjectStore('p', { keyPath: 'k' }); q.onerror = q.onblocked = () => res(); q.onsuccess = () => { picDB = q.result; picStore('readonly', s => s.getAll()).then(L => { if (Array.isArray(L)) OWN = [...OWN.filter(o => !L.some(x => x.k === o.k)), ...L]; res(); }); }; } catch { res(); } })]);
+const ownReady = Promise.race([new Promise(r => setTimeout(r, 1500)), new Promise(res => { try { const q = indexedDB.open('d8-pics', 1); q.onupgradeneeded = () => q.result.createObjectStore('p', { keyPath: 'k' }); q.onerror = q.onblocked = () => res(); q.onsuccess = () => { picDB = q.result; picStore('readonly', s => s.getAll()).then(L => { if (Array.isArray(L)) { OWN = [...OWN.filter(o => !L.some(x => x.k === o.k)), ...L]; slabSync(); } res(); }); }; } catch { res(); } })]);
 async function ownAdd(cv, n, b) {
   const o = { k: 'own' + Date.now().toString(36) + (Math.random() * 1296 | 0).toString(36), n: n || (b ? 'My border' : 'My picture'), url: cv.toDataURL('image/jpeg', 0.86), asp: cv.width / cv.height, b: b ? 1 : 0 };
   OWN.push(o); const kept = picDB && await picStore('readwrite', s => s.put(o));
@@ -3291,10 +3298,10 @@ async function ownAdd(cv, n, b) {
 function dgDrop(k) {
   const isMk = !!MKS[k]; if (isMk) { delete MKS[k]; try { localStorage.setItem(MK8, JSON.stringify(MKS)); } catch {} }
   else { OWN = OWN.filter(o => o.k !== k); try { localStorage.setItem(OWN_KEY, JSON.stringify(OWN.filter(o => !picDB))); } catch {} if (picDB) picStore('readwrite', s => s.delete(k)); }
-  for (const s of Object.values(state)) { if (s && s.pic && s.pic.k === k) delete s.pic; if (s && s.inl && s.inl.pic === k) s.inl.pic = 'dolphin'; }
+  slabSync(); for (const s of Object.values(state)) { if (s && s.k === 'sl' + k) s.k = 'statuario'; if (s && s.pic && s.pic.k === k) delete s.pic; if (s && s.inl && s.inl.pic === k) s.inl.pic = 'dolphin'; }
   dgAgain();
 }
-const dgAgain = () => { Promise.all(RM.surfaces.filter(s => dgCan(s.k)).map(s => applySurface(s.k, { instant: true }))).then(() => setTimeout(updateEnv, 120)); renderOpts(); renderEst(); writeHash(); };
+const dgAgain = () => { Promise.all(RM.surfaces.map(s => applySurface(s.k, { instant: true }))).then(() => setTimeout(updateEnv, 120)); renderSurfs(); renderCats(); renderGrid(); renderOpts(); renderEst(); writeHash(); };
 const mkOf = p => p && (MKS[p.k] || p.mk);                // a design made here, or one that came inside a link or a saved design
 const dgKind = p => !DMK || !p || !p.k ? '' : Object.hasOwn(DMK.ART, p.k) ? 'art' : Object.hasOwn(DMK.SETS, p.k) ? 'set' : /^mk/.test(p.k) ? (mkOf(p) && DMK.clean(mkOf(p).d) ? 'mk' : '') : picOK(p.k) ? 'pic' : '';
 const dgName = p => { const t = dgKind(p); return t === 'art' ? DMK.ART[p.k].n : t === 'set' ? DMK.SETS[p.k][0] : t === 'mk' ? String(mkOf(p).n || 'My design').replace(/[<>&"]/g, '') : t ? picName(p.k) : ''; };
@@ -3545,6 +3552,7 @@ function dgHTML() {
     if (kind) {
       const P = I.P || {}, fix = kind === 'mk' || kind === 'set', grow = P.grow, t = dgTile(kind === 'set' && !p.z ? { ...p, z: '1x1.5' } : p, cur), L = fix || !p.n ? [] : DMK.picShapes(p.n, t.tw, t.th, dgAsp(p));
       b += `<p class="fintip dgnow"><b>${dgName(p)}</b>${P.tiles ? `: ${P.tiles} picture tiles${P.full || grow ? '' : ` in ${P.count} picture${P.count > 1 ? 's' : ''}, ${P.C} across × ${P.R} high`}` : ''}. ${P.none ? '<span class="warn">These tiles are too big for this place. Choose a smaller tile or fewer tiles.</span>' : P.small ? '<span class="warn">There is no space for that many tiles, so a smaller set is shown.</span>' : ''}</p>`;
+      if (ownOf(p.k) && !ownOf(p.k).b) b += `<button class="dged slabb" data-slabof="${p.k}">Lay it as real slabs: 2 or 4 slabs, one design</button>`;
       if (kind !== 'mk' || !MKS[p.k]) b += '<button class="dged" data-dgedit>Edit this design: change each tile</button>';
       if (kind !== 'set') b += dgPal('pc', p.k, p.c); if (!fix) b += `<div class="lbl">Tiles in one picture</div>` + dgChips('pn', [...DGN.map(n => [n, n]), [0, fl ? 'Whole floor' : 'Whole ' + (sp ? 'dado' : 'wall')]], p.n);
       if (L.length > 1) b += `<div class="lbl">Shape (across × high)</div><div class="ico">${L.map(([c, r], i) => `<button data-dg="psh" data-v="${i}" class="${(L[p.sh] ? p.sh : 0) === i ? 'on' : ''}">${DMK.shapeIcon(c, r, t.tw, t.th)}<span>${c} × ${r}</span></button>`).join('')}</div>`;
@@ -3644,9 +3652,9 @@ window.__dg = { next(d = 1) {
   if (!dgCan(cur)) return toast('Pick a wall, the kitchen tiles or the floor first'); const st = state[cur];
   if (cur === 'floor') { const L = Object.keys(DMK.INLT).filter(k => !/^pic/.test(k)); openAcc = 'inl'; const k = L[(L.indexOf(inOf(st).type) + d + L.length) % L.length]; dgSet('it', k); toast(k ? 'Floor design: ' + DMK.INLT[k] : 'No floor design'); return; }
   const L = ['', ...Object.keys(DMK.SETS).slice(0, 9), ...Object.keys(MKS), ...Object.keys(DMK.ART), ...Object.keys(PICS).filter(k => /^[gh]/.test(k))], k = L[(Math.max(0, L.indexOf(dgKind(st.pic) ? st.pic.k : '')) + d + L.length) % L.length]; openAcc = 'pic'; dgSet('pk', k); toast(k ? dgName({ k }) : 'No picture tiles');
-}, info: () => dgInfo, height: d => hzNext(d), scan: dgScan, plan: dgPlan,
+}, info: () => dgInfo, height: d => hzNext(d), join: d => joinNext(d), scan: dgScan, plan: dgPlan,
   owned: s => [...new Set(JSON.stringify(s).match(/own[0-9a-z]{8,}/g) || [])].map(ownOf).filter(Boolean),      // the photos a saved design needs on another device
-  async take(L, keep) { for (const o of L || []) if (o && /^own[0-9a-z]+$/.test(o.k) && !ownOf(o.k) && /^(data:image\/|https?:|\.\.\/)/.test(o.url)) { const q = { k: o.k, n: String(o.n || 'Picture').replace(/[<>&"]/g, ''), url: o.url, asp: +o.asp || 1, b: o.b ? 1 : 0 }; OWN.push(q); if (keep && picDB) await picStore('readwrite', s => s.put(q)); } } };
+  async take(L, keep) { for (const o of L || []) if (o && /^own[0-9a-z]+$/.test(o.k) && !ownOf(o.k) && /^(data:image\/|https?:|\.\.\/)/.test(o.url)) { const q = { k: o.k, n: String(o.n || 'Picture').replace(/[<>&"]/g, ''), url: o.url, asp: +o.asp || 1, b: o.b ? 1 : 0 }; if (o.s) { q.s = 1; if (/^data:image\//.test(o.th)) q.th = o.th; if (Array.isArray(o.avg)) q.avg = o.avg.slice(0, 3).map(Number); } OWN.push(q); slabSync(); if (keep && picDB) await picStore('readwrite', s => s.put(q)); } } };
 
 /* ---- the designer box at the top of the options */
 const dzChip = (key, v, n, on) => `<button data-dz="${key}" data-v="${v}" class="${on ? 'on' : ''}">${n}</button>`;
@@ -3941,7 +3949,7 @@ function paintName(h) {                                                         
   try { const a = c(h); for (const k in PNAME) { const b = c(k), d = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2; if (d < bd) { bd = d; best = PNAME[k]; } } } catch {}
   return best;
 }
-function itemName(st) { return st.mode === 'paint' ? paintName(st.paint) + ' paint' : (IK[st.k] || {}).n || st.k; }
+function itemName(st) { return st.mode === 'paint' ? paintName(st.paint) + ' paint' : (IK[st.k] || {}).n || (/^slown/.test(st.k) ? 'Own slab (photo not on this device)' : st.k); }
 function info(sf, st) {
   if (st.mode === 'paint') return [FIN_PAINT[st.f]?.n || 'Matt', 'paint'].join(' ');
   const it = IK[st.k] || {}, parts = [it.cat, (finFor(st)[st.f] || {}).n];
@@ -3983,8 +3991,8 @@ function renderGrid() {
   const allowed = new Set(catsFor(sf));
   const list = ITEMS.filter(s => (pick || allowed.has(s.cat)) && (cat === 'All' || cat === 'Paint' || s.cat === cat) && (!q || ((NO(s.k) || '') + ' ' + s.n + ' ' + s.cat).toLowerCase().includes(q)));
   const sel = pick ? st.k2 : st.mode === 'paint' ? null : st.k;
-  g.innerHTML = list.length ? list.map(s => `<button class="st ${s.k === sel ? 'on' : ''}" data-k="${s.k}" title="${s.n}"><div class="im" style="background-image:${thumb(s.k)}"><span class="ld"></span>${NO(s.k) ? `<span class="no">${NO(s.k)}</span>` : ''}</div><b>${s.n}</b><small>${s.cat}</small></button>`).join('')
-    : `<div class="empty">Nothing matches “${q}”.<br>Try another name or clear the search.</div>`;
+  g.innerHTML = slabRow() + (list.length ? list.map(s => `<button class="st ${s.k === sel ? 'on' : ''}" data-k="${s.k}" title="${s.n}"><div class="im" style="background-image:${thumb(s.k)}"><span class="ld"></span>${NO(s.k) ? `<span class="no">${NO(s.k)}</span>` : ''}</div><b>${s.n}</b><small>${s.cat}</small></button>`).join('')
+    : `<div class="empty">Nothing matches “${q}”.<br>Try another name or clear the search.</div>`); joinWire(g);
   g.querySelectorAll('.st').forEach(b => b.onclick = async () => {
     const k = b.dataset.k, s = state[cur];
     if (pick ? s.k2 === k : (s.mode !== 'paint' && s.k === k)) return;
@@ -4026,9 +4034,9 @@ function renderOpts() {
   if (st.mode !== 'paint') {
     const L = layoutOf(sf, st), tiles = L.L.w < 0.5, sizes = sizesFor(sf);
     h += acc('vein', 'Vein direction', st.vein ? 'Across' : 'Along', chipRow('vein', [[0, 'Along'], [1, 'Across']], st.vein));
-    h += '<div class="ogrp">Size &amp; laying</div>';
+    h += '<div class="ogrp">Size &amp; laying</div>' + joinHTML(sf, st);
     if (sizes.length > 1) h += acc('size', sf.type === 'wall' ? 'Size & layout' : 'Size', info(sf, st).split(' · ').slice(2, 3).join('') || '',
-      chipRow('size', sizes, st.size) + (st.size === 'c' ? `<div class="cust"><input type="number" min="5" max="400" id="cw" value="${st.cw}"> × <input type="number" min="5" max="400" id="ch" value="${st.ch}"> cm</div>` : ''));
+      chipRow('size', sizes.filter(x => !(x[0] in JOINM)), st.size) + (st.size === 'c' ? `<div class="cust"><input type="number" min="5" max="400" id="cw" value="${st.cw}"> × <input type="number" min="5" max="400" id="ch" value="${st.ch}"> cm</div>` : ''));
     if (tiles) h += acc('pat', 'Laying pattern', PATS[st.pat], chipRow('pat', PATS.map((n, i) => [i, n]), st.pat));
     if (L.L.w < 1.5) h += acc('joint', 'Joints', st.gw ? st.gw + ' mm · ' + (GROUT.find(g => g[0] === st.gc) || [0, 'your colour'])[1] : 'No joint',
       `<div class="lbl">Width</div>` + chipRow('gw', [[0, 'No joint'], [1, '1 mm'], [1.5, '1.5 mm'], [2, '2 mm'], [3, '3 mm'], [5, '5 mm'], [8, '8 mm']], st.gw) +
@@ -4048,7 +4056,7 @@ function renderOpts() {
   }
   const sr = srHTML(); if (sr) h += '<div class="ogrp">Railing</div>' + sr;
   h = h.replace(/<div class="ogrp">[^<]*<\/div>(?=<div class="ogrp">|$)/g, '');           // no empty headings
-  el.innerHTML = h; wireDesigns(el);
+  el.innerHTML = h; wireDesigns(el); joinWire(el);
   el.querySelectorAll('.acc>button').forEach(b => b.onclick = () => { const a = b.parentElement.dataset.a; openAcc = openAcc === a ? null : a; el.querySelectorAll('.acc').forEach(x => x.classList.toggle('open', x.dataset.a === openAcc)); if (/^(pic|inl)$/.test(openAcc)) { const y = $('#dScroll').scrollTop; renderOpts(); $('#dScroll').scrollTop = y; } });
   const num = v => isNaN(+v) ? v : +v;
   const map = { f: 'f', size: 'size', pat: 'pat', vein: 'vein', gw: 'gw', mix: 'mix', border: 'border', med: 'med', dado: 'dado', dband: 'dband', low: 'low' };
@@ -4103,7 +4111,7 @@ function qtyOf(sf, st, here = true) {
   if (sf.k === 'rail' && here && liveCount.rail) txt += ` · ${liveCount.rail} railing pillars`;
   else if (sf.k === 'pillar' && here && liveCount.pillar) txt += ` · ${liveCount.pillar} pillars`;
   else if (L.L.w < 0.5) { const n = Math.ceil(A * w / (L.L.x * L.L.y)); txt += ` · about ${n} tiles`; }
-  else { const n = Math.ceil(A * w / (2.8 * 1.6)); txt += ` · about ${n} slab${n > 1 ? 's' : ''}`; }
+  else { const S = L.S || [SLW, SLH], n = Math.ceil(A * w / (S[0] * S[1])); txt += ` · about ${n} slab${n > 1 ? 's' : ''}${L.S ? ` of ${(S[1] / FT).toFixed(1)} × ${(S[0] / FT).toFixed(1)} ft` : ''}`; }
   return { sqft: sqft * w, txt, rk: st.k };
 }
 function renderEst() {
@@ -4340,6 +4348,72 @@ const unb64 = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/
 function hashStr() { return `r=${roomId}&m=${night}&v=${view || ''}&d=${b64(JSON.stringify(state))}`; }
 function shareURL() { return location.href.split('#')[0] + '#' + hashStr(); }
 let hashT;
+/* ---- the shop's own slab photo as a real stone: laid in its real size, and two or four slabs joined into one design (as in Design 7).
+   A photo own… is the stone slown…; it works on every surface, and saved designs carry the photo with them. */
+const JOIN = { slabs: 'Normal', bm: '2 slabs, one design', '4way': '4 slabs, one design', slip: 'Same way (slip match)' }, JOINM = { bm: 0, slip: 1, '4way': 2, slabs: 3 }, SLW = 1.6, SLH = 2.8;
+const joinCan = sf => sf && (sf.type === 'floor' || sf.type === 'wall') && sizesFor(sf).some(s => s[0] === 'bm');
+function joinIcon(m) {
+  const one = '<path d="M2 24C7 18 4 11 12 8S17 3 19 1"/><path d="M3 12C6 14 9 21 18 23"/>', g = (x, y, a, b) => `<g transform="translate(${x} ${y}) scale(${a} ${b})">${one}</g>`, four = m === '4way', H = four ? 52 : 26;
+  return `<svg viewBox="0 0 42 ${H}" fill="none" stroke="#8a7a5c" stroke-width="1.6" aria-hidden="true"><rect x=".5" y=".5" width="41" height="${H - 1}" fill="#f3efe6" stroke="#4d5a55" stroke-width="1"/>${g(0, 0, 1, 1)}${m === 'slip' ? g(21, 0, 1, 1) : m === 'slabs' ? g(42, 26, -1, -1) : g(42, 0, -1, 1)}${four ? g(0, 52, 1, -1) + g(42, 52, -1, -1) + '<path d="M0 26H42" stroke="#4d5a55" stroke-width="1"/>' : ''}<path d="M21 0V${H}" stroke="#4d5a55" stroke-width="1"/></svg>`;
+}
+function slabSync() {                                     // the photos of this device as stones; only those added as slabs show in the list
+  for (const o of OWN) {
+    if (o.b) continue; const k = 'sl' + o.k, a = +o.asp || 1, it = IK[k] ||= { k, f: 'Marble', cat: 'My slabs', kind: 'vein', slab: 1 };
+    Object.assign(it, { n: o.n === 'My picture' ? 'My slab' : o.n, url: o.th || o.url, asp: a > 1 ? 1 / a : a, avg: o.avg || [.7, .7, .7] });
+    if (o.s && !ITEMS.includes(it)) ITEMS.push(it);
+  }
+  for (let i = ITEMS.length; i--;) if (ITEMS[i].slab && !ownOf(ITEMS[i].k.slice(2))) { delete IK[ITEMS[i].k]; delete texCache[ITEMS[i].k]; ITEMS.splice(i, 1); }
+}
+const slabImg = async o => { const im = new Image(); if (!/^data:/.test(o.url)) im.crossOrigin = 'anonymous'; im.src = o.url; await im.decode(); return im; };
+async function slabTex(k) {                               // the whole slab in the middle of a square picture, mirrored at its sides so that it also runs on without a cut
+  const o = ownOf(k.slice(2)), im = await slabImg(o), turn = im.naturalWidth > im.naturalHeight, w = turn ? im.naturalHeight : im.naturalWidth, h = turn ? im.naturalWidth : im.naturalHeight;
+  const N = Math.min(MOB ? 1024 : 2048, Math.max(512, h)), W = N * w / h, c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = N; g.imageSmoothingQuality = 'high';
+  const m = Math.ceil((N - W) / 2 / W);
+  for (let i = -m; i <= m; i++) { g.save(); g.translate(N / 2 + i * W, N / 2); if (i % 2) g.scale(-1, 1); if (turn) g.rotate(Math.PI / 2); const a = turn ? N : W, b = turn ? W : N; g.drawImage(im, -a / 2 - .5, -b / 2, a + 1, b); g.restore(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  try {                                                   // the room's warm light takes the colour out of green and blue veins: this keeps them as in the photo
+    const D = g.getImageData(0, 0, N, N), d = D.data;
+    for (let i = 0; i < d.length; i += 4) { const r = d[i], G = d[i + 1], b = d[i + 2], y = .2126 * r + .7152 * G + .0722 * b, q = Math.min(1, Math.max(0, (Math.max(G, b) - r - 3) / 16)), z = 1.15 + q * 1.05, l = 1.04 + q * .08; d[i] = (y + (r - y) * z) * l; d[i + 1] = (y + (G - y) * z) * l; d[i + 2] = (y + (b - y) * z) * l; }
+    g.putImageData(D, 0, 0);
+  } catch {}
+  return t;
+}
+async function slabMake(key) {                            // a photo of this device becomes a slab in the list
+  const o = ownOf(key); if (!o) return '';
+  if (!o.th || !o.avg) try {
+    const im = await slabImg(o), c = document.createElement('canvas'), k = 260 / Math.max(im.naturalWidth, im.naturalHeight), g = c.getContext('2d', { willReadFrequently: true });
+    c.width = Math.max(8, Math.round(im.naturalWidth * k)); c.height = Math.max(8, Math.round(im.naturalHeight * k)); g.drawImage(im, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height).data, s = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let j = 0; j < 3; j++) s[j] += d[i + j];
+    o.avg = s.map(v => +(v / (d.length / 4) / 255).toFixed(3)); o.th = c.toDataURL('image/jpeg', .82);
+  } catch (e) { console.warn('slab photo', e); }
+  o.s = 1; slabSync(); if (picDB) await picStore('readwrite', s => s.put(o)); return 'sl' + key;
+}
+async function slabLay(key, on = cur) {                   // put it on the surface: two slabs, one design, to start with
+  const k = await slabMake(key), sf = SF(on), st = state[on]; if (!k || !st) return; await itemTex(k);
+  st.mode = 'stone'; st.k = k; if (!FIN_STONE[st.f]) st.f = 'p'; delete st.pic; st.mix = 0;
+  if (joinCan(sf)) { if (!(st.size in JOINM)) st.gw = 0; st.size = 'bm'; }
+  openAcc = 'join'; if (cat === 'Paint') cat = 'All'; if (on === cur) { changed(); renderCats(); } else applySurface(on);
+  toast(joinCan(sf) ? 'Your slab is laid in its real size: 2 slabs, one design' : 'Your slab is laid');
+}
+const slabAdd = tab => DMK.pick({ tab, max: 2048, ok: 'Use this slab', done: async (cv, n) => { const on = cur, k = await ownAdd(cv, n || 'My slab', 0); await slabLay(k, on); } });
+const slabRow = () => !DMK || pick || SF(cur).type === 'paint' ? '' : `<div class="myslab"><b>Your own slab photo</b><small>It becomes a stone for the floor, walls and counters</small><div>${[['camera', 'Camera'], ['photo', 'Photo'], ['pdf', 'PDF']].map(([t, n]) => `<button data-slab="${t}">${n}</button>`).join('')}</div></div>`;
+function joinHTML(sf, st) {
+  const it = IK[st.k] || {}; if (!joinCan(sf) || it.fit) return ''; const on = st.size in JOINM, L = layoutOf(sf, st), f = x => +(x / FT).toFixed(1);
+  return `<div class="joinb"><div class="lbl">Join slabs into one design</div><div class="ico">${Object.entries(JOIN).map(([k, n]) => `<button data-join="${k}" class="${st.size === k ? 'on' : ''}">${joinIcon(k)}<span>${n}</span></button>`).join('')}</div>`
+    + (on ? `<div class="lbl">Length of one slab</div><div class="chips">${[0, 6, 7, 8, 9, 10, 11].map(v => `<button data-sll="${v}" class="${(st.sl || 0) === v ? 'on' : ''}">${v ? v + ' ft' : 'Standard'}</button>`).join('')}</div><p class="fintip">One slab is ${f(L.S[1])} × ${f(L.S[0])} ft. ${{ slabs: 'Every second slab is turned round.', bm: 'The next slab is turned like the page of a book, so the veins meet in the middle.', '4way': 'Four slabs meet in the middle and make one big design.', slip: 'Every slab lies the same way round, in the order it was cut.' }[st.size]}</p>` : '<p class="fintip">Tap one to lay whole slabs in place of tiles. The veins then run from slab to slab.</p>')
+    + (it.slab ? `<div class="chips mt"><button data-dgdrop="${st.k.slice(2)}">Delete this slab photo</button></div>` : '') + '</div>';
+}
+function joinSet(k) { const st = state[cur]; if (!(st.size in JOINM)) st.gw = 0; st.size = k; const y = $('#dScroll').scrollTop; changed(); $('#dScroll').scrollTop = y; }
+function joinWire(el) {
+  el.querySelectorAll('[data-join]').forEach(b => b.onclick = () => joinSet(b.dataset.join));
+  el.querySelectorAll('[data-sll]').forEach(b => b.onclick = () => { state[cur].sl = +b.dataset.sll; const y = $('#dScroll').scrollTop; changed(); $('#dScroll').scrollTop = y; });
+  el.querySelectorAll('[data-slab]').forEach(b => b.onclick = () => slabAdd(b.dataset.slab));
+  el.querySelectorAll('[data-slabof]').forEach(b => b.onclick = () => slabLay(b.dataset.slabof));
+}
+function joinNext(d = 1) {                                // key J
+  const sf = SF(cur), st = state[cur]; if (!joinCan(sf) || st.mode === 'paint' || (IK[st.k] || {}).fit) return toast('Pick a floor or a wall with stone first');
+  const L = Object.keys(JOIN), i = L.indexOf(st.size), k = L[i < 0 ? 1 : (i + d + L.length) % L.length]; joinSet(k); toast(JOIN[k]);
+}
 function writeHash() { if (window.Showcase && roomId && !TVSHOW) Showcase.mark(roomId, state); if (ART || TVSHOW || !roomId) return; clearTimeout(hashT); hashT = setTimeout(() => history.replaceState(null, '', '#' + hashStr()), 300); }
 function readHash() {
   const P = new URLSearchParams(location.hash.slice(1)); let id = null;
@@ -4378,7 +4452,7 @@ async function init() {
   await Promise.all([
     track(loadTex('view/day.jpg', { nomip: true }).then(t => sky.material.uniforms.tDay.value = t), 'Garden view'),
     track(loadTex('view/night.jpg', { nomip: true }).then(t => sky.material.uniforms.tNight.value = t), 'Evening sky')]);
-  bindUI(); await ownReady;
+  bindUI(); await ownReady; slabSync();
   await loadRoom(id, true);
   $('#loader').classList.add('gone');
   setTimeout(() => $('#hint').classList.add('gone'), SHOT ? 0 : 7000);

@@ -180,9 +180,7 @@ def shop_studio(s):
         ("'https://wa.me/?text=' + encodeURIComponent('Hello Unique Marble & Granite, I", "'https://wa.me/' + UMC.phone + '?text=' + encodeURIComponent('Hello ' + UMC.name + ', I", 1),
         ("function asset(rel) {\n", "function asset(rel) {\n  if (/^(data:|https?:)/.test(rel)) return Promise.resolve(rel);          // the shop's own slab photo\n", 1),
         ("ITEMS.push({ ...s, cat: s.f, img: 'stones/' + s.k + '.jpg', th: 'thumbs/' + s.k + '.jpg' });", "ITEMS.push({ ...s, cat: s.f, img: s.url || 'stones/' + s.k + '.jpg', th: s.url || 'thumbs/' + s.k + '.jpg' });", 1),
-        ("const thumb = k => IK[k] ? `url(assets/${IK[k].th})` : 'none';", "const thumb = k => IK[k] ? `url(${IK[k].url || 'assets/' + IK[k].th})` : 'none';", 1),
         ("{ n: v.n, p: B2T(...v.p), t: B2T(...v.t) }]));", "{ n: v.n, p: B2T(...v.p), t: B2T(...v.t) }]));\n  if (RM.room === 'living' && VIEWS.overview) VIEWS.overview.p.z -= 0.25;          // this camera stood inside the bookshelf", 1),
-        ("'assets/' + ((IK[state[sf.k].k] || {}).th || '')", "thumb(state[sf.k].k).slice(4, -1)", 1),
     ], 'Design 8')
 
 
