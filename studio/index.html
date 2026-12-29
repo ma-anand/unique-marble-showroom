@@ -603,7 +603,7 @@ const HASH = `
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`;
 const STONE_PARS = `
 uniform sampler2D map2;
-uniform vec4 uLay, uPat, uMat2, uSplit, uRoom;
+uniform vec4 uLay, uPat, uMat2, uSplit, uRoom; uniform vec2 uGap;
 uniform vec3 uGroutC, uPaintC, uPattiC;
 uniform vec2 uOrg;
 uniform float uGlow, uSweep;
@@ -696,6 +696,7 @@ const STONE_MAP = `
     if (m.y > uSplit.x + uSplit.y) paintAmt = 1.0;
     else if (m.y > uSplit.x) { col = textureGrad(map2, m / a2, dmx / a2, dmy / a2); joint = 0.0; }
   }
+  if (uGap.y > 0.0 && m.y > uGap.x && m.y < uGap.y) { paintAmt = 1.0; joint = 0.0; }
   if (uSplit.z > 0.5) { paintAmt = 1.0; joint = 0.0; }
   col.rgb = mix(col.rgb, uGroutC, joint);
   col.rgb = mix(col.rgb, uPaintC, paintAmt);
@@ -1014,7 +1015,7 @@ function stoneMaterial(sf) {
   const u = {
     map2: { value: WHITE }, uGlow: { value: 0 }, uSweep: { value: 0 },
     uLay: { value: new THREE.Vector4(1, 1, 1, 2) }, uPat: { value: new THREE.Vector4() }, uMat2: { value: new THREE.Vector4(1, 0, 0, 0) },
-    uSplit: { value: new THREE.Vector4(0, 0, 0, 0.9) }, uRoom: { value: new THREE.Vector4() }, uOrg: { value: new THREE.Vector2() },
+    uSplit: { value: new THREE.Vector4(0, 0, 0, 0.9) }, uGap: { value: new THREE.Vector2() }, uRoom: { value: new THREE.Vector4() }, uOrg: { value: new THREE.Vector2() },
     uGroutC: { value: new THREE.Color() }, uPaintC: { value: new THREE.Color() }, uPattiC: { value: new THREE.Color() },
   };
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0, map: WHITE });
@@ -1394,7 +1395,7 @@ async function applySurfaceNow(k, o = {}) {
   if (fade) holdFrame();
   const fin = finFor(st)[st.f] || Object.values(finFor(st))[0];
   if (paint) {
-    S.mat.map = WHITE; u.uLay.value.set(1, 1, 1, 2); u.uPat.value.set(0, 0, 0, 0); u.uSplit.value.set(0, 0, 1, fin.r); u.uMat2.value.set(1, 0, 0, 0);
+    S.mat.map = WHITE; u.uLay.value.set(1, 1, 1, 2); u.uPat.value.set(0, 0, 0, 0); u.uSplit.value.set(0, 0, 1, fin.r); u.uGap.value.set(0, 0); u.uMat2.value.set(1, 0, 0, 0);
     u.uPaintC.value.set(st.paint); S.mat.roughness = fin.r;
   } else {
     const L = layoutOf(sf, st);
@@ -1411,6 +1412,7 @@ async function applySurfaceNow(k, o = {}) {
     u.uPattiC.value.set(st.pc);
     const wall = sf.type === 'wall';
     u.uSplit.value.set(wall && st.dado && k !== 'splash' ? st.dado / 100 : 0, wall && st.dado && k !== 'splash' ? st.dband / 100 : 0, 0, 0.9);
+    const gp = wall ? hzGap(k, st, b) : null; if (gp) u.uGap.value.set(gp[0], gp[1]); else u.uGap.value.set(0, 0);
     u.uPaintC.value.set(st.dpaint);
     S.mat.roughness = fin.r;
     if (isF) { reflU.uReflAmt.value = fin.refl; reflU.uReflLod.value = fin.lod; }
@@ -3364,22 +3366,37 @@ function dgPlan(k, st, q, S = dgScan(k)) {
 }
 const gapOf = (h, z) => { const a = clampN(z.ef || (h - z.eg) / 2, 0, Math.max(0, h - .25)); return [a, Math.min(h, a + z.eg)]; };        // in feet from where the tiles start
 const HZH = [[2, '2 ft'], [3, '3 ft'], [4, '4 ft'], [5, '5 ft'], [0, 'Full wall']], HZG = [[0, 'No gap'], [.5, '6 inch'], [1, '1 ft'], [1.5, '1½ ft'], [2, '2 ft'], [3, '3 ft']], HZF = [[0, 'In the middle'], [1, '1 ft up'], [2, '2 ft up'], [3, '3 ft up'], [4, '4 ft up']];
+const HZB = [[2, '2 ft'], [3, '3 ft'], [4, '4 ft'], [5, '5 ft'], [7, '7 ft'], [0, 'Full wall']], hzBath = [['3 ft', 3, 0], ['5 ft', 5, 0], ['7 ft', 7, 0], ['Full wall', 0, 0], ['Full, gap between', 0, 2]];
+const hzL = k => isBath(k) ? hzBath : hzLooks;
 const hzLooks = [['2 ft', 2, 0], ['3 ft', 3, 0], ['5 ft', 5, 0], ['Full wall', 0, 0], ['Full, gap between', 0, 2]];
 const hzIcon = (ht, eg) => { const y = ht ? 40 - ht * 5 : 5, g = eg ? '<rect x="4" y="18" width="38" height="9" fill="#f3efe6"/>' : ''; return `<svg viewBox="0 0 46 46" aria-hidden="true"><rect x="3" y="4" width="40" height="38" rx="2" fill="#f3efe6" stroke="currentColor" stroke-opacity=".35"/><rect x="4" y="${y}" width="38" height="${35 - y}" fill="#6f9fb8"/><path d="M4 ${y + 5}h38M13 ${y}V35M23 ${y}V35M33 ${y}V35" stroke="#fff" stroke-width=".8" opacity=".7"/>${g}<rect x="2" y="35" width="42" height="3" fill="#2b2a28"/></svg>`; };
 /* the kitchen tiles themselves: st.dado = top in cm from the floor (0 = 2 ft over the slab, 300 = ceiling), st.eg and st.ef as above */
 const spFt = st => +st.dado === 300 ? 0 : st.dado ? Math.round((st.dado / 100 - (slabY() || .9)) / FT) : 2, spCm = ft => ft === 0 ? 300 : ft === 2 ? 0 : Math.round(((slabY() || .9) + ft * FT) * 100);
-const hzNow = k => { const st = state[k]; return k === 'splash' ? { ht: spFt(st), eg: +st.eg || 0, ef: +st.ef || 0 } : hzOf(k, st); };
-function hzSet(k, o) { const st = state[k]; if (k === 'splash') { if ('ht' in o) st.dado = spCm(o.ht); if ('eg' in o) st.eg = o.eg; if ('ef' in o) st.ef = o.ef; } else st.hz = { ...hzOf(k, st), ...o }; }
+/* bathroom walls: the height is for all the tiles of the wall, plain ones too: st.dado = top in cm (0 = full), above it and in the empty part the wall colour.
+   With hz.keep only the picture tiles stop there and the wall's own tile goes on. */
+const isBath = k => RM && RM.room === 'bathroom' && /^wall_/.test(k), hzKeep = (k, st) => !!dgKind(st.pic) && (st.mode === 'paint' || !!(st.hz && st.hz.keep));
+const hzOn = k => k === 'splash' || (/^wall_/.test(k) && !!(dgKind(state[k].pic) || (isBath(k) && state[k].mode !== 'paint')));
+function hzGap(k, st, b) { if (!isBath(k) || st.mode === 'paint' || hzKeep(k, st) || !st.hz || !st.hz.eg) return null; const h = (st.dado ? Math.min(st.dado / 100, b[3]) - b[1] : b[3] - b[1]) / FT; return gapOf(h, hzOf(k, st)).map(v => b[1] + v * FT); }      // in metres, for the shader
+function hzPart(sf, st, here) {                            // how much of a wall is tiled, for the estimate
+  if (sf.type !== 'wall' || sf.k === 'splash' || st.mode === 'paint') return 1; const H = here && surfBounds[sf.k] ? surfBounds[sf.k][3] - surfBounds[sf.k][1] : 2.7, top = st.dado ? Math.min(H, st.dado / 100) : H, z = st.hz || {};
+  let h = top; if (/^bathroom/.test((here && RM.room) || '') && z.eg && !hzKeep(sf.k, st)) { const g = gapOf(top / FT, { ef: 0, ...z }); h -= (g[1] - g[0]) * FT; } return Math.max(.02, h / H);
+}
+const hzNow = k => { const st = state[k]; if (isBath(k)) { const z = hzOf(k, st); return hzKeep(k, st) || (!st.dado && z.ht) ? { ...z, keep: 1 } : { ...z, ht: st.dado ? Math.round(st.dado / 30.48) : 0, keep: 0 }; } return k === 'splash' ? { ht: spFt(st), eg: +st.eg || 0, ef: +st.ef || 0 } : hzOf(k, st); };
+function hzSet(k, o) { const st = state[k]; if (k === 'splash') { if ('ht' in o) st.dado = spCm(o.ht); if ('eg' in o) st.eg = o.eg; if ('ef' in o) st.ef = o.ef; } else if (isBath(k)) {
+    const z = { ...hzNow(k), ...o }; if (st.mode === 'paint') z.keep = 1; st.hz = { fr: 'floor', ht: z.keep ? z.ht : 0, eg: z.eg, ef: z.ef, keep: z.keep }; st.dado = z.keep ? 0 : Math.round(z.ht * 30.48); } else st.hz = { ...hzOf(k, st), ...o }; }
 function hzHTML(k) {
-  const sp = k === 'splash', z = hzNow(k), slab = sp || z.fr === 'slab', ic = hzLooks.map(([n, ht, eg]) => `<button data-hzl="${ht},${eg}" class="${z.ht === ht && !!z.eg === !!eg ? 'on' : ''}">${hzIcon(ht, eg)}<span>${n}</span></button>`).join('');
+  const sp = k === 'splash', z = hzNow(k), slab = sp || z.fr === 'slab', bath = isBath(k), pc = !!dgKind(state[k].pic), ic = hzL(k).map(([n, ht, eg]) => `<button data-hzl="${ht},${eg}" class="${z.ht === ht && !!z.eg === !!eg ? 'on' : ''}">${hzIcon(ht, eg)}<span>${n}</span></button>`).join('');
   const name = (z.ht ? z.ht + ' ft' : 'Full wall') + (slab ? ' above the slab' : ' from the floor') + (z.eg ? ' · gap' : '');
-  return `<div class="ogrp">Tile height</div><div class="ico hz">${ic}</div>` + acc('hz', 'Height and gap', name,
-    `<div class="lbl">${slab ? 'Height above the slab' : 'Height'}</div>` + dgChips('hzht', HZH, z.ht) + `<div class="lbl">Empty part between the tiles</div>` + dgChips('hzeg', HZG, z.eg) + (z.eg ? `<div class="lbl">Where the empty part starts</div>` + dgChips('hzef', HZF, z.ef) + '<p class="fintip">The wall colour shows in the empty part.</p>' : '')
+  return `<div class="ogrp">Tile height</div><div class="ico hz">${ic}</div>` + (bath && wallKeys().length > 1 ? '<button class="dged" data-hzall>Same height on all the walls</button>' : '') + acc('hz', 'Height and gap', name,
+    `<div class="lbl">${slab ? 'Height above the slab' : 'Height'}</div>` + dgChips('hzht', bath ? HZB : HZH, z.ht) + `<div class="lbl">Empty part between the tiles</div>` + dgChips('hzeg', HZG, z.eg) + (z.eg ? `<div class="lbl">Where the empty part starts</div>` + dgChips('hzef', HZF, z.ef) + (z.keep ? '' : '<p class="fintip">The wall colour shows in the empty part.</p>') : '')
+    + (bath && pc && state[k].mode !== 'paint' ? `<div class="lbl">Where there are no picture tiles</div>` + dgChips('hzkeep', [[0, 'Wall colour'], [1, 'Plain tiles go on']], z.keep) : '')
+    + (bath && !z.keep && (z.ht || z.eg) ? `<div class="lbl">Wall colour</div>` + swRow('dp', PAINTS.flatMap(([, l]) => l.map(([n, x]) => [x, n])), state[k].dpaint) : '')
+    + (bath && !z.keep && z.ht ? `<div class="lbl">Border strip on top</div>` + chipRow('dband', [[0, 'None'], [5, '5 cm'], [8, '8 cm'], [15, '15 cm']], state[k].dband) + (state[k].dband ? secondBtn(state[k], 'Strip stone') : '') : '')
     + (sp ? `<div class="lbl">Below the slab</div>` + dgChips('hzlow', [[0, 'No tiles'], [1, 'Tiles too']], state[k].low || 0) : slabY() ? `<div class="lbl">Tiles start</div>` + dgChips('hzfr', [['slab', 'Above the slab'], ['floor', 'From the floor']], z.fr) : ''));
 }
 function hzNext(d) {                                       // key D
-  const k = cur === 'splash' || (/^wall_/.test(cur) && dgKind(state[cur].pic)) ? cur : RM.room === 'kitchen' && !kdOn() ? 'splash' : ''; if (!k) return toast(RM.room === 'kitchen' ? 'Choose a wall and its picture tiles first' : 'Choose a wall with picture tiles first');
-  if (cur !== k) selectSurf(k, true); const z = hzNow(k), i = hzLooks.findIndex(l => l[1] === z.ht && !!l[2] === !!z.eg), L = hzLooks[(i + d + hzLooks.length) % hzLooks.length]; hzSet(k, { ht: L[1], eg: L[2], ef: 0 }); dgSet(''); toast('Tile height: ' + L[0]);
+  const k = hzOn(cur) ? cur : RM.room === 'bathroom' ? 'wall_b' : RM.room === 'kitchen' && !kdOn() ? 'splash' : ''; if (!k) return toast(RM.room === 'kitchen' ? 'Choose a wall and its picture tiles first' : 'Choose a wall with picture tiles first');
+  if (cur !== k) selectSurf(k, true); const z = hzNow(k), Q = hzL(k), i = Q.findIndex(l => l[1] === z.ht && !!l[2] === !!z.eg), L = Q[(i + d + Q.length) % Q.length]; hzSet(k, { ht: L[1], eg: L[2], ef: 0 }); dgSet(''); toast('Tile height: ' + L[0]);
 }
 function dgPlan0(k, st, q, S) {
   const p = { ...DG0, ...(q || st.pic || {}) }, kind = dgKind(p); if (!S || !kind) return null;
@@ -3522,7 +3539,7 @@ function dgPics(key, on, none, sets) {
 }
 const dgPal = (key, k, c) => DMK.ART[k] && Object.hasOwn(DMK.ART, k) ? `<div class="lbl">Colours</div>` + dgChips(key, DMK.ART[k].pal.map(([n], i) => [i, n]), c || 0) : MKS[k] ? `<div class="chips mt"><button data-dgmk="${k}">Change this design</button><button data-dgdrop="${k}">Delete it</button></div>` : ownOf(k) ? `<div class="chips mt"><button data-dgdrop="${k}">Delete this picture</button></div>` : '';
 function dgHTML() {
-  if (!DMK || !dgCan(cur)) return ''; const st = state[cur], fl = cur === 'floor', sp = cur === 'splash', what = fl ? 'floor' : sp ? 'kitchen tiles' : 'wall', I = dgInfo[cur] || {}; let h = '<div class="ogrp">Designs</div>';
+  if (!DMK || !dgCan(cur)) return ''; const st = state[cur], fl = cur === 'floor', sp = cur === 'splash', what = fl ? 'floor' : sp ? 'kitchen tiles' : 'wall', I = dgInfo[cur] || {}; let h = (hzOn(cur) ? hzHTML(cur) : '') + '<div class="ogrp">Designs</div>';
   const p = { ...DG0, ...(st.pic || {}) }, kind = dgKind(p); let b = '';
   if (openAcc === 'pic') {
     if (kind) {
@@ -3542,7 +3559,7 @@ function dgHTML() {
     b += dgPics('pk', kind ? p.k : '', true, true);
     if (RM.room === 'kitchen' && kdOn() && !fl) b += '<p class="fintip">The platform design has its own backsplash; the pictures show on the wall above it.</p>';
   }
-  h += acc('pic', 'Picture tiles', kind ? dgName(p) : 'None', b); if (sp || (kind && /^wall_/.test(cur))) h += hzHTML(cur);
+  h += acc('pic', 'Picture tiles', kind ? dgName(p) : 'None', b);
   if (fl) {
     const B = bdOf(st), W = [[.5, '½ inch'], [1, '1 inch'], [2, '2 inch'], [3, '3 inch'], [4, '4 inch'], [6, '6 inch'], [9, '9 inch'], [12, '12 inch']];
     b = dgChips('bt', [['', 'None'], ['single', 'Single border'], ['double', 'Double border']], B.type);
@@ -3576,7 +3593,7 @@ function dgPicStart(k, key = cur, at) {                   // sensible first sett
 }
 function dgSet(key, v) {
   const st = state[cur], p = st.pic || {}, P = (dgInfo[cur] || {}).P || {}, n = +v, pic = o => { st.pic = { ...p, ...o }; delete st.pic.lk; }, bd = o => { st.bd = { ...bdOf(st), ...o }; st.border = 0; if (!st.bd.type) delete st.bd; }, il = o => { st.inl = { ...inOf(st), ...o }; st.med = 0; if (!st.inl.type) delete st.inl; }, two = () => v.split(',').map(Number);
-  if (key) ({ hzht: () => hzSet(cur, { ht: n }), hzeg: () => hzSet(cur, { eg: n }), hzef: () => hzSet(cur, { ef: n }), hzfr: () => hzSet(cur, { fr: v }), hzlow: () => { st.low = n; }, pk: () => { if (v) st.pic = dgPicStart(v); else delete st.pic; }, pc: () => pic({ c: n }), pn: () => pic({ n, sh: 0 }), psh: () => pic({ sh: n }), pz: () => pic({ z: v, sh: 0, mx: 0, my: 0 }), pu: () => pic({ up: !!n, sh: 0, mx: 0, my: 0 }), pat: () => pic({ at: v, mx: 0, my: 0 }), pcnt: () => pic({ cnt: n, mx: 0 }), pfl: () => pic({ fl: !!n }), pgm: () => pic({ my: n ? clampN((P.my || 0) - (P.A || 0) + n, -40, 40) : 0 }),
+  if (key) ({ hzht: () => hzSet(cur, { ht: n }), hzeg: () => hzSet(cur, { eg: n }), hzef: () => hzSet(cur, { ef: n }), hzfr: () => hzSet(cur, { fr: v }), hzkeep: () => hzSet(cur, { keep: n }), hzlow: () => { st.low = n; }, pk: () => { if (v) st.pic = dgPicStart(v); else delete st.pic; }, pc: () => pic({ c: n }), pn: () => pic({ n, sh: 0 }), psh: () => pic({ sh: n }), pz: () => pic({ z: v, sh: 0, mx: 0, my: 0 }), pu: () => pic({ up: !!n, sh: 0, mx: 0, my: 0 }), pat: () => pic({ at: v, mx: 0, my: 0 }), pcnt: () => pic({ cnt: n, mx: 0 }), pfl: () => pic({ fl: !!n }), pgm: () => pic({ my: n ? clampN((P.my || 0) - (P.A || 0) + n, -40, 40) : 0 }),
     pmv: () => { const [x, y] = two(); if (!x && !y) return pic({ mx: 0, my: 0 }); const [c, cm, r, rm] = P.lim || [0, 0, 0, 0]; pic({ mx: clampN((p.mx || 0) + x, -c, cm - c), my: clampN((p.my || 0) + y, -r, rm - r) }); },
     bt: () => bd({ type: v }), bk: () => bd({ k: v }), bw: () => bd({ w: n }), bg: () => bd({ gap: n }), bk2: () => bd({ k2: v }), bw2: () => bd({ w2: n }), bsp: () => bd({ sp: n }), bc: () => bd({ corner: v }), bck: () => bd({ ck: v }), bcs: () => bd({ cs: n }),
     it: () => il({ type: v }), ipk: () => il({ pic: v, pc: 0, mk: MKS[v] ? { n: MKS[v].n, d: MKS[v].d } : undefined }), ipc: () => il({ pc: n }), ic: () => il(Object.fromEntries(INC[n][1].map((k, i) => ['k' + (i + 1), k]))), k1: () => il({ k1: v }), k2: () => il({ k2: v }), k3: () => il({ k3: v }), k4: () => il({ k4: v }), id: () => il({ d: n }),
@@ -3588,6 +3605,7 @@ function wireDesigns(el) {
   el.querySelectorAll('[data-dg]').forEach(b => b.onclick = () => dgSet(b.dataset.dg, b.dataset.v));
   el.querySelectorAll('[data-dgedit]').forEach(b => b.onclick = dgEdit);
   el.querySelectorAll('[data-dgmk]').forEach(b => b.onclick = () => DMK.open(b.dataset.dgmk.length > 1 ? b.dataset.dgmk : ''));
+  el.querySelectorAll('[data-hzall]').forEach(b => b.onclick = () => { const s = state[cur], z = hzNow(cur); for (const k of wallKeys()) if (k !== cur && hzOn(k)) { hzSet(k, { ht: z.ht, eg: z.eg, ef: z.ef, keep: z.keep }); state[k].dpaint = s.dpaint; state[k].dband = s.dband; if (s.dband) state[k].k2 = s.k2 || 'marquina'; applySurface(k); } dgSet(''); toast('All the walls have this height now'); });
   el.querySelectorAll('[data-hzl]').forEach(b => b.onclick = () => { const [ht, eg] = b.dataset.hzl.split(',').map(Number); hzSet(cur, { ht, eg, ef: 0 }); dgSet(''); });
   el.querySelectorAll('[data-dgpick]').forEach(b => b.onclick = () => { const [key, tab] = b.dataset.dgpick.split('|'); DMK.host.addPic(k => dgSet(key, k), toast, { tab }); });
   el.querySelectorAll('[data-dgdrop]').forEach(b => b.onclick = () => { if (b.dataset.y) return dgDrop(b.dataset.dgdrop); b.dataset.y = 1; b.textContent = 'Tap again to delete'; setTimeout(() => { if (b.isConnected) { delete b.dataset.y; b.textContent = 'Delete'; } }, 3500); });
@@ -4023,7 +4041,7 @@ function renderOpts() {
       `<div class="lbl">Medallion in the middle</div>` + chipRow('med', [[0, 'None'], [45, 'Ø 90 cm'], [60, 'Ø 120 cm'], [80, 'Ø 160 cm']], st.med) +
       `<label class="tog"><input type="checkbox" id="patti" ${st.patti ? 'checked' : ''}> Patti line (inlay strip)</label>` + `<div class="lbl">Patti colour</div>` + swRow('pc', PATTI, st.pc) +
       ((st.border || st.med) ? secondBtn(st, 'Border stone') : ''));
-    if (sf.type === 'wall' && sf.k !== 'splash') h += acc('dado', 'Half wall', st.dado ? 'Up to ' + st.dado + ' cm, paint above' : 'Full height',
+    if (sf.type === 'wall' && sf.k !== 'splash' && !isBath(sf.k)) h += acc('dado', 'Half wall', st.dado ? 'Up to ' + st.dado + ' cm, paint above' : 'Full height',
       `<div class="lbl">Stone up to</div>` + chipRow('dado', [[0, 'Full wall'], [90, '3 ft'], [120, '4 ft'], [150, '5 ft'], [210, '7 ft']], st.dado) +
       (st.dado ? `<div class="lbl">Paint above</div>` + swRow('dp', PAINTS.flatMap(([, l]) => l.map(([n, x]) => [x, n])), st.dpaint) +
         `<div class="lbl">Border strip on top</div>` + chipRow('dband', [[0, 'None'], [5, '5 cm'], [8, '8 cm'], [15, '15 cm']], st.dband) + (st.dband ? secondBtn(st, 'Strip stone') : '') : ''));
@@ -4078,7 +4096,7 @@ const RATE_KEY = 'd8-rates';
 const getRates = () => { try { return JSON.parse(localStorage.getItem(RATE_KEY)) || {}; } catch { return {}; } };
 let wastage = 10;
 function qtyOf(sf, st, here = true) {
-  const A = here && liveArea[sf.k] != null ? liveArea[sf.k] : sf.area, sqft = A * 10.764;
+  const A = (here && liveArea[sf.k] != null ? liveArea[sf.k] : sf.area) * hzPart(sf, st, here), sqft = A * 10.764;
   if (st.mode === 'paint') return { sqft, txt: `${A.toFixed(1)} m² · ${Math.round(sqft)} sq ft`, rk: 'paint' };
   const L = layoutOf(sf, st), w = 1 + wastage / 100 + (st.pat >= 3 && L.L.w < 0.5 ? 0.05 : 0);
   let txt = `${A.toFixed(1)} m² · ${Math.round(sqft)} sq ft`;
