@@ -528,7 +528,7 @@ const PAINTS = CATD.paints || [
 const PNAME = Object.fromEntries(PAINTS.flatMap(([, l]) => l.map(([n, h]) => [h, n])));
 const GROUT = [['#8d8a85', 'Grey'], ['#efebe3', 'White'], ['#e6dcc6', 'Ivory'], ['#c6b493', 'Beige'], ['#3b3b3b', 'Charcoal'], ['#1d1d1d', 'Black'], ['#6b4a32', 'Brown'], ['#c9a24f', 'Gold epoxy'], ['#b8bcc1', 'Silver epoxy'], ['#b0683e', 'Copper epoxy']];
 const PATTI = [['#dcc07a', 'Gold mirror'], ['#d3b373', 'Brushed gold'], ['#e6a893', 'Rose gold'], ['#e6e9ec', 'Silver mirror'], ['#c2c7ca', 'Brushed steel'], ['#1d1d1d', 'Black matt']];
-const isTile = k => IK[k] && IK[k].cat === 'Tiles';
+const isTile = k => IK[k] && (IK[k].cat === 'Tiles' || !!IK[k].tile);
 const thumb = k => IK[k] ? `url(${IK[k].url || 'assets/' + IK[k].th})` : 'none';
 const swatch = st => st.mode === 'paint' ? st.paint : thumb(st.k);
 const swCss = st => st.mode === 'paint' ? `background:${st.paint}` : `background-image:${thumb(st.k)}`;
@@ -1445,7 +1445,7 @@ async function applySurfaceNow(k, o = {}) {
     const L = layoutOf(sf, st);
     S.mat.map = tex; u.uLay.value.copy(L.L); u.uOrg.value.copy(L.O);
     const tileK = L.L.w < 0.5;
-    u.uPat.value.set(L.L.w > 0.5 && L.L.w < 1.5 ? L.match : (tileK ? st.pat : 0), st.vein === 1 ? 1 : 0, tileK || L.L.w < 1.5 ? (L.L.w > 0.5 ? Math.max(st.gw, 0.6) : st.gw) / 1000 : 0, L.L.w < 1.5 && !(st.mix === 5 && (!tileK || st.pat % 3)) ? st.mix : 0); u.uVn.value.set(tileK && st.flow && L.L.z > 0 ? 1 : 0, st.vein === 2 && (L.L.w < 0.5 || L.L.w > 1.5) ? 1 : 0);
+    u.uPat.value.set(L.L.w > 0.5 && L.L.w < 1.5 ? L.match : (tileK ? st.pat : 0), (st.vein === 1) !== !!((IK[st.k] || {}).tile && tileK && L.L.x > L.L.y) ? 1 : 0, tileK || L.L.w < 1.5 ? (L.L.w > 0.5 ? Math.max(st.gw, 0.6) : st.gw) / 1000 : 0, L.L.w < 1.5 && !(st.mix === 5 && (!tileK || st.pat % 3)) ? st.mix : 0); u.uVn.value.set(tileK && st.flow && L.L.z > 0 ? 1 : 0, st.vein === 2 && (L.L.w < 0.5 || L.L.w > 1.5) ? 1 : 0);
     u.uGroutC.value.set(st.gc);
     u.map2.value = tex2;
     const it2 = IK[st.k2] || {}; const t2 = it2.fit ? (st.mix ? -1 : 0.6) : (it2.kind === 'vein' ? (L.S && st.mix ? Math.max(L.S[1], L.L.y) : 1.6) : 0.55);
@@ -3692,7 +3692,7 @@ window.__dg = { next(d = 1) {
   const L = ['', ...Object.keys(DMK.SETS).slice(0, 9), ...Object.keys(MKS), ...Object.keys(DMK.ART), ...Object.keys(PICS).filter(k => /^[gh]/.test(k))], k = L[(Math.max(0, L.indexOf(dgKind(st.pic) ? st.pic.k : '')) + d + L.length) % L.length]; openAcc = 'pic'; dgSet('pk', k); toast(k ? dgName({ k }) : 'No picture tiles');
 }, info: () => dgInfo, height: d => hzNext(d), join: d => joinNext(d), bit: d => ptNext(d), compare: () => cmpOpen(), torch: () => torchSet(!torch.on), scan: dgScan, plan: dgPlan,
   owned: s => [...new Set(JSON.stringify(s).match(/own[0-9a-z]{8,}/g) || [])].map(ownOf).filter(Boolean),      // the photos a saved design needs on another device
-  async take(L, keep) { for (const o of L || []) if (o && /^own[0-9a-z]+$/.test(o.k) && !ownOf(o.k) && /^(data:image\/|https?:|\.\.\/)/.test(o.url)) { const q = { k: o.k, n: String(o.n || 'Picture').replace(/[<>&"]/g, ''), url: o.url, asp: +o.asp || 1, b: o.b ? 1 : 0 }; if (o.s) { q.s = 1; if (/^data:image\//.test(o.th)) q.th = o.th; if (Array.isArray(o.avg)) q.avg = o.avg.slice(0, 3).map(Number); } OWN.push(q); slabSync(); if (keep && picDB) await picStore('readwrite', s => s.put(q)); } } };
+  async take(L, keep) { for (const o of L || []) if (o && /^own[0-9a-z]+$/.test(o.k) && !ownOf(o.k) && /^(data:image\/|https?:|\.\.\/)/.test(o.url)) { const q = { k: o.k, n: String(o.n || 'Picture').replace(/[<>&"]/g, ''), url: o.url, asp: +o.asp || 1, b: o.b ? 1 : 0 }; if (o.s) { q.s = 1; if (/^\d{2,3}x\d{2,3}$/.test(o.z)) q.z = o.z; if (/^data:image\//.test(o.th)) q.th = o.th; if (Array.isArray(o.avg)) q.avg = o.avg.slice(0, 3).map(Number); } OWN.push(q); slabSync(); if (keep && picDB) await picStore('readwrite', s => s.put(q)); } } };
 
 /* ---- the designer box at the top of the options */
 const dzChip = (key, v, n, on) => `<button data-dz="${key}" data-v="${v}" class="${on ? 'on' : ''}">${n}</button>`;
@@ -3977,7 +3977,7 @@ function openPanel(on) { document.body.classList.toggle('pclosed', !on); const b
 function catsFor(sf) {
   const fams = [...new Set(ITEMS.map(s => s.cat))];
   if (sf.type === 'paint') return ['Paint'];
-  if (sf.type === 'slab' || sf.k === 'tread' || sf.k === 'riser') return ['All', ...fams.filter(f => f !== 'Tiles')];
+  if (sf.type === 'slab' || sf.k === 'tread' || sf.k === 'riser') return ['All', ...fams.filter(f => f !== 'Tiles' && f !== 'My tiles')];
   if (sf.type === 'wall') return ['All', ...fams, 'Paint'];
   return ['All', ...fams];
 }
@@ -4039,7 +4039,7 @@ function renderGrid() {
     if (pick) s.k2 = k;
     else {
       const wasTile = isTile(s.k); s.mode = 'stone'; s.k = k;
-      if (isTile(k) !== wasTile || !finFor(s)[s.f]) s.f = isTile(k) ? 'g' : 'p';
+      if (isTile(k) !== wasTile || !finFor(s)[s.f]) s.f = isTile(k) ? 'g' : 'p'; if (IK[k].tile) { if (!s.gw && s.size in JOINM) s.gw = 2; tileSize(s, SF(cur), IK[k].tile); }
     }
     changed();
   });
@@ -4398,7 +4398,8 @@ function joinIcon(m) {
 function slabSync() {                                     // the photos of this device as stones; only those added as slabs show in the list
   for (const o of OWN) {
     if (o.b) continue; const k = 'sl' + o.k, a = +o.asp || 1, it = IK[k] ||= { k, f: 'Marble', cat: 'My slabs', kind: 'vein', slab: 1 };
-    Object.assign(it, { n: o.n === 'My picture' ? 'My slab' : o.n, url: o.th || o.url, asp: a > 1 ? 1 / a : a, avg: o.avg || [.7, .7, .7] });
+    const z = /^\d+x\d+$/.test(o.z) ? o.z.split('x').map(Number) : null; if (z) Object.assign(it, { cat: 'My tiles', f: 'Tiles', tile: o.z, fit: 1 });
+    Object.assign(it, { n: o.n === 'My picture' ? 'My slab' : o.n, url: o.th || o.url, asp: z ? Math.min(...z) / Math.max(...z) : a > 1 ? 1 / a : a, avg: o.avg || [.7, .7, .7] });
     if (o.s && !ITEMS.includes(it)) ITEMS.push(it);
   }
   for (let i = ITEMS.length; i--;) if (ITEMS[i].slab && !ownOf(ITEMS[i].k.slice(2))) { delete IK[ITEMS[i].k]; delete texCache[ITEMS[i].k]; ITEMS.splice(i, 1); }
@@ -4406,7 +4407,7 @@ function slabSync() {                                     // the photos of this 
 const slabImg = async o => { const im = new Image(); if (!/^data:/.test(o.url)) im.crossOrigin = 'anonymous'; im.src = o.url; await im.decode(); return im; };
 async function slabTex(k) {                               // the whole slab in the middle of a square picture, mirrored at its sides so that it also runs on without a cut
   const o = ownOf(k.slice(2)), im = await slabImg(o), turn = im.naturalWidth > im.naturalHeight, w = turn ? im.naturalHeight : im.naturalWidth, h = turn ? im.naturalWidth : im.naturalHeight;
-  const N = Math.min(MOB ? 1024 : 2048, Math.max(512, h)), W = N * w / h, c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = N; g.imageSmoothingQuality = 'high';
+  const N = Math.min(MOB ? 1024 : 2048, Math.max(512, h)), W = N * ((IK[k] || {}).tile ? IK[k].asp : w / h), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = N; g.imageSmoothingQuality = 'high';
   const m = Math.ceil((N - W) / 2 / W);
   for (let i = -m; i <= m; i++) { g.save(); g.translate(N / 2 + i * W, N / 2); if (i % 2) g.scale(-1, 1); if (turn) g.rotate(Math.PI / 2); const a = turn ? N : W, b = turn ? W : N; g.drawImage(im, -a / 2 - .5, -b / 2, a + 1, b); g.restore(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -4434,23 +4435,40 @@ async function slabLay(key, on = cur) {                   // put it on the surfa
   openAcc = 'join'; if (cat === 'Paint') cat = 'All'; if (on === cur) { changed(); renderCats(); } else applySurface(on);
   toast(joinCan(sf) ? 'Your slab is laid in its real size: 2 slabs, one design' : 'Your slab is laid');
 }
+/* a tile of a company catalogue: it goes in the stock of this device (My tiles) with its size */
+const TILEZ = () => [...Object.entries(FTN).map(([k, n]) => [k, k.replace('x', '×') + ' · ' + n]), ['20x120', '20×120 plank']];
+async function tileMake(cv, n, z) { const k = await ownAdd(cv, n || 'My tile', 0), o = ownOf(k); o.z = /^\d+x\d+$/.test(z) ? z : '60x120'; return slabMake(k); }
+function tileSize(st, sf, z) {                            // the tile's own size, on a surface that takes tiles
+  if (!joinCan(sf)) return; const [a, b] = z.split('x').map(Number); if (sizesFor(sf).some(s => s[0] === z)) st.size = z; else Object.assign(st, { size: 'c', cw: a, ch: b });
+}
+async function tileLay(k, on = cur) {
+  const sf = SF(on), st = state[on]; if (!sf || !st || !IK[k]) return; await itemTex(k); const wasTile = isTile(st.k);
+  if (st.size in JOINM && !st.gw) st.gw = 2; Object.assign(st, { mode: 'stone', k, mix: 0, vein: 0, flow: 0 }); if (!wasTile || !FIN_TILE[st.f]) st.f = 'g'; delete st.pic; tileSize(st, sf, IK[k].tile);
+  if (cat === 'Paint') cat = 'All'; if (on === cur) { changed(); renderCats(); } else applySurface(on); toast(`${IK[k].n} is on the ${sf.label.toLowerCase()}`);
+}
+function tileAdd(tab) {
+  const on = joinCan(SF(cur)) ? cur : SM.floor ? 'floor' : cur;
+  DMK.pick({ tab, max: 2048, ok: 'Show it on the ' + SF(on).label.toLowerCase(), tile: { sizes: TILEZ(), stock: async (cv, n, z) => { await tileMake(cv, n, z); cat = 'My tiles'; renderCats(); renderGrid(); } },
+    done: async (cv, n, z) => { const k = await tileMake(cv, n, z); if (on !== cur) selectSurf(on); await tileLay(k, on); } });
+}
 const slabAdd = tab => DMK.pick({ tab, max: 2048, ok: 'Use this slab', done: async (cv, n) => { const on = cur, k = await ownAdd(cv, n || 'My slab', 0); await slabLay(k, on); } });
-const slabRow = () => !DMK || pick || SF(cur).type === 'paint' ? '' : `<div class="myslab"><b>Your own slab photo</b><small>It becomes a stone for the floor, walls and counters</small><div>${[['camera', 'Camera'], ['photo', 'Photo'], ['pdf', 'PDF']].map(([t, n]) => `<button data-slab="${t}">${n}</button>`).join('')}</div></div>`;
+const slabRow = () => !DMK || pick || SF(cur).type === 'paint' ? '' : `<div class="myslab"><b>Tiles from a company catalogue</b><small>Open the PDF, cut out the tiles you want, keep them in the stock or see them in the room</small><div>${[['pdf', 'PDF catalogue'], ['photo', 'Photo'], ['camera', 'Camera']].map(([t, n]) => `<button data-tile="${t}">${n}</button>`).join('')}</div><b style="margin-top:9px">Your own slab photo</b><small>It becomes a stone for the floor, walls and counters</small><div>${[['camera', 'Camera'], ['photo', 'Photo'], ['pdf', 'PDF']].map(([t, n]) => `<button data-slab="${t}">${n}</button>`).join('')}</div></div>`;
 function joinHTML(sf, st) {
-  const it = IK[st.k] || {}; if (!joinCan(sf) || it.fit) return ''; const on = st.size in JOINM, L = layoutOf(sf, st), f = x => +(x / FT).toFixed(1);
+  const it = IK[st.k] || {}; if (!joinCan(sf) || it.fit && !it.slab) return ''; const on = st.size in JOINM, L = layoutOf(sf, st), f = x => +(x / FT).toFixed(1);
   return `<div class="joinb"><div class="lbl">Join slabs into one design</div><div class="ico">${Object.entries(JOIN).map(([k, n]) => `<button data-join="${k}" class="${st.size === k ? 'on' : ''}">${joinIcon(k)}<span>${n}</span></button>`).join('')}</div>`
     + (on ? `<div class="lbl">Length of one slab</div><div class="chips">${[0, 6, 7, 8, 9, 10, 11].map(v => `<button data-sll="${v}" class="${(st.sl || 0) === v ? 'on' : ''}">${v ? v + ' ft' : 'Standard'}</button>`).join('')}</div><p class="fintip">One slab is ${f(L.S[1])} × ${f(L.S[0])} ft. ${{ slabs: 'Every second slab is turned round.', bm: 'The next slab is turned like the page of a book, so the veins meet in the middle.', '4way': 'Four slabs meet in the middle and make one big design.', slip: 'Every slab lies the same way round, in the order it was cut.' }[st.size]}</p>` : '<p class="fintip">Tap one to lay whole slabs in place of tiles. The veins then run from slab to slab.</p>')
-    + (it.slab ? `<div class="chips mt"><button data-dgdrop="${st.k.slice(2)}">Delete this slab photo</button></div>` : '') + '</div>';
+    + (it.slab ? `<div class="chips mt"><button data-dgdrop="${st.k.slice(2)}">Delete this ${it.tile ? 'tile' : 'slab photo'}</button></div>` : '') + '</div>';
 }
 function joinSet(k) { const st = state[cur]; if (!(st.size in JOINM)) st.gw = 0; st.size = k; const y = $('#dScroll').scrollTop; changed(); $('#dScroll').scrollTop = y; }
 function joinWire(el) {
   el.querySelectorAll('[data-join]').forEach(b => b.onclick = () => joinSet(b.dataset.join));
   el.querySelectorAll('[data-sll]').forEach(b => b.onclick = () => { state[cur].sl = +b.dataset.sll; const y = $('#dScroll').scrollTop; changed(); $('#dScroll').scrollTop = y; });
+  el.querySelectorAll('[data-tile]').forEach(b => b.onclick = () => tileAdd(b.dataset.tile));
   el.querySelectorAll('[data-slab]').forEach(b => b.onclick = () => slabAdd(b.dataset.slab));
   el.querySelectorAll('[data-slabof]').forEach(b => b.onclick = () => slabLay(b.dataset.slabof));
 }
 function joinNext(d = 1) {                                // key J
-  const sf = SF(cur), st = state[cur]; if (!joinCan(sf) || st.mode === 'paint' || (IK[st.k] || {}).fit) return toast('Pick a floor or a wall with stone first');
+  const sf = SF(cur), st = state[cur]; if (!joinCan(sf) || st.mode === 'paint' || (IK[st.k] || {}).fit && !IK[st.k].slab) return toast('Pick a floor or a wall with stone first');
   const L = Object.keys(JOIN), i = L.indexOf(st.size), k = L[i < 0 ? 1 : (i + d + L.length) % L.length]; joinSet(k); toast(JOIN[k]);
 }
 /* ---- the rest of the Design Maker in the 3D rooms: bit (patti) between tiles and slabs, corner dots, veins at 45° or running on, tile sizes in feet,
