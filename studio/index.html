@@ -251,6 +251,11 @@ body.night .chips button.on{color:#1b1712}
 .pics button.on i{box-shadow:0 0 0 2px var(--glass),0 0 0 4px var(--acc)}
 .pics span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pics i.no{background:repeating-linear-gradient(45deg,var(--line),var(--line) 6px,transparent 6px,transparent 12px)}
+.pics.dg{grid-template-columns:repeat(3,1fr)}.pics.dg i{aspect-ratio:4/3;background-size:cover}.pics.dg span{white-space:normal;line-height:1.25;text-align:center}.sws.dgs button{background-size:cover!important}
+.dgown{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.dgown button{border:1px solid var(--line2);background:var(--glass2);border-radius:10px;padding:9px 3px;font-size:12px;font-weight:700}.dgown .mk1{grid-column:1/-1;background:var(--acc);color:var(--acc-ink);border-color:transparent;padding:12px;font-size:13.5px}
+.dgset{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.dgset button{border:1px solid var(--line);background:var(--glass2);border-radius:11px;padding:7px;display:flex;align-items:center;gap:3px;font-size:11.5px;font-weight:650;text-align:left}.dgset button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}.dgset i{width:16px;height:26px;border-radius:4px;background:#ddd center/cover;flex:none}.dgset span{margin-left:5px;line-height:1.2}
+.acc .size{border:1px solid var(--line);background:none;border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:650;color:var(--ink2)}.acc .size.on{background:var(--ink);color:var(--glass)}.acc .cz{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;align-items:end;margin-top:8px;font-size:12px}.acc .cz .pin{width:100%;border:1px solid var(--line2);border-radius:9px;background:var(--glass2);padding:7px 8px}.acc .cz .bad{border-color:#b3261e}
+.ico.dgi svg{width:46px;height:46px}.dgnow{margin:0 0 4px}
 .fintip{font-size:12px;color:var(--ink2);line-height:1.45;margin:9px 0 0}
 .fintip .warn{color:#b4553f}
 .addph{margin-top:9px;border:1px dashed var(--line2);background:none;border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;display:inline-flex}
@@ -370,6 +375,7 @@ body.num #panel,body.num .rtabs,body.num .dock,body.num #hot,body.num #inside,bo
 <script src="assets/meta.js"></script>
 <script src="assets/rooms.js"></script>
 <script src="assets/catalog.js" onerror="window.D8CAT=null"></script>
+<script src="designs.js"></script>
 <script src="../showroom.js"></script><script src="../config.js"></script><script src="../showcase.js"></script>
 <script src="assets/stone-numbers.js"></script><script src="assets/numbers.js"></script>
 <script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.js","three/addons/":"../vendor/three/jsm/"}}</script>
@@ -634,7 +640,15 @@ vec4 decPic(sampler2D tx, vec4 r, vec4 c, vec4 g, vec2 m, inout float hit, inout
   hit = max(hit, ins); jt = max(jt, ins * j);
   return s * ins;
 }
-#endif`;
+#endif
+#ifdef PICT
+uniform sampler2D tPic; uniform sampler2D tPicM; uniform vec4 uPicR, uPicS, uPicN;       // place and size of one picture (m), step and count, flip / top / on / roughness
+#endif
+#ifdef FDES
+uniform sampler2D tB1; uniform sampler2D tB2; uniform sampler2D tCr; uniform sampler2D tInl;
+uniform vec4 uBdA, uBdS, uCr, uInl; uniform vec3 uBC1, uBC2;
+#endif
+float picAmt = 0.0;`;
 const STONE_MAP = `
   vec2 m = vec2(vMapUv.x, 1.0 - vMapUv.y);
   vec2 dmx = dFdx(m), dmy = dFdy(m);
@@ -685,6 +699,36 @@ const STONE_MAP = `
   if (uSplit.z > 0.5) { paintAmt = 1.0; joint = 0.0; }
   col.rgb = mix(col.rgb, uGroutC, joint);
   col.rgb = mix(col.rgb, uPaintC, paintAmt);
+#ifdef FDES
+  {
+    vec2 dw = vec2(min(m.x - uRoom.x, uRoom.z - m.x), min(m.y - uRoom.y, uRoom.w - m.y)); float de = min(dw.x, dw.y);
+    vec2 bm = dw.x < dw.y ? m.yx : m, bx = dw.x < dw.y ? dmx.yx : dmx, by = dw.x < dw.y ? dmy.yx : dmy;
+    float b1 = smoothstep(-aa, aa, de - uBdA.x) * (1.0 - smoothstep(-aa, aa, de - uBdA.x - uBdA.y)) * step(1e-5, uBdA.y);
+    float b2 = smoothstep(-aa, aa, de - uBdA.z) * (1.0 - smoothstep(-aa, aa, de - uBdA.z - uBdA.w)) * step(1e-5, uBdA.w);
+    if (uBdA.x < 1e-5) b1 = (1.0 - smoothstep(-aa, aa, de - uBdA.y)) * step(1e-5, uBdA.y);
+    vec3 c1 = textureGrad(tB1, bm / max(uBdS.x, 0.01), bx / max(uBdS.x, 0.01), by / max(uBdS.x, 0.01)).rgb * uBC1, c2 = textureGrad(tB2, bm / max(uBdS.y, 0.01), bx / max(uBdS.y, 0.01), by / max(uBdS.y, 0.01)).rgb * uBC2;
+    col.rgb = mix(mix(col.rgb, c1, b1), c2, b2); joint *= 1.0 - max(b1, b2);
+  }
+#endif
+#ifdef PICT
+  if (uPicN.z > 0.5 && m.y < uPicN.y) {
+    vec2 q = vec2(m.x * uPicN.x, m.y) - uPicR.xy, c = floor(q / uPicS.xy);
+    if (c.x >= 0.0 && c.y >= 0.0 && c.x < uPicS.z && c.y < uPicS.w) {
+      vec4 k = texelFetch(tPicM, ivec2(c), 0); vec2 l = (q - c * uPicS.xy) / uPicR.zw;
+      if (k.r > 0.5 && l.x <= 1.0 && l.y <= 1.0) {
+        float fx = uPicN.x; if (k.g > 0.5) { l.x = 1.0 - l.x; fx = -fx; }
+        col = vec4(textureGrad(tPic, l, vec2(dmx.x * fx, dmx.y) / uPicR.zw, vec2(dmy.x * fx, dmy.y) / uPicR.zw).rgb, 1.0); joint = 0.0; paintAmt = 0.0; picAmt = 1.0;
+      }
+    }
+  }
+#endif
+#ifdef FDES
+  {
+    vec2 dw = vec2(min(m.x - uRoom.x, uRoom.z - m.x), min(m.y - uRoom.y, uRoom.w - m.y));
+    if (uCr.z > 0.5) { vec2 l = (dw - uCr.x) / uCr.y + 0.5; if (l.x > 0.0 && l.y > 0.0 && l.x < 1.0 && l.y < 1.0) { vec4 k = textureGrad(tCr, l, dmx / uCr.y, dmy / uCr.y); col.rgb = mix(col.rgb, k.rgb, k.a); joint *= 1.0 - k.a; } }
+    if (uInl.w > 0.5) { vec2 l = (m - uInl.xy) / uInl.z + 0.5; if (l.x > 0.0 && l.y > 0.0 && l.x < 1.0 && l.y < 1.0) { vec4 k = textureGrad(tInl, l, dmx / uInl.z, dmy / uInl.z); col.rgb = mix(col.rgb, k.rgb, k.a); joint *= 1.0 - k.a; } }
+  }
+#endif
 #ifdef DECALS
   {
     float hit = 0.0, jt = 0.0; vec4 acc = vec4(0.0);
@@ -757,7 +801,7 @@ vec3 boxProj(vec3 r){
         'reflectVec = inverseTransformDirection( reflectVec, viewMatrix );\n reflectVec = boxProj( reflectVec );'));
     if (o.stone) {
       fs = fs.replace('#include <map_fragment>', STONE_MAP)
-             .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(roughnessFactor, 0.85, stoneJoint), uSplit.w, paintAmt);\n#ifdef DECALS\n roughnessFactor = mix(roughnessFactor, 0.16, decAmt);\n#endif')
+             .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(roughnessFactor, 0.85, stoneJoint), uSplit.w, paintAmt);\n#ifdef DECALS\n roughnessFactor = mix(roughnessFactor, 0.16, decAmt);\n#endif\n#ifdef PICT\n roughnessFactor = mix(roughnessFactor, uPicN.w, picAmt);\n#endif')
              .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   float sw = 1.0 - smoothstep(0.0, 0.55, abs((m.x + m.y) * 0.35 - uSweep));
   totalEmissiveRadiance += vec3(1.0, 0.96, 0.9) * uGlow * sw * 0.55;`);
@@ -776,7 +820,7 @@ vec3 boxProj(vec3 r){
 #include <opaque_fragment>`);
     sh.vertexShader = vs; sh.fragmentShader = fs;
   };
-  mat.customProgramCacheKey = () => 'd8v2' + (o.lmMin ? 'm' + o.lmMin.join('_') : '') + (o.lm || '') + (o.box ? 'b' : '') + (o.stone ? 's' : '') + (o.refl ? 'r' : '') + (o.keepIBL ? 'i' : '') + (mat.defines && 'DECALS' in mat.defines ? 'D' : '');
+  mat.customProgramCacheKey = () => 'd8v2' + (o.lmMin ? 'm' + o.lmMin.join('_') : '') + (o.lm || '') + (o.box ? 'b' : '') + (o.stone ? 's' : '') + (o.refl ? 'r' : '') + (o.keepIBL ? 'i' : '') + (mat.defines ? ['DECALS', 'PICT', 'FDES'].filter(k => k in mat.defines).join('') : '');
   mat.needsUpdate = true;
   patched.push(mat);
   return mat;
@@ -1280,7 +1324,7 @@ async function loadRoom(id, first, o = {}) {
   liveBuild();
   tvBuild();
   srFind(); srBuild();
-  if (RM.room === 'kitchen') kitchenFit();
+  if (RM.room === 'kitchen') { kitchenFit(); splashStrip(); }
   fxBuild(); kdBuild(); dadoBuild();
   if (noFurn) applyFurn();
   await Promise.all(RM.surfaces.map(sf => applySurface(sf.k, { instant: true })));
@@ -1336,13 +1380,15 @@ function layoutOf(sf, st) {
   return { L: new THREE.Vector4(1, 1, vein ? 2.6 : 0.9, 2), O: new THREE.Vector2(b[0], b[1]) };
 }
 const pending = {};
-async function applySurface(k, o = {}) {
+const pendingP = {};
+function applySurface(k, o) { return pendingP[k] = applySurfaceNow(k, o); }
+async function applySurfaceNow(k, o = {}) {
   const S = SM[k]; if (!S) return;
   const st = state[k], sf = S.sf, u = S.u;
   const id = (pending[k] = (pending[k] || 0) + 1);
   const paint = st.mode === 'paint';
   const needs2 = !paint && (st.mix || st.border || st.med || st.dband);
-  const [tex, tex2] = await Promise.all([paint ? WHITE : itemTex(st.k), needs2 && IK[st.k2] ? itemTex(st.k2) : WHITE]);
+  const [tex, tex2, dgR] = await Promise.all([paint ? WHITE : itemTex(st.k), needs2 && IK[st.k2] ? itemTex(st.k2) : WHITE, st.pic || st.bd || st.inl ? dgLoad(k, st) : null]);
   if (id !== pending[k]) return;
   const fade = !o.instant && room;
   if (fade) holdFrame();
@@ -1369,6 +1415,7 @@ async function applySurface(k, o = {}) {
     S.mat.roughness = fin.r;
     if (isF) { reflU.uReflAmt.value = fin.refl; reflU.uReflLod.value = fin.lod; }
   }
+  try { dgApply(k, st, dgR); } catch (e) { console.error('design on ' + k, e); }
   invalidate();
   if (fade) { releaseFrame(o.ms || 650); setTimeout(updateEnv, 120); }
 }
@@ -1773,6 +1820,8 @@ const SL = (k, size = 'slab', x = {}) => ({ mode: 'stone', k, size, gw: size ===
 const PT = c => ({ mode: 'paint', paint: c, f: 'm' });
 const LOOKS = {
   kitchen: [
+    ['Tea pot tiles', { counter: SL('s7-galaxy'), splash: SL('ivory', '30x60', { gw: 1, pic: { k: 'shTea', z: '1x1.5', at: 'fill', lk: 1 } }), shutter: PT('#efe6d6'), floor: SL('s7-calacatta', '60x60'), walls: PT('#f3f0ea') }],
+    ['Kettle and coffee', { counter: SL('s7-absBlack'), splash: SL('ivory', '30x60', { gw: 1, pic: { k: 'shKet', z: '1x1.5', at: 'fill', lk: 1 } }), shutter: PT('#e4e1da'), floor: SL('t-armani-grey', '60x60'), walls: PT('#ecebe7') }],
     ['Galaxy + Ivory', { counter: SL('s7-galaxy'), splash: SL('ivory', '30x60', { pat: 1, gw: 2 }), shutter: PT('#efe6d6'), floor: SL('s7-calacatta', '60x60'), walls: SL('statuario', '60x120') }],
     ['Cream + Matt black', { counter: SL('s7-botticino'), splash: SL('t-wallBeige', '30x60', { gw: 2 }), shutter: PT('#2b2a28'), floor: SL('t-vitrified', '60x60'), walls: PT('#ece4d4') }],
     ['Steel grey + Ivory', { counter: SL('s7-steelGrey'), splash: SL('ivory', '30x60', { pat: 1, gw: 2 }), shutter: PT('#e9e3d6'), floor: SL('botticino', '60x60'), walls: PT('#ece4d4') }],
@@ -1786,6 +1835,9 @@ const LOOKS = {
     ['Coffee (our stock)', { counter: SL('g-coffee-brown-granite'), splash: SL('botticino', '30x60', { gw: 2 }), shutter: PT('#d9c7a8'), floor: SL('botticino', '60x60'), walls: PT('#efe6d6') }],
   ],
   bathroom: [
+    ['Dolphins and ocean', { floor: SL('t-antiskid', '60x60', { gw: 2 }), walls: SL('t-blue-vein-white', '60x120', { gw: 1, pic: { k: 'shDol', z: '1x1.5', at: 'fill', lk: 1 } }), vanity: SL('s7-makrana') }],
+    ['Blue flower vase', { floor: SL('statuario', '60x60'), walls: SL('ivory', '30x60', { gw: 1, pic: { k: 'shVase', z: '1x1.5', at: 'fill', lk: 1 } }), vanity: SL('s7-absBlack') }],
+    ['3D hexagon, teal', { floor: SL('t-armani-grey', '60x60'), walls: SL('ivory', '30x60', { gw: 1, pic: { k: 'shHex', z: '1x1.5', at: 'fill', lk: 1 } }), vanity: SL('marquina') }],
     ['White marble spa', { floor: SL('statuario', '60x60'), walls: SL('statuario', '60x120', { gw: 1 }), vanity: SL('marquina') }],
     ['Warm beige', { floor: SL('botticino', '60x60'), walls: SL('ivory', '60x120', { gw: 1 }), wall_b: SL('emperador', 'bm'), vanity: SL('emperador') }],
     ['Grey modern', { floor: SL('t-armani-grey', '60x60'), walls: SL('t-pietra-grey', '60x120', { gw: 1 }), vanity: SL('s7-absBlack') }],
@@ -1835,6 +1887,7 @@ async function applyReady(i) {
   const [n, S] = lookList()[i]; lookOn = i;
   if (kdOn() && KSET8[n]) state.counter.kd = { ...state.counter.kd, set: [...KSET8[n]] };
   const ks = [];
+  for (const sf of RM.surfaces) if ((state[sf.k].pic || {}).lk) { delete state[sf.k].pic; ks.push(sf.k); }
   for (const sf of RM.surfaces) { const e = lookFor(S, sf); if (!e) continue; state[sf.k] = { ...state[sf.k], ...JSON.parse(JSON.stringify(e)) }; ks.push(sf.k); }
   holdFrame();
   await Promise.all(ks.map(k => state[k].mode === 'stone' ? itemTex(state[k].k) : null));
@@ -2568,7 +2621,13 @@ function kitchenFit() {                           // the wall cabinets go up to 
   if (g0) { const b = objBox(g0.name), g = new THREE.Mesh(new THREE.BoxGeometry(0.004, lb.max.y - lb.min.y - 0.04, 0.004), new THREE.MeshBasicMaterial({ color: '#0b0b0b' })); g.name = 'LoftLine'; g.position.set((lb.min.x + lb.max.x) / 2, (lb.min.y + lb.max.y) / 2, lb.max.z + 0.001); room.add(g); }
   const sf = SF('shutter'); if (sf) liveArea.shutter = sf.area + add;
 }
-let dadoG = null;
+let dadoG = null, splU = 0;
+function splashStrip() {
+  splU = 0; const sb = objBox('SplashB'), sl = objBox('SplashL1', 'SplashL2'); if (!sb || !sl) return; splU = sb.min.x + sl.min.z;
+  const b = surfBounds.splash = [1e9, 1e9, -1e9, -1e9];
+  for (const o of RAY_TARGETS) { if (o.userData.surf !== 'splash') continue; const U = o.geometry.attributes.uv, N = o.geometry.attributes.normal, n = new THREE.Vector3();
+    for (let i = 0; i < U.count; i++) { n.fromBufferAttribute(N, i).transformDirection(o.matrixWorld); if (Math.abs(n.x) > 0.7) U.setX(i, U.getX(i) + splU); const x = U.getX(i), y = 1 - U.getY(i); b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } U.needsUpdate = true; }
+}
 function dadoBuild() {
   if (dadoG) { dadoG.traverse(m => { if (m.geometry) m.geometry.dispose(); }); dadoG.removeFromParent(); dadoG = null; }
   if (!RM || RM.room !== 'kitchen' || !SM.splash) return;
@@ -2590,7 +2649,7 @@ function dadoBuild() {
         const O = []; Q.forEach((p, i) => { const q = Q[(i + 1) % Q.length], u = (p[c] - v) * sg, x = (q[c] - v) * sg; if (u >= 0) O.push(p); if (u >= 0 !== x >= 0) { const k = u / (u - x); O.push(p.map((e, m) => e + (q[m] - e) * k)); } }); Q = O; if (!Q.length) break;
       }
       for (let i = 1; i + 1 < Q.length; i++) for (const p of [Q[0], Q[i], Q[i + 1]]) {
-        if (ax === 'x') { pos.push(p[0], p[1], sb.max.z + 0.003); nor.push(0, 0, 1); uv.push(p[0], 1 - p[1]); } else { pos.push(sl.max.x + 0.003, p[1], p[0]); nor.push(1, 0, 0); uv.push(-p[0], 1 - p[1]); }
+        if (ax === 'x') { pos.push(p[0], p[1], sb.max.z + 0.003); nor.push(0, 0, 1); uv.push(p[0], 1 - p[1]); } else { pos.push(sl.max.x + 0.003, p[1], p[0]); nor.push(1, 0, 0); uv.push(-p[0] + splU, 1 - p[1]); }
         lm.push(p[2], p[3]);
       }
     }
@@ -3111,6 +3170,7 @@ function rebuildLive() {
 const PICS = {
   gMandala: ['blue-mandala', 'Blue Mandala', 540 / 600], gSwans: ['swans', 'Two Swans', 900 / 500],
   bDiya: ['gold-diya', 'Gold diya strip', 1000 / 150], bChain: ['gold-chain', 'Gold chain', 900 / 165], bFloral: ['floral-border', 'Floral border', 700 / 280],
+  hFeather: ['feather-highlighter', 'Feather highlighter', 600 / 860], hDamask: ['grey-damask', 'Grey damask', 700 / 680], hTeapot: ['teapot-kitchen', 'Teapot kitchen tiles', 820 / 520], hTea: ['tea-coffee-kitchen', 'Tea & coffee kitchen tiles', 500 / 460],
 };
 const PJ0 = { g: ['gMandala'], nt: 4, z: '1x1', y: 0, bd: '', ba: 'above' }, PJNT = [1, 2, 4, 6], PJZ = ['1x1', '1x1.5', '1x2', '2x2'];
 const PJSZ = { '1x1': [1, 1, '1×1 ft'], '1x1.5': [1.5, 1, '1×1.5 ft'], '1x2': [2, 1, '1×2 ft'], '2x2': [2, 2, '2×2 ft'] };
@@ -3182,27 +3242,330 @@ function pjSet(o) {
   holdFrame(); pjApply().then(() => { releaseFrame(600); setTimeout(updateEnv, 120); renderOpts(); });
   renderEst(); writeHash();
 }
-function addOwnPic(border) {
-  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
-  inp.onchange = () => {
-    const f = inp.files && inp.files[0]; if (!f) return;
-    const r = new FileReader();
-    r.onload = () => {
-      const im = new Image();
-      im.onload = () => {
-        const s = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement('canvas');
-        c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-        const k = 'own' + Date.now().toString(36), o = { k, n: border ? 'Your border' : 'Your photo', url: c.toDataURL('image/jpeg', 0.86), asp: c.width / c.height, b: border ? 1 : 0 };
-        OWN.push(o); OWN = OWN.slice(-8);
-        try { localStorage.setItem(OWN_KEY, JSON.stringify(OWN)); } catch { toast('Kept for now; this device has no room to keep it for later'); }
-        const P = pjOf(); pjSet(border ? { bd: k } : { g: [...P.g, k].slice(-3) });
-      };
-      im.src = r.result;
-    };
-    r.readAsDataURL(f);
-  };
-  inp.click();
+function addOwnPic(border) {                              // your own picture: from the stock, camera, a photo or a PDF, cut to shape
+  DMK.pick({ tab: 'photo', done: async (cv, n) => { const k = await ownAdd(cv, n, border), P = pjOf(); pjSet(border ? { bd: k } : { g: [...P.g, k].slice(-3) }); } });
 }
+
+/* ---- designs from the Design Maker (designs.js): picture tiles on walls, dado and floor; floor border with corners; a design in the middle of the floor.
+   st.pic, st.bd and st.inl hold the choices, so undo, saved designs and links carry them. Lengths are in feet, as in the Design Maker. */
+const DMK = window.DM, DG0 = { k: '', c: 0, n: 6, sh: 0, z: '', up: false, at: 'one', mx: 0, my: 0, fl: false, cnt: 1 }, DGN = [1, 2, 3, 4, 6, 8, 12], DGZ = ['4x12', '6x12', '1x1', '1x1.5', '1x2', '2x2', '32x32', '2x4', '32x64'];
+const BD0 = { type: '', k: 's7-galaxy', w: 6, gap: 12, k2: 'm:gold', w2: 1, sp: 2, corner: 'none', ck: 's7-noirGold', cs: 12 }, IN0 = { type: '', k1: 's7-absBlack', k2: 's7-botticino', k3: 'statuario', k4: 'm:gold', d: 5, at: null, pic: 'dolphin', pc: 0 };
+const DGM = { gold: ['Gold mirror', '#dcc07a'], brushed: ['Brushed gold', '#c9a764'], rose: ['Rose gold', '#e0a592'], silver: ['Silver mirror', '#dfe3e6'], steel: ['Brushed steel', '#b4babe'], black: ['Black matt', '#1d1d1d'] };
+const DGS = ['s7-absBlack', 's7-galaxy', 's7-nero', 's7-noirGold', 's7-emperador', 's7-tanBrown', 's7-steelGrey', 'g-ruby-red-granite', 'statuario', 's7-calacatta', 's7-makrana', 's7-botticino', 'ivory', 's7-verde', 'verde', 't-blue-amazonite', 'marquina'].filter(k => IK[k]);
+const INC = [['Black, cream, gold', ['s7-absBlack', 's7-botticino', 'statuario', 'm:gold']], ['Brown and beige', ['s7-emperador', 's7-botticino', 'ivory', 's7-tanBrown']], ['Green and white', ['s7-verde', 'statuario', 's7-makrana', 'm:gold']], ['Red and ivory', ['g-ruby-red-granite', 's7-botticino', 'ivory', 's7-absBlack']], ['Black and white', ['s7-nero', 's7-makrana', 'statuario', 's7-absBlack']], ['Grey and white', ['s7-steelGrey', 's7-makrana', 'statuario', 's7-galaxy']]].filter(([, l]) => l.every(k => k[0] === 'm' && k[1] === ':' || IK[k]));
+const bdOf = st => ({ ...BD0, ...(st.bd || {}) }), inOf = st => ({ ...IN0, ...(st.inl || {}) }), isMet = k => /^m:/.test(k || '');
+const dgWallK = k => /^wall_|^(feature|headboard|splash|efeat)$/.test(k), dgCan = k => !!DMK && (k === 'floor' || dgWallK(k));
+/* own designs and photos of this device */
+const MK8 = 'd8-mk'; let MKS = {}; try { MKS = JSON.parse(localStorage.getItem(MK8)) || {}; } catch {}
+let picDB = null;                                       // photos are kept in the browser's database: there is far more room than in localStorage
+const picStore = (m, fn) => new Promise(res => { try { const t = picDB.transaction('p', m), r = fn(t.objectStore('p')); t.oncomplete = () => res(r.result || true); t.onerror = t.onabort = () => res(false); } catch { res(false); } });
+const ownReady = Promise.race([new Promise(r => setTimeout(r, 1500)), new Promise(res => { try { const q = indexedDB.open('d8-pics', 1); q.onupgradeneeded = () => q.result.createObjectStore('p', { keyPath: 'k' }); q.onerror = q.onblocked = () => res(); q.onsuccess = () => { picDB = q.result; picStore('readonly', s => s.getAll()).then(L => { if (Array.isArray(L)) OWN = [...OWN.filter(o => !L.some(x => x.k === o.k)), ...L]; res(); }); }; } catch { res(); } })]);
+async function ownAdd(cv, n, b) {
+  const o = { k: 'own' + Date.now().toString(36) + (Math.random() * 1296 | 0).toString(36), n: n || (b ? 'My border' : 'My picture'), url: cv.toDataURL('image/jpeg', 0.86), asp: cv.width / cv.height, b: b ? 1 : 0 };
+  OWN.push(o); const kept = picDB && await picStore('readwrite', s => s.put(o));
+  if (!kept) toast('Kept for now only; this browser has no room to keep it for later'); return o.k;
+}
+function dgDrop(k) {
+  const isMk = !!MKS[k]; if (isMk) { delete MKS[k]; try { localStorage.setItem(MK8, JSON.stringify(MKS)); } catch {} }
+  else { OWN = OWN.filter(o => o.k !== k); try { localStorage.setItem(OWN_KEY, JSON.stringify(OWN.filter(o => !picDB))); } catch {} if (picDB) picStore('readwrite', s => s.delete(k)); }
+  for (const s of Object.values(state)) { if (s && s.pic && s.pic.k === k) delete s.pic; if (s && s.inl && s.inl.pic === k) s.inl.pic = 'dolphin'; }
+  dgAgain();
+}
+const dgAgain = () => { Promise.all(RM.surfaces.filter(s => dgCan(s.k)).map(s => applySurface(s.k, { instant: true }))).then(() => setTimeout(updateEnv, 120)); renderOpts(); renderEst(); writeHash(); };
+const mkOf = p => p && (MKS[p.k] || p.mk);                // a design made here, or one that came inside a link or a saved design
+const dgKind = p => !DMK || !p || !p.k ? '' : Object.hasOwn(DMK.ART, p.k) ? 'art' : Object.hasOwn(DMK.SETS, p.k) ? 'set' : /^mk/.test(p.k) ? (mkOf(p) && DMK.clean(mkOf(p).d) ? 'mk' : '') : picOK(p.k) ? 'pic' : '';
+const dgName = p => { const t = dgKind(p); return t === 'art' ? DMK.ART[p.k].n : t === 'set' ? DMK.SETS[p.k][0] : t === 'mk' ? String(mkOf(p).n || 'My design').replace(/[<>&"]/g, '') : t ? picName(p.k) : ''; };
+const dgStrip = k => (PICS[k] && k[0] === 'b') || !!(ownOf(k) || {}).b;
+/* pictures needed for the drawing */
+const dgIm = {}, dgImg = (key, f) => dgIm[key] ||= f().then(t => t.image || t).catch(e => { delete dgIm[key]; console.warn('picture', key, e); return null; });
+const setImg = t => dgImg('set:' + t, () => loadTex('sets/' + t + '.jpg'));
+const pImg = k => dgImg('pic:' + k, () => picTex(k)), stImg = k => itemTex(k).then(t => t.image).catch(() => null);
+async function dgLoad(k, st) {                            // everything a surface's designs need, ready to draw
+  const R = { ims: {}, st: {} }; if (!DMK) return R; const J = [];
+  const need = async (p, big) => { const t = dgKind(p); if (t === 'set') await Promise.all(DMK.setTiles(p.k).map(async x => { R.ims[x] = await setImg(x); })); else if (t === 'pic') R.ims[p.k] = await pImg(p.k); else if (t === 'mk') { const d = DMK.clean(mkOf(p).d); await DMK.load(d); R.ims[p.k] = d; } };
+  const stone = async q => { if (!isMet(q) && IK[q]) R.st[q] = await stImg(q), R.st[q + '|t'] = await itemTex(q); };
+  if (st.pic && dgCan(k)) J.push(need(st.pic));
+  if (k === 'floor' && st.bd && st.bd.type) { const b = bdOf(st); J.push(stone(b.k), stone(b.k2), stone(b.ck)); }
+  if (k === 'floor' && st.inl && st.inl.type) { const o = inOf(st); ['k1', 'k2', 'k3', 'k4'].forEach(q => J.push(stone(o[q]))); if (DMK.INLP[o.type]) J.push(need({ k: o.pic, mk: o.mk })); }
+  await Promise.all(J); return R;
+}
+/* the real shape of a surface: how big it is, where its doors and windows are, and what stands in front of it */
+function dgScan(k) {
+  const fl = k === 'floor', T = [], G = new Map(), v = [0, 1, 2].map(() => new THREE.Vector3()), n = new THREE.Vector3(), e = new THREE.Vector3(); let A = 0;
+  for (const o of RAY_TARGETS) {
+    if (o.userData.surf !== k || !o.parent) continue; o.updateWorldMatrix(true, false);
+    const P = o.geometry.attributes.position, U = o.geometry.attributes.uv, I = o.geometry.index, N = I ? I.count : P.count;
+    for (let t = 0; t < N; t += 3) {
+      const id = [0, 1, 2].map(j => I ? I.getX(t + j) : t + j); id.forEach((i, j) => v[j].fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld));
+      n.crossVectors(e.subVectors(v[1], v[0]), v[2].clone().sub(v[0])); const a = n.length() / 2; if (a < 1e-7) continue; n.multiplyScalar(0.5 / a);
+      if (o.geometry.attributes.normal) { e.fromBufferAttribute(o.geometry.attributes.normal, id[0]).transformDirection(o.matrixWorld); if (e.dot(n) < 0) n.negate(); }
+      if (fl ? n.y < 0.7 : Math.abs(n.y) > 0.3) continue;
+      const g = fl ? 'f' : Math.round(n.x * 2) + ',' + Math.round(n.z * 2); let q = G.get(g); if (!q) G.set(g, q = { a: 0, n: n.clone(), r: new THREE.Vector3(0, 1, 0).cross(n).normalize(), s: 0 });
+      const uv = id.map(i => [U.getX(i), 1 - U.getY(i)]); q.a += a; A += a; T.push({ g, uv });
+      if (!fl) for (const j of [1, 2]) { const du = uv[j][0] - uv[0][0], dr = v[j].clone().sub(v[0]).dot(q.r); q.s += du * dr; if (!q.p) { q.p = v[0].clone(); q.u = uv[0][0]; } }
+    }
+  }
+  if (!T.length) return null;
+  const keep = new Set([...G].filter(([, q]) => q.a > A * 0.15).map(([g]) => g)), L = T.filter(t => keep.has(t.g)), main = [...G.values()].sort((a, b) => b.a - a.a)[0], f = fl || main.s >= 0 ? 1 : -1;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const t of L) for (const p of t.uv) { p[0] *= f; x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  const c = 0.05, W = Math.min(900, Math.max(1, Math.round((x1 - x0) / c))), H = Math.min(400, Math.max(1, Math.round((y1 - y0) / c))), B = new Uint8Array(W * H);
+  for (const { uv: [a, b, d] } of L) {
+    const D = (b[0] - a[0]) * (d[1] - a[1]) - (d[0] - a[0]) * (b[1] - a[1]); if (Math.abs(D) < 1e-9) continue;
+    const i0 = Math.max(0, Math.floor((Math.min(a[0], b[0], d[0]) - x0) / c)), i1 = Math.min(W - 1, Math.ceil((Math.max(a[0], b[0], d[0]) - x0) / c)), j0 = Math.max(0, Math.floor((Math.min(a[1], b[1], d[1]) - y0) / c)), j1 = Math.min(H - 1, Math.ceil((Math.max(a[1], b[1], d[1]) - y0) / c));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const X = x0 + (i + .5) * c - a[0], Y = y0 + (j + .5) * c - a[1], s = (X * (d[1] - a[1]) - (d[0] - a[0]) * Y) / D, t = ((b[0] - a[0]) * Y - X * (b[1] - a[1])) / D; if (s > -.01 && t > -.01 && s + t < 1.01) B[j * W + i] = 1; }
+  }
+  const O = [], seen = new Uint8Array(W * H), F = c / FT;                // holes in the wall as boxes, in feet from its lower left corner
+  for (let s = 0; s < W * H; s++) if (!B[s] && !seen[s]) { const Q = [s]; seen[s] = 1; let a = W, b = H, d = 0, h = 0, m = 0; while (Q.length) { const q = Q.pop(), i = q % W, j = (q / W) | 0; m++; a = Math.min(a, i); d = Math.max(d, i + 1); b = Math.min(b, j); h = Math.max(h, j + 1); for (const [p, r] of [[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]]) if (p >= 0 && r >= 0 && p < W && r < H && !B[r * W + p] && !seen[r * W + p]) { seen[r * W + p] = 1; Q.push(r * W + p); } } if (m > 8 && d - a > 2 && h - b > 2) O.push([a * F, b * F, d * F, h * F]); }
+  const S = { x0, y0, x1, y1, f, w: (x1 - x0) / FT, h: (y1 - y0) / FT, O, F: [], groups: [...G].filter(([g]) => keep.has(g)).map(([, q]) => q), area: A };
+  const bx = new THREE.Box3(), ce = new THREE.Vector3(), sz = new THREE.Vector3();      // things in front of the wall, or on the floor
+  room.traverse(o => {
+    if (!o.isMesh || !o.geometry || o.userData.dgHide || /^(Glass|Curtain|WindowLight)/i.test(o.name) || dgNamed(o, DGART)) return; const s = o.userData.surf; if (s && /^wall_|^(floor|splash|feature|headboard)$/.test(s)) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bx.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (bx.isEmpty()) return; bx.getCenter(ce); bx.getSize(sz);
+    if (sz.x > RM.W * .9 && sz.z > RM.D * .9) return;
+    if (fl) { if (bx.min.y < .73 && bx.max.y > .05) S.F.push([(bx.min.x - x0) / FT, (-bx.max.z - y0) / FT, (bx.max.x - x0) / FT, (-bx.min.z - y0) / FT]); return; }
+    for (const q of S.groups) { const off = ce.clone().sub(q.p).dot(q.n), th = Math.abs(sz.x * q.n.x) + Math.abs(sz.z * q.n.z); if (off - th / 2 > .4 || off + th / 2 < -.02) continue; const m = q.u * f + ce.clone().sub(q.p).dot(q.r) * (Math.sign(q.s) || 1) * f, w = (Math.abs(sz.x * q.r.x) + Math.abs(sz.z * q.r.z)) / 2; S.F.push([(m - w - x0) / FT, (bx.min.y - y0) / FT, (m + w - x0) / FT, (bx.max.y - y0) / FT]); }
+  });
+  return S;
+}
+const dgInter = (r, o) => Math.max(0, Math.min(r[2], o[2]) - Math.max(r[0], o[0])) * Math.max(0, Math.min(r[3], o[3]) - Math.max(r[1], o[1]));
+function dgTile(p, k) { const z = DMK.SZ[p.z] ? p.z : k === 'floor' ? '2x2' : k === 'splash' ? '1x1' : '1x1.5', [a, b] = DMK.SZ[z], up = p.up && a !== b; return { z, up, tw: up ? b : a, th: up ? a : b }; }
+const dgAsp = p => { const t = dgKind(p); return t === 'art' ? DMK.ART[p.k].asp : t === 'pic' ? picAsp(p.k) : 1; };
+/* where the pictures go on this surface */
+function dgPlan(k, st, q, S = dgScan(k)) {
+  const p = { ...DG0, ...(q || st.pic || {}) }, kind = dgKind(p); if (!S || !kind) return null;
+  const fl = k === 'floor', sp = k === 'splash', w = S.w, y0 = 0, top = !fl && !sp && st.mode !== 'paint' && st.dado ? Math.min(S.h, (st.dado / 100 - S.y0) / FT) : S.h, h = top, O = S.O;
+  const m = kind === 'mk' ? DMK.clean(mkOf(p).d) : null; if (m) { p.z = m.z; p.up = m.up; }
+  const SE = kind === 'set' ? DMK.SETS[p.k] : null; if (SE && !DMK.SZ[p.z]) p.z = '1x1.5';
+  const t = dgTile(p, k), { tw, th } = t, fix = m ? [m.c, m.r] : SE ? [SE[1][0].length, SE[1].length] : null, base = { p, kind, S, ...t, w, h, fl };
+  const out = (C, R, sw, sh, ox, oy, sx, sy, kx, ky, on, x = {}) => {        // cells kx × ky, step sx × sy; on(i, j) = [laid, mirrored]
+    const M = new Uint8Array(kx * ky * 4), T = {}; let tiles = 0, area = 0, count = 0; const rows = SE ? DMK.setRows(p.k, x.grow || R, x.my || 0, th) : null;
+    for (let j = 0; j < ky; j++) for (let i = 0; i < kx; i++) { const [a, f] = on(i, j); if (!a) continue; const X = ox + i * sx, Y = oy + j * sy; let any = 0;
+      for (let c = 0; c < C; c++) for (let r = 0; r < R; r++) { const b = [Math.max(0, X + c * tw), Math.max(0, Y + r * th), Math.min(w, X + (c + 1) * tw), Math.min(h, Y + (r + 1) * th)]; if (b[2] <= b[0] || b[3] <= b[1]) continue; const s = DMK.picCut(b, O).reduce((z, e) => z + (e[2] - e[0]) * (e[3] - e[1]), 0); if (s < .01) continue; any++; area += s; if (rows) { const N = rows[R - 1 - r][c].replace('~', ''); T[N] = (T[N] || 0) + 1; } }
+      if (any) { count++; tiles += any; M[(j * kx + i) * 4] = 255; M[(j * kx + i) * 4 + 1] = f ? 255 : 0; } }
+    return { ...base, C, R, n: C * R, sw, sh, ox, oy, sx, sy, kx, ky, M, tiles, area, count, T, ...x }; };
+  if (!fix && p.n === 0) { const C = Math.ceil(w / tw - .02), R = Math.ceil(h / th - .02); return out(C, R, C * tw, R * th, (w - C * tw) / 2, 0, C * tw, R * th, 1, 1, () => [1, 0], { full: true, dw: w, dh: h }); }
+  if (SE && SE[2] && !fl) { const R = Math.max(1, Math.ceil(h / th - (sp ? .12 : .02))), n = Math.ceil(w / tw - .01), my = DMK.setMove(p.k, R, p.my, th); return out(1, R, tw, R * th, (w - n * tw) / 2, 0, tw, R * th, n, 1, () => [1, 0], { grow: R, my }); }
+  const asp = dgAsp(p), nr = Math.floor(h / th + (sp ? .12 : .01)), nc = Math.floor(w / tw + .01), shapes = n => fix ? [fix] : DMK.picShapes(n, tw, th, asp);
+  if (p.at === 'fill') { const L = shapes(p.n), [C, R] = L[p.sh] || L[0], sw = C * tw, sh = R * th, kx = Math.ceil(w / sw - .01), ky = Math.ceil(h / sh - (sp ? .12 : .01)); return out(C, R, sw, sh, (w - kx * sw) / 2, fl ? (h - ky * sh) / 2 : h - ky * sh, sw, sh, kx, ky, (i, j) => [1, p.fl && (i + j) % 2]); }
+  let best = null; for (const n of fix ? [0] : DGN.filter(x => x <= p.n).reverse()) { const L = shapes(n), a = n === p.n ? L[p.sh] || L[0] : L[0]; best = [a, ...L].find(([c, r]) => c <= nc && r <= nr); if (best) break; }
+  if (!best) return { ...base, none: true, tiles: 0, area: 0, count: 0, T: {} };
+  const [C, R] = best, sw = C * tw, sh = R * th, small = !fix && C * R < p.n, gx = (w - nc * tw) / 2, gy = fl ? (h - nr * th) / 2 : sp ? Math.max(0, (h - nr * th) / 2) : 0, free = r => O.every(o => dgInter(r, o) < .02 * sw * sh);
+  const eye = fl || sp ? Math.max(0, Math.floor((nr - R) / 2)) : clampN(Math.round(((dgStrip(p.k) ? 4 : 4.9) - S.y0 / FT) / th - R / 2), 0, nr - R);
+  if (p.at === 'one') {
+    const kk = Math.max(1, Math.min(clampN(p.cnt || 1, 1, 3), Math.floor((nc + 1) / (C + 1)))), TW = kk * C + kk - 1, fold = sp && splU ? (objBox('SplashB').min.x - S.x0) / FT : 0, c0 = fold ? ((fold + w) / 2 - gx) / tw - TW / 2 : (nc - TW) / 2; let bc = 1e9, col = 0, row = 0;
+    // the nearest place to the middle that is not on a door or window and not behind a mirror or cupboard
+    for (let i = 0; i <= nc - TW; i++) for (let j = 0; j <= nr - R; j++) { let q = Math.abs(i - c0) * tw + Math.abs(j - eye) * th * 1.6; for (let a = 0; a < kk; a++) { const r = [gx + (i + a * (C + 1)) * tw, gy + j * th]; r.push(r[0] + sw, r[1] + sh); if (!free(r) || (fold && r[0] < fold - .05 && r[2] > fold + .05)) q += 60; let c = 0; for (const o of S.F) c += dgInter(r, o) / (sw * sh); q += Math.min(1, c) * 14; } if (q < bc) { bc = q; col = i; row = j; } }
+    const mc = clampN(col + p.mx, 0, nc - TW), mr = clampN(row + p.my, 0, nr - R); return out(C, R, sw, sh, gx + mc * tw + (!fold && !p.mx && col < nc - TW && Math.abs(col - c0) < 1 ? (c0 - col) * tw : 0), gy + mr * th, (C + 1) * tw, sh, kk, 1, () => [1, 0], { small, lim: [col, nc - TW, row, nr - R] });
+  }
+  const cut = p.at === 'row' && dgStrip(p.k), kx = cut ? Math.ceil(w / sw - .01) : Math.floor(nc / C), X = (w - kx * sw) / 2, ky = p.at === 'row' ? 1 : Math.floor(nr / R), row = clampN(eye + p.my, 0, nr - R), Y = p.at === 'row' ? gy + row * th : fl || sp ? (h - ky * sh) / 2 : h - ky * sh;
+  let any = false; const good = (i, j) => { const r = [X + i * sw, Y + j * sh]; return cut || free([...r, r[0] + sw, r[1] + sh]); };
+  for (let j = 0; j < ky && !any; j++) for (let i = 0; i < kx; i++) if (good(i, j)) any = true;
+  return out(C, R, sw, sh, X, Y, sw, sh, kx, ky, (i, j) => [(!any || good(i, j)) && (p.at !== 'gap' || (i + j) % 2 === 0), p.fl && (p.at === 'gap' ? j : i + j) % 2], { small, lim: [0, 0, eye, nr - R] });
+}
+/* drawing: one picture with its joints; the shader lays it on the wall */
+const dgTexC = new Map();
+function dgTex(key, w, h, draw) {
+  let t = dgTexC.get(key); if (t) { dgTexC.delete(key); dgTexC.set(key, t); return t; }
+  const c = document.createElement('canvas'); c.width = Math.max(16, Math.round(w)); c.height = Math.max(16, Math.round(h)); draw(c.getContext('2d'), c.width, c.height);
+  t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); dgTexC.set(key, t);
+  if (dgTexC.size > 10) { const used = new Set(); for (const s of Object.values(SM)) for (const n of ['tPic', 'tInl', 'tCr']) if (s.u[n]) used.add(s.u[n].value); for (const [q, x] of [...dgTexC].slice(0, -4)) if (!used.has(x)) { dgTexC.delete(q); setTimeout(() => x.dispose(), 4000); } }
+  return t;
+}
+const dgCover = (g, im, W, H) => { const a = im.naturalWidth || im.width, b = im.naturalHeight || im.height, z = Math.max(W / a, H / b); g.imageSmoothingQuality = 'high'; g.drawImage(im, (a - W / z) / 2, (b - H / z) / 2, W / z, H / z, 0, 0, W, H); };
+function dgPaint(g, W, H, p, R, x) {
+  const t = dgKind(p); g.save();
+  if (t === 'art') { const a = DMK.ART[p.k]; a.draw(g, W, H, (a.pal[p.c] || a.pal[0])[1], x.n); } else if (t === 'set') DMK.setDraw(g, p.k, W, H, x.grow || x.R, x.my || 0, x.th, R.ims);
+  else { const im = t === 'mk' ? DMK.canvas(R.ims[p.k], Math.max(W, H)) : R.ims[p.k]; g.fillStyle = '#ddd'; g.fillRect(0, 0, W, H); if (im) dgCover(g, im, W, H); } g.restore();
+}
+const DGMAX = () => MOB ? 1024 : 2048;
+function dgPicTex(P, R, st) {
+  const gc = st.mode === 'paint' ? '#ddd7cb' : st.gc, { p } = P, big = Math.min(DGMAX() / Math.max(P.sw, P.sh), 420), key = JSON.stringify([p.k, p.c, P.kind === 'mk' ? mkOf(p).d : 0, P.sw, P.sh, P.tw, P.th, P.my || 0, P.grow || 0, gc, big | 0]);
+  return dgTex(key, P.sw * big, P.sh * big, (g, W, H) => {
+    dgPaint(g, W, H, p, R, { n: P.full ? 99 : P.n, R: P.R, grow: P.grow, my: P.my, th: P.th });
+    const j = Math.max(1.2, .0085 * big); for (const [e, s] of [[j * 2.2, 'rgba(0,0,0,.13)'], [j, gc]]) { g.fillStyle = s; for (let i = 0; i <= P.C; i++) g.fillRect(i * W / P.C - e / 2, 0, e, H); for (let i = 0; i <= P.R; i++) g.fillRect(0, i * H / P.R - e / 2, W, e); }
+  });
+}
+function dgStone(g, q, R, ppm, seed) {                    // a stone (or metal) as a fill, 'ppm' pixels for a metre; every piece comes from another place of the slab
+  if (isMet(q)) { const c = (DGM[q.slice(2)] || DGM.gold)[1]; return c; }
+  const im = R.st[q]; if (!im) return '#999'; const pt = g.createPattern(im, 'repeat'), z = (IK[q].kind === 'vein' ? 1.6 : .6) * ppm / (im.naturalWidth || im.width), a = seed * 1.7;
+  pt.setTransform(new DOMMatrix().translate(seed * 211 % 997, seed * 137 % 883).rotate(a * 40).scale(z)); return pt;
+}
+const dgPoly = (g, P, X, Y, r) => { g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(X + x * r, Y - y * r) : g.moveTo(X + x * r, Y - y * r)); g.closePath(); };
+function inlTex(o, R, d) {
+  const N = DGMAX(), key = 'inl' + JSON.stringify([o.type, o.k1, o.k2, o.k3, o.k4, d, DMK.INLP[o.type] ? [o.pic, o.pc, o.mk] : 0, N]);
+  return dgTex(key, N, N, (g, W) => { const r = W / 2 * .985, ppm = W / (d * FT);
+    DMK.inlShapes(o.type).forEach(([P, k], i) => { dgPoly(g, P, W / 2, W / 2, r); g.fillStyle = dgStone(g, o['k' + k], R, ppm, i + 1); g.fill(); g.strokeStyle = 'rgba(30,24,16,.28)'; g.lineWidth = Math.max(1, W / 1500); g.stroke(); });
+    const q = DMK.INLP[o.type]; if (q) { g.save(); g.beginPath(); if (o.type === 'pic') g.arc(W / 2, W / 2, q * r, 0, 7); else g.rect(W / 2 - q * r, W / 2 - q * r, 2 * q * r, 2 * q * r); g.clip(); g.translate(W / 2 - q * r, W / 2 - q * r); const p = dgInPic(o); if (dgKind(p) && dgKind(p) !== 'set') dgPaint(g, Math.round(2 * q * r), Math.round(2 * q * r), p, R, { n: 4 }); g.restore(); } });
+}
+const dgInPic = o => ({ k: dgKind({ k: o.pic, mk: o.mk }) ? o.pic : 'dolphin', c: o.pc, mk: o.mk });
+const inlD = (o, S) => Math.min(o.d, Math.max(1.5, Math.min(S.w, S.h) - 1));
+function inlSpot(o, S) {                                  // open floor near the middle
+  const r = inlD(o, S) / 2, X = Math.max(0, S.w / 2 - r - .2), Y = Math.max(0, S.h / 2 - r - .2); if (o.at) return [clampN(o.at[0], -X, X), clampN(o.at[1], -Y, Y)];
+  let best = [0, 0], bc = 1e9; const pts = [[0, 0]]; for (const [q, m] of [[.4, 6], [.72, 10], [1, 14]]) for (let i = 0; i < m; i++) pts.push([Math.cos(i / m * 6.2832) * q * r, Math.sin(i / m * 6.2832) * q * r]);
+  for (let i = -8; i <= 8; i++) for (let j = -8; j <= 8; j++) { const x = i / 8 * X, y = j / 8 * Y; let c = 0; for (const [a, b] of pts) { const px = S.w / 2 + x + a, py = S.h / 2 + y + b; if (S.F.some(f => px > f[0] && px < f[2] && py > f[1] && py < f[3]) || S.O.some(f => px > f[0] && px < f[2] && py > f[1] && py < f[3])) c++; } c = c / pts.length + .025 * Math.hypot(x, y); if (c < bc - 1e-6) { bc = c; best = [x, y]; } } return best;
+}
+const cornTex = (b, R) => dgTex('cor' + [b.corner, b.k, b.ck, b.cs], 512, 512, (g, W) => { DMK.cornerShapes(b.corner, 1).forEach(([P, l], i) => { dgPoly(g, P, W / 2, W / 2, W / 1.4); g.fillStyle = dgStone(g, l === 'c' ? b.ck : b.k, R, W / 1.4 / (b.cs / 12 * FT), i + 3); g.fill(); g.strokeStyle = 'rgba(30,24,16,.3)'; g.lineWidth = 2; g.stroke(); }); });
+const dgInfo = {};                                        // what is laid now, for the panel and the estimate
+function dgUni(S, def, U) {
+  for (const n in U) if (!S.u[n]) S.u[n] = U[n];
+  if (!S.mat.defines || !(def in S.mat.defines)) { S.mat.defines = { ...(S.mat.defines || {}), [def]: '' }; S.mat.needsUpdate = true; }
+}
+const V4 = () => ({ value: new THREE.Vector4() }), dgNoise = new THREE.DataTexture(new Uint8Array(4), 1, 1); dgNoise.needsUpdate = true;
+const DGRUG = /^(Rug|OutRug|Runner|Mat(?![a-z]))/, DGART = /^(Art|Pic|Clock|StairPic|DoorPic)/, dgNamed = (o, r) => r.test(o.name) || !!(o.parent && r.test(o.parent.name));   // a mesh with two materials has its name on the parent (Mattress is not a mat)
+function dgHide(k, test) {                                // a rug or a painting in the same place is taken away
+  room.traverse(o => { if (o.userData.dgHide === k) { delete o.userData.dgHide; o.visible = true; } });
+  if (test) room.traverse(o => { if (o.isMesh && test(o)) { o.userData.dgHide = k; o.visible = false; } });
+}
+function dgApply(k, st, R) {
+  const S = SM[k]; if (!S || !dgCan(k)) return; const I = dgInfo[k] = {}; const has = st.pic && dgKind(st.pic), bd = k === 'floor' && st.bd && st.bd.type, inl = k === 'floor' && st.inl && DMK.INLT[st.inl.type];
+  if (S.u.uPicN) S.u.uPicN.value.z = 0; if (S.u.uBdA) { S.u.uBdA.value.set(0, 0, 0, 0); S.u.uInl.value.w = 0; S.u.uCr.value.z = 0; }
+  if (S.dg) dgHide(k); S.dg = !!(has || bd || inl); if (!S.dg) return;
+  const G = dgScan(k); if (!G) return; const P = has ? dgPlan(k, st, null, G) : null, bx = new THREE.Box3(), ce = new THREE.Vector3(); I.S = G;
+  if (P) {
+    I.P = P; st.pic.t = P.tiles; st.pic.a = +P.area.toFixed(1);
+    if (P.count) {
+      dgUni(S, 'PICT', { tPic: { value: WHITE }, tPicM: { value: dgNoise }, uPicR: V4(), uPicS: V4(), uPicN: V4() }); const u = S.u;
+      u.tPic.value = dgPicTex(P, R, st); if (u.tPicM.value !== dgNoise) u.tPicM.value.dispose(); const m = u.tPicM.value = new THREE.DataTexture(P.M, P.kx, P.ky); m.needsUpdate = true;
+      u.uPicR.value.set(G.x0 + P.ox * FT, G.y0 + P.oy * FT, P.sw * FT, P.sh * FT); u.uPicS.value.set(P.sx * FT, P.sy * FT, P.kx, P.ky); u.uPicN.value.set(G.f, G.y0 + P.h * FT, 1, .15);
+    }
+  }
+  let spot = null, d = 0, o = null;
+  if (bd) {
+    dgUni(S, 'FDES', { tB1: { value: WHITE }, tB2: { value: WHITE }, tCr: { value: WHITE }, tInl: { value: WHITE }, uBdA: V4(), uBdS: V4(), uBC1: { value: new THREE.Color() }, uBC2: { value: new THREE.Color() }, uCr: V4(), uInl: V4() });
+    const b = bdOf(st), u = S.u, w1 = b.w / 12, w2 = b.type === 'double' ? b.w2 / 12 : 0, sp = w2 ? b.sp / 12 : 0, g = b.gap / 12, tot = w1 + sp + w2, fits = Math.min(G.w, G.h) / 2 - g - tot > .2;
+    if (fits) {
+      const put = (q, t, c, i) => { const met = isMet(q); u[t].value = met ? WHITE : R.st[q + '|t'] || WHITE; u[c].value.set(met ? (DGM[q.slice(2)] || DGM.gold)[1] : '#ffffff'); return IK[q] && IK[q].kind === 'vein' ? 1.6 : .6; };
+      const s1 = put(b.k, 'tB1', 'uBC1'), s2 = put(b.k2, 'tB2', 'uBC2'); u.uBdA.value.set(g * FT, w1 * FT, (g + w1 + sp) * FT, w2 * FT); u.uBdS.value.set(s1, s2, 0, 0);
+      const ln = (i, bw) => { const a = G.w / 2 - i, c = G.h / 2 - i; return 2 * (2 * a - bw) + 2 * (2 * c - bw); }; I.len = ln(g, w1) + (w2 ? ln(g + w1 + sp, w2) : 0);
+      if (b.corner !== 'none' && b.gap) { u.tCr.value = cornTex(b, R); u.uCr.value.set((g + tot / 2) * FT, b.cs / 12 * FT * 1.4, 1, 0); I.cor = 1; }
+    }
+    st.bd.len = Math.round(I.len || 0);
+  }
+  if (inl) {
+    dgUni(S, 'FDES', { tB1: { value: WHITE }, tB2: { value: WHITE }, tCr: { value: WHITE }, tInl: { value: WHITE }, uBdA: V4(), uBdS: V4(), uBC1: { value: new THREE.Color() }, uBC2: { value: new THREE.Color() }, uCr: V4(), uInl: V4() });
+    o = inOf(st); d = inlD(o, G); spot = I.at = inlSpot(o, G); I.d = d; S.u.tInl.value = inlTex(o, R, d); S.u.uInl.value.set(G.x0 + (G.w / 2 + spot[0]) * FT, G.y0 + (G.h / 2 + spot[1]) * FT, d * FT / .985, 1);
+    I.area = /^(frame|picq)$/.test(o.type) ? (d * .94) ** 2 : Math.PI * d * d / 4; st.inl.a = Math.round(I.area);
+  }
+  if (S.mat.defines.FDES != null) S.u.uRoom.value.set(G.x0, G.y0, G.x1, G.y1);
+  const one = P && P.count && P.p.at === 'one' && !P.full;
+  dgHide(k, q => {
+    if (k === 'floor' ? !dgNamed(q, DGRUG) : !(P && P.count) || !dgNamed(q, DGART)) return false; bx.setFromObject(q); if (bx.isEmpty()) return false; bx.getCenter(ce);
+    let r; if (k === 'floor') r = [(bx.min.x - G.x0) / FT, (-bx.max.z - G.y0) / FT, (bx.max.x - G.x0) / FT, (-bx.min.z - G.y0) / FT];
+    else { const g = G.groups.find(g => Math.abs(ce.clone().sub(g.p).dot(g.n)) < .15); if (!g) return false; const m = g.u * G.f + ce.clone().sub(g.p).dot(g.r) * (Math.sign(g.s) || 1) * G.f; r = [(m - .1 - G.x0) / FT, (bx.min.y - G.y0) / FT, (m + .1 - G.x0) / FT, (bx.max.y - G.y0) / FT]; }
+    if (spot) { const cx = G.w / 2 + spot[0], cy = G.h / 2 + spot[1], x = Math.max(r[0] - cx, 0, cx - r[2]), y = Math.max(r[1] - cy, 0, cy - r[3]); if (Math.hypot(x, y) < d / 2 * .95) return true; }
+    return !!(P && P.count && (one || k !== 'floor') && dgInter(r, [P.ox, P.oy, P.ox + P.sx * (P.kx - 1) + P.sw, P.oy + P.sy * (P.ky - 1) + P.sh]) > .1);
+  });
+}
+/* ---- the panel */
+const dgChip = (key, v, n, on) => `<button data-dg="${key}" data-v="${v}" class="${on ? 'on' : ''}">${n}</button>`, dgChips = (key, L, v) => `<div class="chips">${L.map(([x, n]) => dgChip(key, x, n, String(x) === String(v))).join('')}</div>`;
+const dgDots = (key, v) => `<div class="sws dgs">${[...new Set([...DGS, ...(isMet(v) ? [] : [v])]), ...Object.keys(DGM).map(k => 'm:' + k)].filter(k => isMet(k) || IK[k]).map(k => `<button data-dg="${key}" data-v="${k}" title="${dgSt(k)}" aria-label="${dgSt(k)}" class="${k === v ? 'on' : ''}" style="${isMet(k) ? `background:linear-gradient(135deg,#fff,${DGM[k.slice(2)][1]} 45%)` : `background:center/cover ${thumb(k)}`}"></button>`).join('')}</div>`;
+const dgSt = k => isMet(k) ? (DGM[k.slice(2)] || DGM.gold)[0] : (IK[k] || {}).n || k;
+function dgPics(key, on, none, sets) {
+  const b = (k, n, bg, th) => `<button data-dg="${key}" data-v="${k}" class="${k === on ? 'on' : ''}" title="${n}"><i ${bg ? `style="background-image:url('${bg}')"` : `data-art="${th}"`}></i><span>${n}</span></button>`, box = (t, L) => L.length ? `<div class="lbl">${t}</div><div class="pics dg">${L.join('')}</div>` : '', P = g => Object.keys(PICS).filter(k => k[0] === g).map(k => b(k, PICS[k][1], picTh(k)));
+  const c = key === 'pk' && state[cur].pic ? state[cur].pic.c : key === 'ipk' ? inOf(state[cur]).pc : 0;
+  return (none ? `<div class="pics dg"><button data-dg="${key}" data-v="" class="${on ? '' : 'on'}"><i class="no"></i><span>None</span></button></div>` : '')
+    + `<div class="lbl">Your own</div><div class="dgown"><button data-dgpick="${key}|stock">Our stock</button><button data-dgpick="${key}|camera">Camera</button><button data-dgpick="${key}|photo">Photo</button><button data-dgpick="${key}|pdf">PDF</button><button class="mk1" data-dgmk="1">Make your own design</button></div>`
+    + box('My pictures and designs', [...Object.keys(MKS).map(k => b(k, dgName({ k }), MKS[k].th)), ...OWN.filter(o => !o.b).map(o => b(o.k, o.n, o.url))])
+    + (sets ? box('Tiles from our shop', Object.keys(DMK.SETS).map(k => b(k, DMK.SETS[k][0], `assets/sets/${k}_th.jpg`))) : '')
+    + box('Drawn designs', Object.keys(DMK.ART).map(k => b(k, DMK.ART[k].n, '', k + '|' + (k === on ? c || 0 : 0)))) + (sets ? box('Kitchen and wall pictures from our shop', P('h')) : '') + box('Pictures from our shop', P('g')) + (sets ? box('Gold strips and borders', P('b')) : '');
+}
+const dgPal = (key, k, c) => DMK.ART[k] && Object.hasOwn(DMK.ART, k) ? `<div class="lbl">Colours</div>` + dgChips(key, DMK.ART[k].pal.map(([n], i) => [i, n]), c || 0) : MKS[k] ? `<div class="chips mt"><button data-dgmk="${k}">Change this design</button><button data-dgdrop="${k}">Delete it</button></div>` : ownOf(k) ? `<div class="chips mt"><button data-dgdrop="${k}">Delete this picture</button></div>` : '';
+function dgHTML() {
+  if (!DMK || !dgCan(cur)) return ''; const st = state[cur], fl = cur === 'floor', sp = cur === 'splash', what = fl ? 'floor' : sp ? 'kitchen tiles' : 'wall', I = dgInfo[cur] || {}; let h = '<div class="ogrp">Designs</div>';
+  const p = { ...DG0, ...(st.pic || {}) }, kind = dgKind(p); let b = '';
+  if (openAcc === 'pic') {
+    if (kind) {
+      const P = I.P || {}, fix = kind === 'mk' || kind === 'set', grow = P.grow, t = dgTile(kind === 'set' && !p.z ? { ...p, z: '1x1.5' } : p, cur), L = fix || !p.n ? [] : DMK.picShapes(p.n, t.tw, t.th, dgAsp(p));
+      b += `<p class="fintip dgnow"><b>${dgName(p)}</b>${P.tiles ? `: ${P.tiles} picture tiles${P.full || grow ? '' : ` in ${P.count} picture${P.count > 1 ? 's' : ''}, ${P.C} across × ${P.R} high`}` : ''}. ${P.none ? '<span class="warn">These tiles are too big for this place. Choose a smaller tile or fewer tiles.</span>' : P.small ? '<span class="warn">There is no space for that many tiles, so a smaller set is shown.</span>' : ''}</p>`;
+      if (kind !== 'set') b += dgPal('pc', p.k, p.c); if (!fix) b += `<div class="lbl">Tiles in one picture</div>` + dgChips('pn', [...DGN.map(n => [n, n]), [0, fl ? 'Whole floor' : 'Whole ' + (sp ? 'dado' : 'wall')]], p.n);
+      if (L.length > 1) b += `<div class="lbl">Shape (across × high)</div><div class="ico">${L.map(([c, r], i) => `<button data-dg="psh" data-v="${i}" class="${(L[p.sh] ? p.sh : 0) === i ? 'on' : ''}">${DMK.shapeIcon(c, r, t.tw, t.th)}<span>${c} × ${r}</span></button>`).join('')}</div>`;
+      if (kind !== 'mk') b += `<div class="lbl">Size of one tile</div>` + dgChips('pz', DGZ.map(z => [z, DMK.SZ[z][2]]), t.z) + DMK.czBox('pic', t.z, DMK.isCz(p.z), fl) + (kind !== 'set' && DMK.SZ[t.z][0] !== DMK.SZ[t.z][1] ? `<div class="chips mt">${dgChip('pu', 0, 'Tiles lying', !p.up)}${dgChip('pu', 1, 'Tiles standing', p.up)}</div>` : '');
+      if (grow) b += `<div class="lbl">Move the design band</div><div class="chips">${dgChip('pgm', 1, '↑ One tile up')}${dgChip('pgm', -1, '↓ One tile down')}${dgChip('pgm', 0, 'Standard', !p.my)}</div>`;
+      else if (p.n || fix) { b += `<div class="lbl">On the ${what}</div>` + dgChips('pat', Object.entries(DMK.PICAT), p.at);
+        if (p.at === 'one') b += `<div class="lbl">How many pictures</div>` + dgChips('pcnt', [[1, '1'], [2, '2'], [3, '3']], p.cnt || 1);
+        if (/^(one|row)$/.test(p.at)) b += `<div class="lbl">Move it</div><div class="chips">${p.at === 'one' ? dgChip('pmv', '-1,0', '← Left') + dgChip('pmv', '1,0', 'Right →') : ''}${dgChip('pmv', '0,1', '↑ Up')}${dgChip('pmv', '0,-1', '↓ Down')}${dgChip('pmv', '0,0', 'Best place', !p.mx && !p.my)}</div>`;
+        else b += `<div class="chips mt">${dgChip('pfl', p.fl ? 0 : 1, 'Mirror every second picture', p.fl)}</div>`; }
+      b += '<div class="lbl">Change the design</div>';
+    }
+    b += dgPics('pk', kind ? p.k : '', true, true);
+    if (sp && !st.low) b += '<p class="fintip">For taller tiles, set “Height from the floor” below.</p>'; if (RM.room === 'kitchen' && kdOn() && !fl) b += '<p class="fintip">The platform design has its own backsplash; the pictures show on the wall above it.</p>';
+  }
+  h += acc('pic', 'Picture tiles', kind ? dgName(p) : 'None', b);
+  if (fl) {
+    const B = bdOf(st), W = [[.5, '½ inch'], [1, '1 inch'], [2, '2 inch'], [3, '3 inch'], [4, '4 inch'], [6, '6 inch'], [9, '9 inch'], [12, '12 inch']];
+    b = dgChips('bt', [['', 'None'], ['single', 'Single border'], ['double', 'Double border']], B.type);
+    if (B.type) { b += `<div class="lbl">Border · ${dgSt(B.k)}</div>${dgDots('bk', B.k)}<div class="lbl">Width</div>${dgChips('bw', W, B.w)}<div class="lbl">Distance from the wall</div>${dgChips('bg', [[0, 'At the wall'], [6, '6 inch'], [12, '1 ft'], [18, '1½ ft'], [24, '2 ft'], [36, '3 ft']], B.gap)}`;
+      if (B.type === 'double') b += `<div class="lbl">Second (inner) border · ${dgSt(B.k2)}</div>${dgDots('bk2', B.k2)}<div class="lbl">Second border width</div>${dgChips('bw2', W, B.w2)}<div class="lbl">Gap between the two</div>${dgChips('bsp', [[1, '1 inch'], [2, '2 inch'], [3, '3 inch'], [4, '4 inch'], [6, '6 inch']], B.sp)}`;
+      b += `<div class="lbl">Corner design</div><div class="ico">${Object.entries(DMK.CORNERS).map(([k, n]) => `<button data-dg="bc" data-v="${k}" class="${k === B.corner ? 'on' : ''}">${DMK.cornerIcon(k)}<span>${n}</span></button>`).join('')}</div>`;
+      if (B.corner !== 'none') b += `<div class="lbl">Corner stone · ${dgSt(B.ck)}</div>${dgDots('bck', B.ck)}<div class="lbl">Corner size</div>${dgChips('bcs', [[6, '6 inch'], [9, '9 inch'], [12, '1 ft'], [18, '1½ ft'], [24, '2 ft']], B.cs)}`;
+      b += `<p class="fintip">${I.len ? `<b>Border: about ${Math.round(I.len)} running ft</b>${I.cor ? ' · 4 corner pieces' : ''}.${B.corner !== 'none' && !B.gap ? ' <span class="warn">Corner designs need some space: move the border away from the wall.</span>' : ''}` : '<span class="warn">The room is too small for this border so far from the wall.</span>'}</p>`; }
+    h += acc('bd', 'Floor border &amp; corner design', B.type ? (B.type === 'single' ? 'Single' : 'Double') + (B.corner !== 'none' ? ' · ' + DMK.CORNERS[B.corner] : '') : 'None', b);
+    const o = inOf(st); b = `<div class="ico c3 dgi">${Object.entries(DMK.INLT).map(([k, n]) => `<button data-dg="it" data-v="${k}" class="${k === o.type ? 'on' : ''}">${DMK.inlIcon(k)}<span>${n}</span></button>`).join('')}</div>`;
+    if (o.type) { const isP = !!DMK.INLP[o.type], K = [['k1', 'Main stone'], ['k2', 'Second stone'], ['k3', 'Background'], ['k4', 'Rings and centre']];
+      if (isP) b += dgPics('ipk', dgInPic(o).k, false, false) + dgPal('ipc', dgInPic(o).k, o.pc);
+      b += `<div class="lbl">Ready colours</div><div class="dgset">${INC.map(([n, l], i) => `<button data-dg="ic" data-v="${i}" class="${l.every((x, j) => x === o['k' + (j + 1)]) ? 'on' : ''}">${l.slice(0, 3).map(k => `<i style="background-image:${thumb(k)}"></i>`).join('')}<span>${n}</span></button>`).join('')}</div>`;
+      b += (isP ? [['k1', 'Band around the picture'], ['k4', 'Thin lines']] : K).map(([k, n]) => `<div class="lbl">${n} · ${dgSt(o[k])}</div>${dgDots(k, o[k])}`).join('');
+      b += `<div class="lbl">Size across</div>${dgChips('id', [3, 4, 5, 6, 8].map(v => [v, v + ' ft']), o.d)}<div class="lbl">Place</div><div class="chips">${dgChip('im', '', 'Open floor', !o.at)}${dgChip('im', '0,0', 'Middle', o.at && !o.at[0] && !o.at[1])}${dgChip('imv', '-1,0', '← Left')}${dgChip('imv', '1,0', 'Right →')}${dgChip('imv', '0,1', '↑ Main wall')}${dgChip('imv', '0,-1', '↓ Nearer')}</div>
+        <p class="fintip">About ${Math.round(I.area || 0)} sq ft of design work.${I.d && I.d < o.d ? ` This room has space for ${DMK.fmtLen(I.d)}, so it is drawn in that size.` : ''} A rug in the same place is taken away. Tap “Empty” to see all of it.</p>`; }
+    h += acc('inl', 'Design in the middle of the floor', o.type ? DMK.INLT[o.type] : 'None', b);
+  }
+  return h;
+}
+let dgThQ = 0; const dgTh = {};
+function dgThumbs(el) {                                   // the drawn designs are drawn one by one, so the panel stays quick
+  const q = ++dgThQ, L = [...el.querySelectorAll('[data-art]')], put = e => { e.style.backgroundImage = `url("${dgTh[e.dataset.art]}")`; }; L.filter(e => dgTh[e.dataset.art]).forEach(put);
+  const next = () => { if (q !== dgThQ) return; const e = L.find(x => !dgTh[x.dataset.art]); if (!e) return; const [k, c] = e.dataset.art.split('|'), v = document.createElement('canvas'); v.width = v.height = 180; const a = DMK.ART[k]; a.draw(v.getContext('2d'), 180, 180, (a.pal[+c] || a.pal[0])[1], 4); dgTh[e.dataset.art] = v.toDataURL('image/jpeg', .84); put(e); setTimeout(next, 0); }; setTimeout(next, 30);
+}
+function dgPicStart(k, key = cur, at) {                   // sensible first settings for a new picture on this surface
+  const fl = key === 'floor', sp = key === 'splash', old = state[key].pic || {}, t = dgKind({ k }); const same = dgKind(old) && dgKind(old) !== 'set' && t !== 'set' && !dgStrip(k) && !dgStrip(old.k);
+  const q = { ...DG0, ...(same ? old : {}), k, c: 0, sh: 0 }; delete q.lk; delete q.mk; if (MKS[k]) q.mk = { n: MKS[k].n, d: MKS[k].d };
+  if (!same) { if (t === 'set') Object.assign(q, { z: '1x1.5', at: sp || k !== 'shTea' ? 'fill' : 'all' }); else if (dgStrip(k)) Object.assign(q, { z: '4x12', n: 2, at: 'row' }); else if (sp) Object.assign(q, { at: 'all', z: '1x1' }); else if (fl) q.z = '2x2'; if (t === 'pic' && !dgStrip(k) && !fl) q.n = picAsp(k) < .8 || picAsp(k) > 1.3 ? 6 : 4; }
+  if (at) Object.assign(q, { at, mx: 0, my: 0 }); return q;
+}
+function dgSet(key, v) {
+  const st = state[cur], p = st.pic || {}, P = (dgInfo[cur] || {}).P || {}, n = +v, pic = o => { st.pic = { ...p, ...o }; delete st.pic.lk; }, bd = o => { st.bd = { ...bdOf(st), ...o }; st.border = 0; if (!st.bd.type) delete st.bd; }, il = o => { st.inl = { ...inOf(st), ...o }; st.med = 0; if (!st.inl.type) delete st.inl; }, two = () => v.split(',').map(Number);
+  ({ pk: () => { if (v) st.pic = dgPicStart(v); else delete st.pic; }, pc: () => pic({ c: n }), pn: () => pic({ n, sh: 0 }), psh: () => pic({ sh: n }), pz: () => pic({ z: v, sh: 0, mx: 0, my: 0 }), pu: () => pic({ up: !!n, sh: 0, mx: 0, my: 0 }), pat: () => pic({ at: v, mx: 0, my: 0 }), pcnt: () => pic({ cnt: n, mx: 0 }), pfl: () => pic({ fl: !!n }), pgm: () => pic({ my: n ? clampN((P.my || 0) + n, -40, 40) : 0 }),
+    pmv: () => { const [x, y] = two(); if (!x && !y) return pic({ mx: 0, my: 0 }); const [c, cm, r, rm] = P.lim || [0, 0, 0, 0]; pic({ mx: clampN((p.mx || 0) + x, -c, cm - c), my: clampN((p.my || 0) + y, -r, rm - r) }); },
+    bt: () => bd({ type: v }), bk: () => bd({ k: v }), bw: () => bd({ w: n }), bg: () => bd({ gap: n }), bk2: () => bd({ k2: v }), bw2: () => bd({ w2: n }), bsp: () => bd({ sp: n }), bc: () => bd({ corner: v }), bck: () => bd({ ck: v }), bcs: () => bd({ cs: n }),
+    it: () => il({ type: v }), ipk: () => il({ pic: v, pc: 0, mk: MKS[v] ? { n: MKS[v].n, d: MKS[v].d } : undefined }), ipc: () => il({ pc: n }), ic: () => il(Object.fromEntries(INC[n][1].map((k, i) => ['k' + (i + 1), k]))), k1: () => il({ k1: v }), k2: () => il({ k2: v }), k3: () => il({ k3: v }), k4: () => il({ k4: v }), id: () => il({ d: n }),
+    im: () => il({ at: v ? [0, 0] : null }), imv: () => { const [x, y] = two(), a = (dgInfo.floor || {}).at || [0, 0]; il({ at: [+(a[0] + x).toFixed(2), +(a[1] + y).toFixed(2)] }); } })[key]();
+  const top = $('#dScroll').scrollTop; changed(); $('#dScroll').scrollTop = top;
+  SM[cur].dgT = pendingP[cur]; (pendingP[cur] || Promise.resolve()).then(() => { const y = $('#dScroll').scrollTop; renderOpts(); renderEst(); $('#dScroll').scrollTop = y; });
+}
+function wireDesigns(el) {
+  el.querySelectorAll('[data-dg]').forEach(b => b.onclick = () => dgSet(b.dataset.dg, b.dataset.v));
+  el.querySelectorAll('[data-dgmk]').forEach(b => b.onclick = () => DMK.open(b.dataset.dgmk.length > 1 ? b.dataset.dgmk : ''));
+  el.querySelectorAll('[data-dgpick]').forEach(b => b.onclick = () => { const [key, tab] = b.dataset.dgpick.split('|'); DMK.host.addPic(k => dgSet(key, k), toast, { tab }); });
+  el.querySelectorAll('[data-dgdrop]').forEach(b => b.onclick = () => { if (b.dataset.y) return dgDrop(b.dataset.dgdrop); b.dataset.y = 1; b.textContent = 'Tap again to delete'; setTimeout(() => { if (b.isConnected) { delete b.dataset.y; b.textContent = 'Delete'; } }, 3500); });
+  const cz = el.querySelector('[data-czo]'); if (cz) DMK.czWire(el, 'pic', z => dgSet('pz', z), () => { const y = $('#dScroll').scrollTop; renderOpts(); $('#dScroll').scrollTop = y; });
+  if (el.querySelector('.acc.open [data-art]')) dgThumbs(el);
+}
+if (DMK) Object.assign(DMK.host, {
+  has: k => !!(IK[k] || ownOf(k)), name: k => (IK[k] || ownOf(k) || {}).n || k, img: k => IK[k] ? stImg(k) : pImg(k), thumb: k => IK[k] ? thumb(k) : `url("${(ownOf(k) || {}).url}")`, stones: () => ITEMS.map(s => [s.k, s.n, s.cat]),
+  pics: () => [...Object.keys(PICS), ...OWN.map(o => o.k), ...Object.keys(MKS)], pic: k => typeof k !== 'string' ? undefined : MKS[k] ? { n: MKS[k].n, th: MKS[k].th, mk: MKS[k].d } : picOK(k) ? { n: picName(k), th: picTh(k), asp: picAsp(k) } : undefined,
+  room: () => RLABEL[RM.room], sel: () => allW ? 'allWalls' : dgCan(cur) ? cur : 'floor' in state && SM.floor ? 'floor' : wallKeys()[0],
+  targets: () => Object.fromEntries([...RM.surfaces.filter(s => dgCan(s.k) && !goneSurf(s.k) && !(s.k === 'splash' && kdOn())).map(s => [s.k, [s.label]]), ...(wallKeys().length > 1 ? [['allWalls', ['All walls']]] : [])]),
+  plans: (to, at, d) => (to === 'allWalls' ? wallKeys() : [to]).map(k => { MKS.mk_try = { n: '', d }; const P = dgPlan(k, state[k], { ...DG0, k: 'mk_try', at }); delete MKS.mk_try; return P || { none: 1, tiles: 0, count: 0 }; }),
+  keep: (k, o) => { MKS[k] = o; for (const s of Object.values(state)) { if (s && s.pic && s.pic.k === k) s.pic.mk = { n: o.n, d: o.d }; if (s && s.inl && s.inl.pic === k) s.inl.mk = { n: o.n, d: o.d }; } dgAgain(); try { localStorage.setItem(MK8, JSON.stringify(MKS)); return true; } catch { return false; } },
+  use: (k, to, at) => { selectSurf(to === 'allWalls' ? wallKeys()[0] : to, true); allW = to === 'allWalls'; openAcc = 'pic'; for (const w of to === 'allWalls' ? wallKeys() : [to]) { state[w].pic = dgPicStart(k, w, at); applySurface(w); } allW = false; renderAll(); writeHash(); focusSurf(cur); toast('Your design is on the ' + (to === 'allWalls' ? 'walls' : SF(to).label.toLowerCase())); setTimeout(() => { renderOpts(); renderEst(); }, 900); },
+  addPic: (use, say, o = {}) => DMK.pick({ ...o, done: async (cv, n) => { const k = await ownAdd(cv, n, 0); use(k); say('The picture is added. It stays on this device.'); } }), drop: async k => dgDrop(k),
+  stock: () => [...Object.keys(DMK.TIL).map(k => ({ n: DMK.TIL[k], no: '', cat: 'Shop tiles', th: `url("assets/sets/${k}.jpg")`, load: () => setImg(k) })), ...Object.keys(PICS).map(k => ({ n: PICS[k][1], no: '', cat: 'Shop pictures', th: `url("${picTh(k)}")`, load: () => pImg(k) })), ...ITEMS.map(s => ({ n: s.n, no: String(NO(s.k) || ''), cat: s.cat, th: thumb(s.k), load: () => stImg(s.k) }))],
+  file: async c => { const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .92)); try { if (window.claude && window.claude.use) { const d = await window.claude.use('downloads'); await d.save({ filename: 'tile-design.jpg', data: blob }); return true; } const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'tile-design.jpg'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); return true; } catch { return false; } },
+});
+/* designs in the estimate and in the WhatsApp text */
+function dgRows(sf, st) {
+  const L = []; if (!DMK || !dgCan(sf.k)) return L; const k = dgKind(st.pic); if (k && st.pic.t) L.push({ rk: 'pic:' + st.pic.k, n: dgName(st.pic), txt: `${st.pic.t} picture tiles · ${Math.round(st.pic.a)} sq ft`, q: st.pic.a, u: 'sq ft' });
+  if (sf.k === 'floor' && st.bd && st.bd.type && st.bd.len) L.push({ rk: 'border', n: 'Floor border · ' + dgSt(bdOf(st).k), txt: `${st.bd.len} running ft${bdOf(st).corner !== 'none' ? ' · 4 corner pieces' : ''}`, q: st.bd.len, u: 'ft' });
+  if (sf.k === 'floor' && st.inl && st.inl.type && st.inl.a) L.push({ rk: 'medallion', n: 'Floor design · ' + DMK.INLT[st.inl.type], txt: `${st.inl.a} sq ft`, q: st.inl.a, u: 'sq ft' }); return L;
+}
+/* key G: the next picture on this wall, or the next design in the middle of the floor */
+window.__dg = { next(d = 1) {
+  if (!dgCan(cur)) return toast('Pick a wall, the kitchen tiles or the floor first'); const st = state[cur];
+  if (cur === 'floor') { const L = Object.keys(DMK.INLT).filter(k => !/^pic/.test(k)); openAcc = 'inl'; const k = L[(L.indexOf(inOf(st).type) + d + L.length) % L.length]; dgSet('it', k); toast(k ? 'Floor design: ' + DMK.INLT[k] : 'No floor design'); return; }
+  const L = ['', ...Object.keys(DMK.SETS).slice(0, 7), ...Object.keys(MKS), ...Object.keys(DMK.ART), ...Object.keys(PICS).filter(k => /^[gh]/.test(k))], k = L[(Math.max(0, L.indexOf(dgKind(st.pic) ? st.pic.k : '')) + d + L.length) % L.length]; openAcc = 'pic'; dgSet('pk', k); toast(k ? dgName({ k }) : 'No picture tiles');
+}, info: () => dgInfo, scan: dgScan, plan: dgPlan,
+  owned: s => [...new Set(JSON.stringify(s).match(/own[0-9a-z]{8,}/g) || [])].map(ownOf).filter(Boolean),      // the photos a saved design needs on another device
+  async take(L, keep) { for (const o of L || []) if (o && /^own[0-9a-z]+$/.test(o.k) && !ownOf(o.k) && /^(data:image\/|https?:|\.\.\/)/.test(o.url)) { const q = { k: o.k, n: String(o.n || 'Picture').replace(/[<>&"]/g, ''), url: o.url, asp: +o.asp || 1, b: o.b ? 1 : 0 }; OWN.push(q); if (keep && picDB) await picStore('readwrite', s => s.put(q)); } } };
 
 /* ---- the designer box at the top of the options */
 const dzChip = (key, v, n, on) => `<button data-dz="${key}" data-v="${v}" class="${on ? 'on' : ''}">${n}</button>`;
@@ -3577,7 +3940,7 @@ function renderOpts() {
   let h = '';
   const dz = $('#dzBox'); dz.innerHTML = designerHTML(); wireDesigner(dz);
   const fins = finFor(st);
-  h += '<div class="ogrp">Look</div>';
+  h += dgHTML() + '<div class="ogrp">Look</div>';
   h += acc('fin', 'Finish', (fins[st.f] || {}).n || '', chipRow('f', Object.entries(fins).map(([k, f]) => [k, f.n]), st.f));
   if (st.mode !== 'paint') {
     const L = layoutOf(sf, st), tiles = L.L.w < 0.5, sizes = sizesFor(sf);
@@ -3592,7 +3955,7 @@ function renderOpts() {
     const eh = edgeHTML() + bitHTML(), hasEB = eh || sf.k === 'floor' || sf.type === 'wall';
     if (tiles && sf.type !== 'slab') h += acc('mix', 'Mix two tiles', MIXES[st.mix], chipRow('mix', MIXES.map((n, i) => [i, n]), st.mix) + (st.mix ? secondBtn(st, 'Second tile') : ''));
     if (hasEB) h += '<div class="ogrp">Edges &amp; borders</div>' + eh;
-    if (sf.k === 'floor') h += acc('border', 'Border & medallion', [st.border ? 'Border ' + st.border + ' cm' : '', st.med ? 'Medallion' : ''].filter(Boolean).join(' · ') || 'None',
+    if (sf.k === 'floor' && (st.border || st.med)) h += acc('border', 'Plain border & medallion', [st.border ? 'Border ' + st.border + ' cm' : '', st.med ? 'Medallion' : ''].filter(Boolean).join(' · ') || 'None',
       `<div class="lbl">Border along the walls</div>` + chipRow('border', [[0, 'None'], [10, '10 cm'], [15, '15 cm'], [20, '20 cm'], [30, '30 cm']], st.border) +
       `<div class="lbl">Medallion in the middle</div>` + chipRow('med', [[0, 'None'], [45, 'Ø 90 cm'], [60, 'Ø 120 cm'], [80, 'Ø 160 cm']], st.med) +
       `<label class="tog"><input type="checkbox" id="patti" ${st.patti ? 'checked' : ''}> Patti line (inlay strip)</label>` + `<div class="lbl">Patti colour</div>` + swRow('pc', PATTI, st.pc) +
@@ -3611,8 +3974,8 @@ function renderOpts() {
   }
   const sr = srHTML(); if (sr) h += '<div class="ogrp">Railing</div>' + sr;
   h = h.replace(/<div class="ogrp">[^<]*<\/div>(?=<div class="ogrp">|$)/g, '');           // no empty headings
-  el.innerHTML = h;
-  el.querySelectorAll('.acc>button').forEach(b => b.onclick = () => { const a = b.parentElement.dataset.a; openAcc = openAcc === a ? null : a; el.querySelectorAll('.acc').forEach(x => x.classList.toggle('open', x.dataset.a === openAcc)); });
+  el.innerHTML = h; wireDesigns(el);
+  el.querySelectorAll('.acc>button').forEach(b => b.onclick = () => { const a = b.parentElement.dataset.a; openAcc = openAcc === a ? null : a; el.querySelectorAll('.acc').forEach(x => x.classList.toggle('open', x.dataset.a === openAcc)); if (/^(pic|inl)$/.test(openAcc)) { const y = $('#dScroll').scrollTop; renderOpts(); $('#dScroll').scrollTop = y; } });
   const num = v => isNaN(+v) ? v : +v;
   const map = { f: 'f', size: 'size', pat: 'pat', vein: 'vein', gw: 'gw', mix: 'mix', border: 'border', med: 'med', dado: 'dado', dband: 'dband', low: 'low' };
   el.querySelectorAll('[data-c]').forEach(c => c.querySelectorAll('button').forEach(b => b.onclick = () => {
@@ -3676,7 +4039,8 @@ function renderEst() {
   const rows = RM.surfaces.filter(sf => !goneSurf(sf.k)).map(sf => {
     const st = state[sf.k], q = qtyOf(sf, st), r = +R[q.rk] || 0, amt = r * q.sqft; tot += amt; any ||= r > 0;
     return `<div class="row"><span class="sw" style="${swCss(st)}"></span><div><b>${sf.label}</b><small>${itemName(st)}<br>${q.txt}</small></div>
-      <div><div class="rate">₹<input type="number" min="0" step="1" data-r="${q.rk}" value="${r || ''}" placeholder="rate">/sq ft</div><div class="amt">${amt ? '₹ ' + Math.round(amt).toLocaleString('en-IN') : ''}</div></div></div>`;
+      <div><div class="rate">₹<input type="number" min="0" step="1" data-r="${q.rk}" value="${r || ''}" placeholder="rate">/sq ft</div><div class="amt">${amt ? '₹ ' + Math.round(amt).toLocaleString('en-IN') : ''}</div></div></div>` + dgRows(sf, st).map(d => { const r2 = +R[d.rk] || 0, a2 = r2 * d.q; tot += a2; any ||= r2 > 0;
+      return `<div class="row"><span class="sw" style="${swCss(st)}"></span><div><b>${sf.label}: design</b><small>${d.n}<br>${d.txt}</small></div><div><div class="rate">₹<input type="number" min="0" step="1" data-r="${d.rk}" value="${r2 || ''}" placeholder="rate">/${d.u}</div><div class="amt">${a2 ? '₹ ' + Math.round(a2).toLocaleString('en-IN') : ''}</div></div></div>`; }).join('');
   }).join('');
   $('#est').innerHTML = estSwitch() + `<div class="eyebrow">Quantities for this ${RLABEL[RM.room].toLowerCase()} <em>${sizeTxt(RM)}</em></div>${rows}
     <div class="wst">Wastage <div class="chips" id="wst">${[5, 8, 10, 15].map(v => `<button data-v="${v}" class="${v === wastage ? 'on' : ''}">${v}%</button>`).join('')}</div></div>
@@ -3690,19 +4054,20 @@ const estSwitch = () => `<div class="estsw"><button data-ea="0" class="${estAll 
 function wireEstSwitch() { $('#est').querySelectorAll('[data-ea]').forEach(b => b.onclick = () => { estAll = b.dataset.ea === '1'; renderEst(); }); }
 function renderEstAll() {
   // every room of the house: your designs, or the ready-made look where you have not designed yet
-  const R = getRates(), H = houseRows(), mats = {}; let tot = 0, any = false;
+  const R = getRates(), H = houseRows(), mats = {}, xtra = {}; let tot = 0, any = false;
   const rooms = H.map(({ t, id, R: M, list }) => {
     let sub = 0;
     for (const { sf, st } of list) {
       const q = qtyOf(sf, st, id === roomId), r = +R[q.rk] || 0, amt = r * q.sqft; sub += amt; any ||= r > 0;
       const m = mats[q.rk] ||= { st, sqft: 0, amt: 0, r }; m.sqft += q.sqft; m.amt += amt;
+      for (const d of dgRows(sf, st)) { const r2 = +R[d.rk] || 0; sub += r2 * d.q; any ||= r2 > 0; const z = xtra[d.rk] ||= { n: d.n, u: d.u, q: 0, r: r2 }; z.q += d.q; }
     }
     tot += sub;
     return `<div class="rmrow"><button data-open="${id}">${RLABEL[M.room]} · ${SIZEN[M.size]}</button><span>${sub ? '₹ ' + Math.round(sub).toLocaleString('en-IN') : (designs[t] ? 'designed' : 'ready look')}</span></div>`;
   }).join('');
   const mrows = Object.entries(mats).sort((a, b) => b[1].sqft - a[1].sqft).map(([rk, m]) => `<div class="row"><span class="sw" style="${swCss(m.st)}"></span><div><b>${itemName(m.st)}</b><small>${Math.round(m.sqft)} sq ft with wastage</small></div>
     <div><div class="rate">₹<input type="number" min="0" step="1" data-r="${rk}" value="${m.r || ''}" placeholder="rate">/sq ft</div><div class="amt">${m.amt ? '₹ ' + Math.round(m.amt).toLocaleString('en-IN') : ''}</div></div></div>`).join('');
-  $('#est').innerHTML = estSwitch() + `<div class="eyebrow">Whole house <em>${H.length} rooms</em></div><h4>Rooms</h4>${rooms}<h4>Stone, tiles and paint</h4>${mrows}
+  $('#est').innerHTML = estSwitch() + `<div class="eyebrow">Whole house <em>${H.length} rooms</em></div><h4>Rooms</h4>${rooms}<h4>Stone, tiles and paint</h4>${mrows}${Object.keys(xtra).length ? '<h4>Designs</h4>' + Object.entries(xtra).map(([rk, d]) => `<div class="row"><span class="sw"></span><div><b>${d.n}</b><small>${Math.round(d.q)} ${d.u}</small></div><div><div class="rate">₹<input type="number" min="0" step="1" data-r="${rk}" value="${d.r || ''}" placeholder="rate">/${d.u}</div><div class="amt">${d.r ? '₹ ' + Math.round(d.r * d.q).toLocaleString('en-IN') : ''}</div></div></div>`).join('') : ''}
     <div class="wst">Wastage <div class="chips" id="wst">${[5, 8, 10, 15].map(v => `<button data-v="${v}" class="${v === wastage ? 'on' : ''}">${v}%</button>`).join('')}</div></div>
     <div class="tot"><span>Whole house</span><span>${any ? '₹ ' + Math.round(tot).toLocaleString('en-IN') : '<small>add your rates</small>'}</span></div>
     <div class="note" style="padding:6px 0 0">Rooms you have not designed yet are counted with their ready-made look. Tap a room to open it and change it. A guide only: please measure the site before you order.</div>`;
@@ -3826,7 +4191,7 @@ function tab(t) {
   if (t === 'est') renderEst();
 }
 function describe() {
-  return `${RLABEL[RM.room]} (${SIZEN[RM.size]}, ${sizeTxt(RM)})\n` + RM.surfaces.filter(sf => !goneSurf(sf.k)).map(sf => `• ${sf.label}: ${itemName(state[sf.k])} (${info(sf, state[sf.k])})`).join('\n');
+  return `${RLABEL[RM.room]} (${SIZEN[RM.size]}, ${sizeTxt(RM)})\n` + RM.surfaces.filter(sf => !goneSurf(sf.k)).map(sf => `• ${sf.label}: ${itemName(state[sf.k])} (${info(sf, state[sf.k])})${dgRows(sf, state[sf.k]).map(d => `\n   + ${d.n}: ${d.txt}`).join('')}`).join('\n');
 }
 function updateWA() {
   if (!RM) return;
@@ -3939,7 +4304,7 @@ async function init() {
   await Promise.all([
     track(loadTex('view/day.jpg', { nomip: true }).then(t => sky.material.uniforms.tDay.value = t), 'Garden view'),
     track(loadTex('view/night.jpg', { nomip: true }).then(t => sky.material.uniforms.tNight.value = t), 'Evening sky')]);
-  bindUI();
+  bindUI(); await ownReady;
   await loadRoom(id, true);
   $('#loader').classList.add('gone');
   setTimeout(() => $('#hint').classList.add('gone'), SHOT ? 0 : 7000);

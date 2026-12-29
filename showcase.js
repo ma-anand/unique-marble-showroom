@@ -190,9 +190,9 @@ kbd{font:700 12.5px var(--ui);background:#fff;border:1px solid rgba(29,27,24,.25
     b.replaceChildren(top, ...(L.length ? [] : [el('div', { class: 'empty', text: 'Nothing saved yet. Make a design, press Save (or Enter) and give it a name. When the customer comes, press V to show them all.' })]),
       ...(own.length ? [el('div', { class: 'sc-h', text: 'Saved on this device' }), ...own.map(row)] : []), ...(shop.length ? [el('div', { class: 'sc-h', text: 'On the website, on every device' }), ...shop.map(row)] : []));
   }
-  async function open(d) { quiet = true; try { await X.openDesign(d); if (!!d.e !== !!X.empty) X.setFurn(d.e ? 1 : 0); } finally { quiet = false; } last = null; mark(D.roomId(), D.state()); }
+  async function open(d) { quiet = true; try { if (d.pics && window.__dg) await window.__dg.take(d.pics.map(p => ({ ...p, url: src(p.url) }))); await X.openDesign(d); if (!!d.e !== !!X.empty) X.setFurn(d.e ? 1 : 0); } finally { quiet = false; } last = null; mark(D.roomId(), D.state()); }
   async function exportFile() {
-    const data = new Blob([JSON.stringify({ kind: 'room-designs', designs: read() })], { type: 'application/json' });
+    const data = new Blob([JSON.stringify({ kind: 'room-designs', designs: read().map(d => { const P = window.__dg ? window.__dg.owned(d.s) : []; return P.length ? { ...d, pics: P } : d; }) })], { type: 'application/json' });
     if (window.claude) {                                   // the claude.ai copy saves files its own way
       const d = await window.claude.use('downloads').catch(() => null); if (!d) return X.toast('Files cannot be saved from this view. Use the website.');
       try { await d.save({ filename: 'saved-designs.json', data }); } catch { X.toast('The file was not saved'); } return;
@@ -202,6 +202,7 @@ kbd{font:700 12.5px var(--ui);background:#fff;border:1px solid rgba(29,27,24,.25
     const f = el('input', { type: 'file', accept: '.json,application/json' });
     f.onchange = async () => { try {
       const J = JSON.parse(await f.files[0].text()), L = read(), ids = new Set(L.map(d => d.id)), N = (J.designs || []).filter(d => d && d.s && D.roomList[d.room] && !ids.has(d.id)).map(d => ({ ...d, id: d.id || uid(), img: /^data:image\//.test(d.img || '') ? d.img : '' }));
+      for (const d of N) { if (d.pics && window.__dg) await window.__dg.take(d.pics, true); delete d.pics; }
       const kept = write([...L, ...N].slice(0, MAX)); list(); X.toast(kept ? `${N.length} designs added` : 'This browser has no room for all of them');
     } catch { X.toast('This is not a saved-designs file'); } };
     f.click();
@@ -233,7 +234,7 @@ kbd{font:700 12.5px var(--ui);background:#fff;border:1px solid rgba(29,27,24,.25
   /* ---------- the keys */
   const KEYS = [['← →', 'Next stone or colour', 'अगला पत्थर / रंग'], ['↑ ↓', 'Next part: floor, wall, counter', 'फ़र्श, दीवार, काउंटर बदलें'], ['C', 'Kind: marble, granite, tiles, paint', 'मार्बल / ग्रेनाइट / टाइल / पेंट'], ['L', 'Next ready look', 'तैयार डिज़ाइन'], ['R', 'Wall colour follows the floor: on or off', 'फ़र्श बदलते ही दीवार का रंग भी बदले'],
     ['1 – 9', 'Rooms: 1 is the whole house', 'कमरे (1 = पूरा घर)'], ['Z', 'Room size: small, medium, large', 'कमरे का साइज़'], ['Space', 'Next view (Shift+Space: back)', 'अगला व्यू'], ['T', 'Walk through the whole house', 'पूरा घर अपने-आप दिखाएँ'],
-    ['Enter', 'Save this design', 'डिज़ाइन सेव करें'], ['V', 'Show saved designs, then ← →', 'सेव किए डिज़ाइन दिखाएँ'], ['N', 'Day or evening', 'दिन / शाम'], ['F', 'Furnished or empty', 'फ़र्नीचर / ख़ाली'],
+    ['G', 'Next picture tile design, or floor design', 'अगला टाइल / फ़र्श डिज़ाइन'], ['Enter', 'Save this design', 'डिज़ाइन सेव करें'], ['V', 'Show saved designs, then ← →', 'सेव किए डिज़ाइन दिखाएँ'], ['N', 'Day or evening', 'दिन / शाम'], ['F', 'Furnished or empty', 'फ़र्नीचर / ख़ाली'],
     ['B', 'Big screen on or off', 'बड़ी स्क्रीन'], ['+ −', 'Zoom', 'ज़ूम'], ['0', 'Back to the room view', 'पूरा कमरा'], ['Shift+↑↓←→', 'Look around', 'चारों ओर देखें'],
     ['Backspace', 'Undo the last change', 'पिछला बदलाव वापस'], ['E', 'Estimate', 'एस्टिमेट'], ['P', 'Hide or show the side panel', 'साइड पैनल'], ['M', 'Choose by stone number', 'नंबर से चुनें'], ['Esc', 'Close', 'बंद करें'], ['H', 'This list', 'यह सूची']];
   function help() {
@@ -255,6 +256,7 @@ kbd{font:700 12.5px var(--ui);background:#fff;border:1px solid rgba(29,27,24,.25
     const k = e.key, t = performance.now(), fast = t - t0 < 60; if (k.length === 1) t0 = t;
     if (k === 'Tab') { tabbed = true; return; }
     if (e.target.matches && e.target.matches('input,textarea,select')) return;
+    if (window.DM && DM.on) return;                                          // the Tile Design Maker has its own keys
     const dlg = $('dialog[open]'); if (dlg) { if (/^[h?]$/i.test(k) && dlg.matches('.sc-help')) { e.preventDefault(); dlg.close(); } return; }
     if (typeof Numbers !== 'undefined' && Numbers.on) return;                // choosing by number has its own keys
     if (fast && (k.length === 1 || k === 'Enter')) return;                  // a label scanner types very fast
@@ -266,12 +268,12 @@ kbd{font:700 12.5px var(--ui);background:#fff;border:1px solid rgba(29,27,24,.25
       if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp') { own(); showAt(S.i - 1); return; }
       if (k === 'Escape' || /^v$/i.test(k)) { own(); if (!e.repeat) endShow(); return; }
       if (k === 'Enter') { own(); endShow(true); return; }
-      if (/^[1-9ctlzfbmper]$/i.test(k) || k === 'Backspace') { own(); return; }
+      if (/^[1-9ctlzfbmperg]$/i.test(k) || k === 'Backspace') { own(); return; }
     }
     if (/^Arrow/.test(k)) { if (e.shiftKey) return; own(); if (X.busy) return; if (k === 'ArrowUp' || k === 'ArrowDown') { if (!e.repeat) part(k === 'ArrowDown' ? 1 : -1); } else stone(k === 'ArrowRight' ? 1 : -1); return; }
     if (k === ' ') { own(); if (!e.repeat) X.stepView(e.shiftKey ? -1 : 1); return; }
     if (e.repeat && !/^[+=\-_]$/.test(k)) return;
-    const f = { Enter: save, Backspace: undo, c: kind, v: () => showAt(0), t: () => X.present(), n: () => D.setNight(D.night() ? 0 : 1), f: () => X.setFurn(X.empty ? 0 : 1), b: () => X.setShow(X.show ? 0 : 1), r: () => setFollow(!follow), h: help, '?': help, z: size,
+    const f = { Enter: save, Backspace: undo, c: kind, v: () => showAt(0), t: () => X.present(), n: () => D.setNight(D.night() ? 0 : 1), f: () => X.setFurn(X.empty ? 0 : 1), b: () => X.setShow(X.show ? 0 : 1), r: () => setFollow(!follow), h: help, '?': help, z: size, g: () => window.__dg && window.__dg.next(e.shiftKey ? -1 : 1),
       l: () => { const L = X.lookList(); if (L.length) X.applyReady((X.lookOn + 1) % L.length); else X.toast('This room has no ready looks'); }, e: () => { if (X.show) return; D.openPanel(true); D.tab($('#pEst').classList.contains('on') ? 'design' : 'est'); }, p: () => $('#cBig').click(),
       0: () => $('#cReset').click(), Home: () => $('#cReset').click(), '+': () => $('#cIn').click(), '=': () => $('#cIn').click(), '-': () => $('#cOut').click(), _: () => $('#cOut').click() }[k.length === 1 ? k.toLowerCase() : k];
     if (f) { own(); if (!X.busy || /^[bhBH?]$/.test(k)) f(); return; }

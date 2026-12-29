@@ -59,14 +59,14 @@ def keep7(rel):
 
 
 def keep8(rel):
-    if rel == 'index.html':
+    if rel in ('index.html', 'designs.js'):
         return True
     if not rel.startswith('assets/') or GOD_RE.search(rel):
         return False
     if rel in ('assets/room.glb',) or rel.startswith('assets/lm/'):
         return False                                   # the first prototype's room, not used by the page
     if rel.endswith('.js'):
-        return rel in ('assets/rooms.js', 'assets/catalog.js', 'assets/meta.js', 'assets/numbers.js', 'assets/stone-numbers.js')
+        return rel in ('assets/rooms.js', 'assets/catalog.js', 'assets/meta.js', 'assets/numbers.js', 'assets/stone-numbers.js', 'assets/pdf/pdf.js', 'assets/pdf/pdf.worker.js')
     return True
 
 

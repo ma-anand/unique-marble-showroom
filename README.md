@@ -56,6 +56,12 @@ URL extras: `&pr=0.75` draws fewer pixels on a slow box · `&room=40&card=6` sho
 **Wall colour follows the floor.** Tick the box under the surfaces (or press **R**): each new floor also puts a paint that suits it on the painted walls.
 Three more suitable colours are beside it. Walls with stone or tiles stay as they are. The colours are in `SUIT` in `showcase.js`.
 
+**Designs from the Design Maker.** Under *Designs* in the side panel, for walls, the kitchen tiles, bathroom walls and the floor:
+picture tiles (the shop's tile sets, highlighters, gold strips, drawn designs), a floor border with corners, and a design in the middle
+of the floor. **G** shows the next one. *Make your own design* opens the Tile Design Maker: a picture for each tile box can come from
+the stock, the camera, a photo or a page of a PDF, and is cut to shape first. Own pictures stay in that browser; a saved design takes
+them along in *Copy to a file* and through `customize.html`. The drawings and the maker are in `studio/designs.js`, the PDF reader in `studio/assets/pdf/`.
+
 **Saved designs.** Make a design before the customer comes, press **Enter** and give it a name. When the customer is there press **V**:
 the designs fill the screen one by one with **← →**, with the names of the stones. `studio/index.html?saved` opens them directly.
 They stay in that browser. *Copy to a file* takes them to another PC; `customize.html` → *Saved designs* puts them on the website for every device.
@@ -117,4 +123,4 @@ The claude.ai copy holds the home page, the screen player and the 3D rooms. Its 
 * Test on your own computer: run `python -m http.server 8000` in this folder, then open `http://localhost:8000/tv.html`.
   Double-clicking the files does not work: the 3D page needs a web address.
 
-Sources: three.js 0.170 (MIT, in `vendor/`), qrcode-generator (MIT, in `vendor/`), ambientCG and Poly Haven (CC0) textures and models, and the shop's own slab photos.
+Sources: three.js 0.170 (MIT, in `vendor/`), qrcode-generator (MIT, in `vendor/`), pdf.js 4.10 (Apache 2.0, in `studio/assets/pdf/`), ambientCG and Poly Haven (CC0) textures and models, and the shop's own slab photos.
