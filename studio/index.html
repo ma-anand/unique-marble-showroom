@@ -257,6 +257,12 @@ body.night .chips button.on{color:#1b1712}
 .acc .size{border:1px solid var(--line);background:none;border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:650;color:var(--ink2)}.acc .size.on{background:var(--ink);color:var(--glass)}.acc .cz{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;align-items:end;margin-top:8px;font-size:12px}.acc .cz .pin{width:100%;border:1px solid var(--line2);border-radius:9px;background:var(--glass2);padding:7px 8px}.acc .cz .bad{border-color:#b3261e}
 .dged{width:100%;margin:8px 0 2px;border:1.5px solid var(--acc);background:none;color:inherit;border-radius:12px;padding:10px;font-weight:700;font-size:13px}.ico.hz{grid-template-columns:repeat(5,1fr)}.ico.hz svg{width:46px;height:46px}.ico.hz span{line-height:1.15}.myslab{grid-column:1/-1;border:1.5px dashed var(--acc);border-radius:14px;padding:10px 12px;display:grid;gap:2px}.myslab b{font-size:13.5px}.myslab small{color:var(--ink3);font-size:12px}.myslab div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:7px}.myslab button{border:1px solid var(--line2);background:var(--glass2);color:inherit;border-radius:10px;padding:9px 3px;font-size:12.5px;font-weight:700}
 .joinb{border:1px solid var(--line);border-radius:14px;padding:4px 12px 11px;margin:2px 0 10px}.joinb .ico button{justify-content:space-between}.joinb .ico svg{width:46px;height:38px}.joinb .ico span{line-height:1.2;text-align:center}
+.chips small{opacity:.7;font-weight:500}.ptin{width:100%;border:1px solid var(--line2);background:var(--glass2);color:inherit;border-radius:10px;padding:9px 11px;font-size:14px}
+.boxr{display:block;font-size:12px;color:var(--ink3);margin-top:3px}.boxr input{width:46px;border:1px solid var(--line2);border-radius:7px;background:var(--glass2);color:inherit;padding:2px 5px;font-size:12px}
+.mtools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding-bottom:8px}.mtools>*{border:1px solid var(--line2);background:var(--glass2);color:inherit;border-radius:12px;padding:11px 9px;font-size:12.5px;font-weight:700;text-align:center;text-decoration:none;display:grid;place-items:center;line-height:1.25}.mtools .on{background:var(--acc);color:var(--acc-ink)}
+.cmpd{border:0;border-radius:18px;padding:0;width:min(1100px,94vw);max-height:94vh;overflow:auto;background:#faf6ee;color:#1f2a26;box-shadow:0 30px 90px rgba(0,0,0,.45)}.cmpd::backdrop{background:rgba(8,20,16,.7)}.cmph{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;font-size:18px}.cmpd button{border:1px solid #cdbf9f;background:#fff;color:#1f2a26;border-radius:999px;padding:9px 15px;font-weight:700;font-size:13px}
+.cmpv{--x:50%;position:relative;margin:0 auto;aspect-ratio:var(--r);max-height:66vh;overflow:hidden;background:#000}.cmpv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.cmpv .a{clip-path:inset(0 calc(100% - var(--x)) 0 0)}.cmpv i{position:absolute;top:0;bottom:0;left:var(--x);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 8px rgba(0,0,0,.5)}.cmpv span{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.6);color:#fff;border-radius:99px;padding:4px 11px;font-size:12px;font-weight:700}.cmpv span.r{left:auto;right:10px}.cmpv input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
+.cmpb{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px}.cmpd table{width:calc(100% - 32px);margin:0 16px 16px;border-collapse:collapse;font-size:13px}.cmpd th,.cmpd td{text-align:left;padding:7px;border-top:1px solid #e4dac4;vertical-align:top}.cmpd p{text-align:center;margin:0 0 16px}
 .ico.dgi svg{width:46px;height:46px}.dgnow{margin:0 0 4px}
 .fintip{font-size:12px;color:var(--ink2);line-height:1.45;margin:9px 0 0}
 .fintip .warn{color:#b4553f}
@@ -605,7 +611,7 @@ const HASH = `
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`;
 const STONE_PARS = `
 uniform sampler2D map2;
-uniform vec4 uLay, uPat, uMat2, uSplit, uRoom; uniform vec2 uGap;
+uniform vec4 uLay, uPat, uMat2, uSplit, uRoom; uniform vec2 uGap, uVn;
 uniform vec3 uGroutC, uPaintC, uPattiC;
 uniform vec2 uOrg;
 uniform float uGlow, uSweep;
@@ -650,7 +656,11 @@ uniform sampler2D tPic; uniform sampler2D tPicM; uniform vec4 uPicR, uPicS, uPic
 uniform sampler2D tB1; uniform sampler2D tB2; uniform sampler2D tCr; uniform sampler2D tInl;
 uniform vec4 uBdA, uBdS, uCr, uInl; uniform vec3 uBC1, uBC2;
 #endif
-float picAmt = 0.0;`;
+float picAmt = 0.0, ptAmt = 0.0;
+vec2 r45(vec2 p){ return uVn.y > 0.5 ? vec2(p.x - p.y, p.x + p.y) * 0.70710678 : p; }
+#ifdef PTI
+uniform sampler2D tPt; uniform vec4 uPt, uPtX, uPtY, uPtC;            // the bit: half width, every n joints across and up, own places; places (m); colour and stone size
+#endif`;
 const STONE_MAP = `
   vec2 m = vec2(vMapUv.x, 1.0 - vMapUv.y);
   vec2 dmx = dFdx(m), dmy = dFdy(m);
@@ -661,23 +671,25 @@ const STONE_MAP = `
   tileOf(across ? (m - uOrg).yx : m - uOrg, kind < 0.5 ? uPat.x : 0.0, lm, ts, cell, turn);
   vec2 local, cc = vec2(0.0); float gs = 1.0 / abs(texM), useB = 0.0;
   if (kind < 0.5) {
-    cc = r90(lm - ts * 0.5, turn + uPat.y);
-    if (texM < 0.0) { local = cc / max(ts.x, ts.y) + 0.5; gs = 1.0 / max(ts.x, ts.y); }
+    cc = r45(r90(lm - ts * 0.5, turn + uPat.y));
+    if (uVn.x > 0.5 && texM > 0.0) local = r45(r90(m - uOrg, uPat.y)) / texM;
+    else if (texM < 0.0) { cc *= uVn.y > 0.5 ? 0.7071 : 1.0; local = cc / max(ts.x, ts.y) + 0.5; gs = 1.0 / max(ts.x, ts.y); }
     else { cc.x = mix(cc.x, -cc.x, step(0.5, h21(cell + 3.3))); local = cc / texM + vec2(h21(cell), h21(cell + 17.17)); }
     float mx = uPat.w;
-    useB = mx < 0.5 ? 0.0 : (mx < 1.5 ? mod(cell.x + cell.y, 2.0) : (mx < 2.5 ? step(0.5, h21(cell + 31.0)) : (mx < 3.5 ? mod(cell.y, 2.0) : mod(cell.x, 2.0))));
+    useB = mx < 0.5 ? 0.0 : (mx < 1.5 ? mod(cell.x + cell.y, 2.0) : (mx < 2.5 ? step(0.5, h21(cell + 31.0)) : (mx < 3.5 ? mod(cell.y, 2.0) : (mx < 4.5 ? mod(cell.x, 2.0) : 0.0))));
   } else if (kind < 1.5) {
     vec2 f = lm / ts; float mm = uPat.x;
     if (mm < 0.5 || (mm > 1.5 && mm < 2.5)) f.x = mix(f.x, 1.0 - f.x, mod(cell.x, 2.0));
     if (mm > 2.5) f = mix(f, 1.0 - f, mod(cell.x + cell.y, 2.0));
     else if (mm > 1.5) f.y = mix(f.y, 1.0 - f.y, mod(cell.y, 2.0));
-    local = (f - 0.5) * ts / texM + 0.5;
+    cc = (f - 0.5) * ts; local = cc / texM + 0.5; float mx = uPat.w;
+    useB = mx < 0.5 ? 0.0 : (mx < 1.5 ? mod(cell.x + cell.y, 2.0) : (mx < 2.5 ? step(0.5, h21(cell + 31.0)) : (mx < 3.5 ? mod(cell.y, 2.0) : mod(cell.x, 2.0))));
   } else {
-    local = r90(m - uOrg, uPat.y) / texM;
+    local = r45(r90(m - uOrg, uPat.y)) / texM;
   }
   vec4 col;
   if (useB > 0.5) {
-    float t2 = uMat2.x; vec2 l2 = t2 < 0.0 ? cc / max(ts.x, ts.y) + 0.5 : cc / t2 + vec2(h21(cell + 5.0), h21(cell + 8.0));
+    float t2 = uMat2.x; vec2 l2 = t2 < 0.0 ? cc / max(ts.x, ts.y) + 0.5 : cc / t2 + (kind > 0.5 ? vec2(0.5) : vec2(h21(cell + 5.0), h21(cell + 8.0)));
     col = textureGrad(map2, l2, dmx / abs(t2), dmy / abs(t2));
   } else col = textureGrad(map, local, dmx * gs, dmy * gs);
   if (kind < 0.5 && texM > 0.0) col.rgb *= 1.0 + (h21(cell + 9.1) - 0.5) * 0.05;
@@ -686,6 +698,31 @@ const STONE_MAP = `
   float cov = clamp(gw / max(aa * 1.6, gw), 0.0, 1.0);
   float joint = (kind > 1.5 || gw <= 0.0) ? 0.0 : cov * (1.0 - smoothstep(gw * 0.5, gw * 0.5 + aa, d));
   float a2 = abs(uMat2.x);
+  if (kind < 0.5 && uPat.w > 4.5) {                               // small stones at the corners of the tiles
+    float r = 0.17 * min(ts.x, ts.y), l = e.x + e.y - r;
+    if (l < 0.0) { col = textureGrad(map2, m / a2, dmx / a2, dmy / a2); joint = 0.0; }
+    if (gw > 0.0) joint = max(joint, cov * (1.0 - smoothstep(gw * 0.7, gw * 0.7 + aa * 1.4, abs(l))));
+  }
+#ifdef PTI
+  if (uPt.x > 0.0) {                                              // the bit between two tiles or slabs
+    float pV = 1e3, pH = 1e3;
+    if (uPt.w > 0.5) {
+      vec2 q = m - uRoom.xy; vec4 a = mix(vec4(1e3), abs(vec4(q.x) - uPtX), step(vec4(0.001), uPtX)), b = mix(vec4(1e3), abs(vec4(q.y) - uPtY), step(vec4(0.001), uPtY));
+      pV = min(min(a.x, a.y), min(a.z, a.w)); pH = min(min(b.x, b.y), min(b.z, b.w));
+    } else if (kind < 0.5 && uPat.x > 3.5 && uPat.x < 5.5) pV = d;
+    else if (kind < 1.5) {
+      vec2 v = across ? uPt.zy : uPt.yz;
+      if (v.x > 0.0) { if (mod(cell.x + 0.5, v.x) < 1.0) pV = min(pV, lm.x); if (mod(cell.x + 1.5, v.x) < 1.0) pV = min(pV, ts.x - lm.x); }
+      if (v.y > 0.0) { if (mod(cell.y + 0.5, v.y) < 1.0) pH = min(pH, lm.y); if (mod(cell.y + 1.5, v.y) < 1.0) pH = min(pH, ts.y - lm.y); }
+      if (across) { float t = pV; pV = pH; pH = t; }
+      bool dg = kind < 0.5 && uPat.x > 2.5 && uPat.x < 3.5; vec2 q = min(m - uRoom.xy, uRoom.zw - m);
+      if (!dg && q.x < uPt.x * 1.6) pV = 1e3; if (!dg && q.y < uPt.x * 1.6) pH = 1e3;
+    }
+    float pd = min(pV, pH), cv = clamp(uPt.x * 2.0 / max(aa * 1.6, uPt.x * 2.0), 0.0, 1.0) * (1.0 - smoothstep(uPt.x, uPt.x + aa, pd));
+    vec3 pc = uPtC.rgb * (uPtC.a > 0.0 ? textureGrad(tPt, m / uPtC.a, dmx / uPtC.a, dmy / uPtC.a).rgb : vec3(0.84 + 0.3 * smoothstep(1.0, 0.1, pd / uPt.x)));
+    col.rgb = mix(col.rgb, pc, cv); joint *= 1.0 - cv; ptAmt = cv;
+  }
+#endif
   if (uMat2.y > 0.0) {                                            // floor border along the walls
     float de = min(min(m.x - uRoom.x, uRoom.z - m.x), min(m.y - uRoom.y, uRoom.w - m.y));
     if (de < uMat2.y) { col = textureGrad(map2, m / a2, dmx / a2, dmy / a2); joint = 0.0; }
@@ -807,7 +844,7 @@ vec3 boxProj(vec3 r){
         'reflectVec = inverseTransformDirection( reflectVec, viewMatrix );\n reflectVec = boxProj( reflectVec );'));
     if (o.stone) {
       fs = fs.replace('#include <map_fragment>', STONE_MAP)
-             .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(roughnessFactor, 0.85, stoneJoint), uSplit.w, paintAmt);\n#ifdef DECALS\n roughnessFactor = mix(roughnessFactor, 0.16, decAmt);\n#endif\n#ifdef PICT\n roughnessFactor = mix(roughnessFactor, uPicN.w, picAmt);\n#endif')
+             .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(mix(roughnessFactor, 0.14, ptAmt), 0.85, stoneJoint), uSplit.w, paintAmt);\n#ifdef DECALS\n roughnessFactor = mix(roughnessFactor, 0.16, decAmt);\n#endif\n#ifdef PICT\n roughnessFactor = mix(roughnessFactor, uPicN.w, picAmt);\n#endif')
              .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   float sw = 1.0 - smoothstep(0.0, 0.55, abs((m.x + m.y) * 0.35 - uSweep));
   totalEmissiveRadiance += vec3(1.0, 0.96, 0.9) * uGlow * sw * 0.55;`);
@@ -921,11 +958,11 @@ const FIN_STONE = { p: { n: 'Polished', r: 0.06, refl: 1, lod: 0.7 }, h: { n: 'H
 const FIN_TILE = { g: { n: 'Glossy', r: 0.04, refl: 1, lod: 0.6 }, s: { n: 'Satin', r: 0.24, refl: 0.5, lod: 3 }, m: { n: 'Matt', r: 0.55, refl: 0.12, lod: 6 }, a: { n: 'Anti-skid', r: 0.82, refl: 0.03, lod: 7 } };
 const FIN_PAINT = { m: { n: 'Matt', r: 0.92 }, s: { n: 'Satin', r: 0.55 }, g: { n: 'Gloss', r: 0.22 } };
 const PATS = ['Straight', 'Brick ½', 'Brick ⅓', 'Diagonal', 'Herringbone', 'Herringbone 45°', 'Quarter turn', 'Random turn'];
-const MIXES = ['None', 'Chequer board', 'Random', 'Rows', 'Stripes'];
+const MIXES = ['None', 'Chequer board', 'Random', 'Rows', 'Stripes', 'Corner dots'];
 const SIZES = {
-  floor: [['60x60', '60×60'], ['80x80', '80×80'], ['60x120', '60×120'], ['80x160', '80×160'], ['120x120', '120×120'], ['120x240', '120×240'], ['slabs', 'Slabs'], ['bm', '2 slabs, one design'], ['4way', '4 slabs, one design'], ['slip', 'Slabs, same way'], ['c', 'Custom']],
+  floor: [['30x30', '30×30'], ['60x60', '60×60'], ['30x120', '30×120'], ['80x80', '80×80'], ['60x120', '60×120'], ['80x160', '80×160'], ['120x120', '120×120'], ['120x240', '120×240'], ['slabs', 'Slabs'], ['bm', '2 slabs, one design'], ['4way', '4 slabs, one design'], ['slip', 'Slabs, same way'], ['c', 'Custom']],
   tread: [['slab', 'One piece per step']],
-  wall: [['30x60', '30×60'], ['60x60', '60×60'], ['60x120', '60×120'], ['80x160', '80×160'], ['120x240', '120×240'], ['slabs', 'Slabs'], ['bm', '2 slabs, one design'], ['4way', '4 slabs, one design'], ['slip', 'Slabs, same way'], ['slab', 'One slab'], ['c', 'Custom']],
+  wall: [['30x30', '30×30'], ['30x45', '30×45'], ['30x60', '30×60'], ['60x60', '60×60'], ['60x120', '60×120'], ['80x160', '80×160'], ['120x240', '120×240'], ['slabs', 'Slabs'], ['bm', '2 slabs, one design'], ['4way', '4 slabs, one design'], ['slip', 'Slabs, same way'], ['slab', 'One slab'], ['c', 'Custom']],
   slab: [['slab', 'One slab']],
 };
 const sizesFor = sf => sf.k === 'tread' || sf.k === 'esteps' ? SIZES.tread : SIZES[sf.type] || [];
@@ -1020,7 +1057,7 @@ function stoneMaterial(sf) {
   const u = {
     map2: { value: WHITE }, uGlow: { value: 0 }, uSweep: { value: 0 },
     uLay: { value: new THREE.Vector4(1, 1, 1, 2) }, uPat: { value: new THREE.Vector4() }, uMat2: { value: new THREE.Vector4(1, 0, 0, 0) },
-    uSplit: { value: new THREE.Vector4(0, 0, 0, 0.9) }, uGap: { value: new THREE.Vector2() }, uRoom: { value: new THREE.Vector4() }, uOrg: { value: new THREE.Vector2() },
+    uSplit: { value: new THREE.Vector4(0, 0, 0, 0.9) }, uGap: { value: new THREE.Vector2() }, uVn: { value: new THREE.Vector2() }, uRoom: { value: new THREE.Vector4() }, uOrg: { value: new THREE.Vector2() },
     uGroutC: { value: new THREE.Color() }, uPaintC: { value: new THREE.Color() }, uPattiC: { value: new THREE.Color() },
   };
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0, map: WHITE });
@@ -1374,16 +1411,16 @@ function layoutOf(sf, st) {
     const T = new THREE.Vector2(Math.max(w, h) / 100, Math.min(w, h) / 100);
     if (sf.type === 'wall') T.set(Math.min(w, h) / 100, Math.max(w, h) / 100);
     if (sf.type === 'wall' && /x/.test(size) && (w > h)) T.set(w / 100, h / 100);
-    const texM = tileImg ? -1 : vein ? Math.max(1.6, T.x * 1.3) : 0.55;
+    const texM = tileImg ? -1 : vein ? Math.max(st.flow ? 2.6 : 1.6, T.x * 1.3) : 0.55;
     const org = sf.type === 'floor' ? new THREE.Vector2(cx - T.x / 2, cy - T.y / 2) : new THREE.Vector2(cx - T.x / 2, sf.k === 'splash' ? 0 : b[1]);         // dado tiles are counted from the floor, like the walls
     if (sf.k === 'floor' && st.border > 0) org.set(b[0] + st.border / 100, b[1] + st.border / 100);
     return { L: new THREE.Vector4(T.x, T.y, texM, 0), O: org };
   }
   if (size in JOINM) {                                             // whole slabs in their real size; "across" turns the slab, not only its picture
     const fl = sf.type === 'floor', len = st.sl ? st.sl * FT : SLH, w = len * (it.slab ? it.asp : SLW / SLH), four = size === '4way', S = [w, len];
-    let h = len; if (!fl && !st.vein) { h = Math.min(len, four ? hgt / 2 : hgt); if (!four && !st.sl && hgt > len && hgt < len * 1.12) h = hgt; }
-    const tx = vein ? Math.max(len, h) : 0.55, T = st.vein ? [len, w] : [w, h], mid = fl && four;
-    return { L: new THREE.Vector4(w, h, tx, 1), S, match: JOINM[size], O: st.vein ? new THREE.Vector2(four ? cx - T[0] : cx - T[0] / 2, fl ? cy - T[1] : b[1]) : new THREE.Vector2(cx - T[0], mid ? cy - T[1] : b[1]) };
+    let h = len; if (!fl && st.vein !== 1) { h = Math.min(len, four ? hgt / 2 : hgt); if (!four && !st.sl && hgt > len && hgt < len * 1.12) h = hgt; }
+    const tx = vein ? Math.max(len, h) : 0.55, T = st.vein === 1 ? [len, w] : [w, h], mid = fl && four;
+    return { L: new THREE.Vector4(w, h, tx, 1), S, match: JOINM[size], O: st.vein === 1 ? new THREE.Vector2(four ? cx - T[0] : cx - T[0] / 2, fl ? cy - T[1] : b[1]) : new THREE.Vector2(cx - T[0], mid ? cy - T[1] : b[1]) };
   }
   return { L: new THREE.Vector4(1, 1, vein ? 2.6 : 0.9, 2), O: new THREE.Vector2(b[0], b[1]) };
 }
@@ -1396,7 +1433,7 @@ async function applySurfaceNow(k, o = {}) {
   const id = (pending[k] = (pending[k] || 0) + 1);
   const paint = st.mode === 'paint';
   const needs2 = !paint && (st.mix || st.border || st.med || st.dband);
-  const [tex, tex2, dgR] = await Promise.all([paint ? WHITE : itemTex(st.k), needs2 && IK[st.k2] ? itemTex(st.k2) : WHITE, st.pic || st.bd || st.inl ? dgLoad(k, st) : null]);
+  const [tex, tex2, dgR] = await Promise.all([paint ? WHITE : itemTex(st.k), needs2 && IK[st.k2] ? itemTex(st.k2) : WHITE, st.pic || st.bd || st.inl || st.pt ? dgLoad(k, st) : null]);
   if (id !== pending[k]) return;
   const fade = !o.instant && room;
   if (fade) holdFrame();
@@ -1408,10 +1445,10 @@ async function applySurfaceNow(k, o = {}) {
     const L = layoutOf(sf, st);
     S.mat.map = tex; u.uLay.value.copy(L.L); u.uOrg.value.copy(L.O);
     const tileK = L.L.w < 0.5;
-    u.uPat.value.set(L.L.w > 0.5 && L.L.w < 1.5 ? L.match : (tileK ? st.pat : 0), st.vein, tileK || L.L.w < 1.5 ? (L.L.w > 0.5 ? Math.max(st.gw, 0.6) : st.gw) / 1000 : 0, tileK ? st.mix : 0);
+    u.uPat.value.set(L.L.w > 0.5 && L.L.w < 1.5 ? L.match : (tileK ? st.pat : 0), st.vein === 1 ? 1 : 0, tileK || L.L.w < 1.5 ? (L.L.w > 0.5 ? Math.max(st.gw, 0.6) : st.gw) / 1000 : 0, L.L.w < 1.5 && !(st.mix === 5 && (!tileK || st.pat % 3)) ? st.mix : 0); u.uVn.value.set(tileK && st.flow && L.L.z > 0 ? 1 : 0, st.vein === 2 && (L.L.w < 0.5 || L.L.w > 1.5) ? 1 : 0);
     u.uGroutC.value.set(st.gc);
     u.map2.value = tex2;
-    const it2 = IK[st.k2] || {}; const t2 = it2.fit ? (st.mix ? -1 : 0.6) : (it2.kind === 'vein' ? 1.6 : 0.55);
+    const it2 = IK[st.k2] || {}; const t2 = it2.fit ? (st.mix ? -1 : 0.6) : (it2.kind === 'vein' ? (L.S && st.mix ? Math.max(L.S[1], L.L.y) : 1.6) : 0.55);
     const b = surfBounds[k] || [0, 0, 1, 1];
     u.uRoom.value.set(b[0], b[1], b[2], b[3]);
     const isF = k === 'floor';
@@ -3074,6 +3111,7 @@ function edgeBuild() {
       for (const [a_, out] of [[s0, A.clone().negate()], [s1, A.clone()]]) for (const [x, y, z] of cap)
         tri(at(a_, ...poly[x]), at(a_, ...poly[y]), at(a_, ...poly[z]), a_, a_, a_, [U0(a_, ...poly[x]), U0(a_, ...poly[y]), U0(a_, ...poly[z])], out);
     }
+    if (k === 'tread') stepLight(x => edgeG.add(x), A, D, at, spans);
     // coloured strip: a second stone under the front with the glitter strip between the two
     if (esOn && poly) {
       const eo = esOf(k), sH = eo.ih / 1000, dbl = edge === 'double', Pn = Math.max(...poly.map(p => p[0])), dep2 = 0.11, lowT = t;
@@ -3314,7 +3352,7 @@ async function dgLoad(k, st) {                            // everything a surfac
   const R = { ims: {}, st: {} }; if (!DMK) return R; const J = [];
   const need = async (p, big) => { const t = dgKind(p); if (t === 'set') await Promise.all(DMK.setTiles(p.k).map(async x => { R.ims[x] = await setImg(x); })); else if (t === 'pic') R.ims[p.k] = await pImg(p.k); else if (t === 'mk') { const d = DMK.clean(mkOf(p).d); await DMK.load(d); R.ims[p.k] = d; } };
   const stone = async q => { if (!isMet(q) && IK[q]) R.st[q] = await stImg(q), R.st[q + '|t'] = await itemTex(q); };
-  if (st.pic && dgCan(k)) J.push(need(st.pic));
+  if (st.pt && !isMet(st.pt.k)) J.push(stone(st.pt.k)); if (st.pic && dgCan(k)) J.push(need(st.pic));
   if (k === 'floor' && st.bd && st.bd.type) { const b = bdOf(st); J.push(stone(b.k), stone(b.k2), stone(b.ck)); }
   if (k === 'floor' && st.inl && st.inl.type) { const o = inOf(st); ['k1', 'k2', 'k3', 'k4'].forEach(q => J.push(stone(o[q]))); if (DMK.INLP[o.type]) J.push(need({ k: o.pic, mk: o.mk })); }
   await Promise.all(J); return R;
@@ -3492,7 +3530,7 @@ function dgHide(k, test) {                                // a rug or a painting
   if (test) room.traverse(o => { if (o.isMesh && test(o)) { o.userData.dgHide = k; o.visible = false; } });
 }
 function dgApply(k, st, R) {
-  const S = SM[k]; if (!S || !dgCan(k)) return; const I = dgInfo[k] = {}; const has = st.pic && dgKind(st.pic), bd = k === 'floor' && st.bd && st.bd.type, inl = k === 'floor' && st.inl && DMK.INLT[st.inl.type];
+  const S = SM[k]; if (!S || !dgCan(k)) return; ptApply(k, st, R); const I = dgInfo[k] = {}; const has = st.pic && dgKind(st.pic), bd = k === 'floor' && st.bd && st.bd.type, inl = k === 'floor' && st.inl && DMK.INLT[st.inl.type];
   if (S.u.uPicN) S.u.uPicN.value.z = 0; if (S.u.uBdA) { S.u.uBdA.value.set(0, 0, 0, 0); S.u.uInl.value.w = 0; S.u.uCr.value.z = 0; }
   if (S.dg) dgHide(k); S.dg = !!(has || bd || inl); if (!S.dg) return;
   const G = dgScan(k); if (!G) return; const P = has ? dgPlan(k, st, null, G) : null, bx = new THREE.Box3(), ce = new THREE.Vector3(); I.S = G;
@@ -3639,11 +3677,11 @@ if (DMK) Object.assign(DMK.host, {
   use: (k, to, at) => { selectSurf(to === 'allWalls' ? wallKeys()[0] : to, true); allW = to === 'allWalls'; openAcc = 'pic'; for (const w of to === 'allWalls' ? wallKeys() : [to]) { state[w].pic = dgPicStart(k, w, at); applySurface(w); } allW = false; renderAll(); writeHash(); focusSurf(cur); toast('Your design is on the ' + (to === 'allWalls' ? 'walls' : SF(to).label.toLowerCase())); setTimeout(() => { renderOpts(); renderEst(); }, 900); },
   addPic: (use, say, o = {}) => DMK.pick({ ...o, done: async (cv, n) => { const k = await ownAdd(cv, n, 0); use(k); say('The picture is added. It stays on this device.'); } }), drop: async k => dgDrop(k),
   stock: () => [...Object.keys(DMK.TIL).map(k => ({ n: DMK.TIL[k], no: '', cat: 'Shop tiles', th: `url("assets/sets/${k}.jpg")`, load: () => setImg(k) })), ...Object.keys(PICS).map(k => ({ n: PICS[k][1], no: '', cat: 'Shop pictures', th: `url("${picTh(k)}")`, load: () => pImg(k) })), ...ITEMS.map(s => ({ n: s.n, no: String(NO(s.k) || ''), cat: s.cat, th: thumb(s.k), load: () => stImg(s.k) }))],
-  file: async c => { const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .92)); try { if (window.claude && window.claude.use) { const d = await window.claude.use('downloads'); await d.save({ filename: 'tile-design.jpg', data: blob }); return true; } const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'tile-design.jpg'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); return true; } catch { return false; } },
+  file: async (c, name = 'tile-design.jpg') => { const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .92)); try { if (window.claude && window.claude.use) { const d = await window.claude.use('downloads'); await d.save({ filename: name, data: blob }); return true; } const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); return true; } catch { return false; } },
 });
 /* designs in the estimate and in the WhatsApp text */
 function dgRows(sf, st) {
-  const L = []; if (!DMK || !dgCan(sf.k)) return L; const k = dgKind(st.pic); if (k && st.pic.t) L.push({ rk: 'pic:' + st.pic.k, n: dgName(st.pic), txt: `${st.pic.t} picture tiles · ${Math.round(st.pic.a)} sq ft`, q: st.pic.a, u: 'sq ft' });
+  const L = []; if (!DMK || !dgCan(sf.k)) return L; const k = dgKind(st.pic), pn = st.pt ? Math.round(ptLen(sf, st, (sf.area || 0) * hzPart(sf, st, false))) : 0; if (pn) L.push({ rk: 'bit:' + st.pt.k, n: 'Bit (patti) · ' + ptName(ptOf(st)), txt: `${pn} running ft, ${ptOf(st).w} mm wide`, q: pn, u: 'ft' }); if (k && st.pic.t) L.push({ rk: 'pic:' + st.pic.k, n: dgName(st.pic), txt: `${st.pic.t} picture tiles · ${Math.round(st.pic.a)} sq ft`, q: st.pic.a, u: 'sq ft' });
   if (sf.k === 'floor' && st.bd && st.bd.type && st.bd.len) L.push({ rk: 'border', n: 'Floor border · ' + dgSt(bdOf(st).k), txt: `${st.bd.len} running ft${bdOf(st).corner !== 'none' ? ' · 4 corner pieces' : ''}`, q: st.bd.len, u: 'ft' });
   if (sf.k === 'floor' && st.inl && st.inl.type && st.inl.a) L.push({ rk: 'medallion', n: 'Floor design · ' + DMK.INLT[st.inl.type], txt: `${st.inl.a} sq ft`, q: st.inl.a, u: 'sq ft' }); return L;
 }
@@ -3652,7 +3690,7 @@ window.__dg = { next(d = 1) {
   if (!dgCan(cur)) return toast('Pick a wall, the kitchen tiles or the floor first'); const st = state[cur];
   if (cur === 'floor') { const L = Object.keys(DMK.INLT).filter(k => !/^pic/.test(k)); openAcc = 'inl'; const k = L[(L.indexOf(inOf(st).type) + d + L.length) % L.length]; dgSet('it', k); toast(k ? 'Floor design: ' + DMK.INLT[k] : 'No floor design'); return; }
   const L = ['', ...Object.keys(DMK.SETS).slice(0, 9), ...Object.keys(MKS), ...Object.keys(DMK.ART), ...Object.keys(PICS).filter(k => /^[gh]/.test(k))], k = L[(Math.max(0, L.indexOf(dgKind(st.pic) ? st.pic.k : '')) + d + L.length) % L.length]; openAcc = 'pic'; dgSet('pk', k); toast(k ? dgName({ k }) : 'No picture tiles');
-}, info: () => dgInfo, height: d => hzNext(d), join: d => joinNext(d), scan: dgScan, plan: dgPlan,
+}, info: () => dgInfo, height: d => hzNext(d), join: d => joinNext(d), bit: d => ptNext(d), compare: () => cmpOpen(), torch: () => torchSet(!torch.on), scan: dgScan, plan: dgPlan,
   owned: s => [...new Set(JSON.stringify(s).match(/own[0-9a-z]{8,}/g) || [])].map(ownOf).filter(Boolean),      // the photos a saved design needs on another device
   async take(L, keep) { for (const o of L || []) if (o && /^own[0-9a-z]+$/.test(o.k) && !ownOf(o.k) && /^(data:image\/|https?:|\.\.\/)/.test(o.url)) { const q = { k: o.k, n: String(o.n || 'Picture').replace(/[<>&"]/g, ''), url: o.url, asp: +o.asp || 1, b: o.b ? 1 : 0 }; if (o.s) { q.s = 1; if (/^data:image\//.test(o.th)) q.th = o.th; if (Array.isArray(o.avg)) q.avg = o.avg.slice(0, 3).map(Number); } OWN.push(q); slabSync(); if (keep && picDB) await picStore('readwrite', s => s.put(q)); } } };
 
@@ -4033,16 +4071,17 @@ function renderOpts() {
   h += acc('fin', 'Finish', (fins[st.f] || {}).n || '', chipRow('f', Object.entries(fins).map(([k, f]) => [k, f.n]), st.f));
   if (st.mode !== 'paint') {
     const L = layoutOf(sf, st), tiles = L.L.w < 0.5, sizes = sizesFor(sf);
-    h += acc('vein', 'Vein direction', st.vein ? 'Across' : 'Along', chipRow('vein', [[0, 'Along'], [1, 'Across']], st.vein));
+    h += acc('vein', 'Vein direction', ['Along', 'Across', 'At 45°'][st.vein] + (st.flow && tiles ? ' · veins run on' : ''), chipRow('vein', [[0, 'Along'], [1, 'Across'], ...(L.S ? [] : [[2, 'At 45°']])], st.vein) + (tiles && !(IK[st.k] || {}).fit ? `<div class="lbl">Pieces and their veins</div><div class="chips"><button data-flow="0" class="${st.flow ? '' : 'on'}">Mixed pieces</button><button data-flow="1" class="${st.flow ? 'on' : ''}">Veins run on (cut in order)</button></div>` : ''));
     h += '<div class="ogrp">Size &amp; laying</div>' + joinHTML(sf, st);
     if (sizes.length > 1) h += acc('size', sf.type === 'wall' ? 'Size & layout' : 'Size', info(sf, st).split(' · ').slice(2, 3).join('') || '',
-      chipRow('size', sizes.filter(x => !(x[0] in JOINM)), st.size) + (st.size === 'c' ? `<div class="cust"><input type="number" min="5" max="400" id="cw" value="${st.cw}"> × <input type="number" min="5" max="400" id="ch" value="${st.ch}"> cm</div>` : ''));
+      chipRow('size', sizes.filter(x => !(x[0] in JOINM)).map(([v, n]) => [v, FTN[v] ? `${n} <small>${FTN[v]}</small>` : n]), st.size) + (st.size === 'c' ? `<div class="cust"><input type="number" min="5" max="400" id="cw" value="${st.cw}"> × <input type="number" min="5" max="400" id="ch" value="${st.ch}"> cm</div>` : ''));
+    h += ptHTML(sf, st);
     if (tiles) h += acc('pat', 'Laying pattern', PATS[st.pat], chipRow('pat', PATS.map((n, i) => [i, n]), st.pat));
     if (L.L.w < 1.5) h += acc('joint', 'Joints', st.gw ? st.gw + ' mm · ' + (GROUT.find(g => g[0] === st.gc) || [0, 'your colour'])[1] : 'No joint',
       `<div class="lbl">Width</div>` + chipRow('gw', [[0, 'No joint'], [1, '1 mm'], [1.5, '1.5 mm'], [2, '2 mm'], [3, '3 mm'], [5, '5 mm'], [8, '8 mm']], st.gw) +
       `<div class="lbl">Colour</div>` + swRow('gc', GROUT, st.gc) + `<label class="cpick${GROUT.some(g => g[0] === st.gc) ? '' : ' on'}"><span class="cw"${GROUT.some(g => g[0] === st.gc) ? '' : ` style="background:${st.gc}"`}><input type="color" id="gcPick" value="${st.gc}"></span>Pick any colour</label>`);
-    const eh = edgeHTML() + bitHTML(), hasEB = eh || sf.k === 'floor' || sf.type === 'wall';
-    if (tiles && sf.type !== 'slab') h += acc('mix', 'Mix two tiles', MIXES[st.mix], chipRow('mix', MIXES.map((n, i) => [i, n]), st.mix) + (st.mix ? secondBtn(st, 'Second tile') : ''));
+    const eh = edgeHTML() + bitHTML() + ledHTML(), hasEB = eh || sf.k === 'floor' || sf.type === 'wall';
+    if (L.L.w < 1.5 && sf.type !== 'slab') h += acc('mix', tiles ? 'Mix two tiles' : 'Mix two marbles', MIXES[st.mix], chipRow('mix', MIXES.map((n, i) => [i, n]).filter(([i]) => i < 5 || tiles && !(st.pat % 3)), st.mix) + (st.mix ? secondBtn(st, tiles ? 'Second tile' : 'Second marble') : ''));
     if (hasEB) h += '<div class="ogrp">Edges &amp; borders</div>' + eh;
     if (sf.k === 'floor' && (st.border || st.med)) h += acc('border', 'Plain border & medallion', [st.border ? 'Border ' + st.border + ' cm' : '', st.med ? 'Medallion' : ''].filter(Boolean).join(' · ') || 'None',
       `<div class="lbl">Border along the walls</div>` + chipRow('border', [[0, 'None'], [10, '10 cm'], [15, '15 cm'], [20, '20 cm'], [30, '30 cm']], st.border) +
@@ -4054,9 +4093,9 @@ function renderOpts() {
       (st.dado ? `<div class="lbl">Paint above</div>` + swRow('dp', PAINTS.flatMap(([, l]) => l.map(([n, x]) => [x, n])), st.dpaint) +
         `<div class="lbl">Border strip on top</div>` + chipRow('dband', [[0, 'None'], [5, '5 cm'], [8, '8 cm'], [15, '15 cm']], st.dband) + (st.dband ? secondBtn(st, 'Strip stone') : '') : ''));
   }
-  const sr = srHTML(); if (sr) h += '<div class="ogrp">Railing</div>' + sr;
+  const sr = srHTML(); if (sr) h += '<div class="ogrp">Railing</div>' + sr; h += toolsHTML();
   h = h.replace(/<div class="ogrp">[^<]*<\/div>(?=<div class="ogrp">|$)/g, '');           // no empty headings
-  el.innerHTML = h; wireDesigns(el); joinWire(el);
+  el.innerHTML = h; wireDesigns(el); joinWire(el); moreWire(el);
   el.querySelectorAll('.acc>button').forEach(b => b.onclick = () => { const a = b.parentElement.dataset.a; openAcc = openAcc === a ? null : a; el.querySelectorAll('.acc').forEach(x => x.classList.toggle('open', x.dataset.a === openAcc)); if (/^(pic|inl)$/.test(openAcc)) { const y = $('#dScroll').scrollTop; renderOpts(); $('#dScroll').scrollTop = y; } });
   const num = v => isNaN(+v) ? v : +v;
   const map = { f: 'f', size: 'size', pat: 'pat', vein: 'vein', gw: 'gw', mix: 'mix', border: 'border', med: 'med', dado: 'dado', dband: 'dband', low: 'low' };
@@ -4110,7 +4149,7 @@ function qtyOf(sf, st, here = true) {
   let txt = `${A.toFixed(1)} m² · ${Math.round(sqft)} sq ft`;
   if (sf.k === 'rail' && here && liveCount.rail) txt += ` · ${liveCount.rail} railing pillars`;
   else if (sf.k === 'pillar' && here && liveCount.pillar) txt += ` · ${liveCount.pillar} pillars`;
-  else if (L.L.w < 0.5) { const n = Math.ceil(A * w / (L.L.x * L.L.y)); txt += ` · about ${n} tiles`; }
+  else if (L.L.w < 0.5) { const n = Math.ceil(A * w / (L.L.x * L.L.y)); txt += ` · about ${n} tiles` + boxTxt(st, n); }
   else { const S = L.S || [SLW, SLH], n = Math.ceil(A * w / (S[0] * S[1])); txt += ` · about ${n} slab${n > 1 ? 's' : ''}${L.S ? ` of ${(S[1] / FT).toFixed(1)} × ${(S[0] / FT).toFixed(1)} ft` : ''}`; }
   return { sqft: sqft * w, txt, rk: st.k };
 }
@@ -4120,17 +4159,17 @@ function renderEst() {
   const R = getRates(); let tot = 0, any = false;
   const rows = RM.surfaces.filter(sf => !goneSurf(sf.k)).map(sf => {
     const st = state[sf.k], q = qtyOf(sf, st), r = +R[q.rk] || 0, amt = r * q.sqft; tot += amt; any ||= r > 0;
-    return `<div class="row"><span class="sw" style="${swCss(st)}"></span><div><b>${sf.label}</b><small>${itemName(st)}<br>${q.txt}</small></div>
+    return `<div class="row"><span class="sw" style="${swCss(st)}"></span><div><b>${sf.label}</b><small>${itemName(st)}<br>${q.txt}</small>${boxRow(sf, st)}</div>
       <div><div class="rate">₹<input type="number" min="0" step="1" data-r="${q.rk}" value="${r || ''}" placeholder="rate">/sq ft</div><div class="amt">${amt ? '₹ ' + Math.round(amt).toLocaleString('en-IN') : ''}</div></div></div>` + dgRows(sf, st).map(d => { const r2 = +R[d.rk] || 0, a2 = r2 * d.q; tot += a2; any ||= r2 > 0;
       return `<div class="row"><span class="sw" style="${swCss(st)}"></span><div><b>${sf.label}: design</b><small>${d.n}<br>${d.txt}</small></div><div><div class="rate">₹<input type="number" min="0" step="1" data-r="${d.rk}" value="${r2 || ''}" placeholder="rate">/${d.u}</div><div class="amt">${a2 ? '₹ ' + Math.round(a2).toLocaleString('en-IN') : ''}</div></div></div>`; }).join('');
   }).join('');
   $('#est').innerHTML = estSwitch() + `<div class="eyebrow">Quantities for this ${RLABEL[RM.room].toLowerCase()} <em>${sizeTxt(RM)}</em></div>${rows}
-    <div class="wst">Wastage <div class="chips" id="wst">${[5, 8, 10, 15].map(v => `<button data-v="${v}" class="${v === wastage ? 'on' : ''}">${v}%</button>`).join('')}</div></div>
+    <div class="wst">Wastage <div class="chips" id="wst">${[5, 8, 10, 15, 20].map(v => `<button data-v="${v}" class="${v === wastage ? 'on' : ''}">${v}%</button>`).join('')}</div></div>
     <div class="tot"><span>Estimate</span><span>${any ? '₹ ' + Math.round(tot).toLocaleString('en-IN') : '<small>add your rates</small>'}</span></div>
     <div class="note" style="padding:6px 0 0">Type the rate per sq ft once; it is kept on this device for every room. Quantities include the wastage and are a guide only. Please measure the site before you order.</div>`;
   $('#est').querySelectorAll('[data-r]').forEach(i => i.onchange = () => { const R2 = getRates(); R2[i.dataset.r] = +i.value || 0; try { localStorage.setItem(RATE_KEY, JSON.stringify(R2)); } catch {} renderEst(); });
   $('#wst').querySelectorAll('button').forEach(b => b.onclick = () => { wastage = +b.dataset.v; renderEst(); });
-  wireEstSwitch();
+  boxWire(); wireEstSwitch();
 }
 const estSwitch = () => `<div class="estsw"><button data-ea="0" class="${estAll ? '' : 'on'}">This room</button><button data-ea="1" class="${estAll ? 'on' : ''}">Whole house</button></div>`;
 function wireEstSwitch() { $('#est').querySelectorAll('[data-ea]').forEach(b => b.onclick = () => { estAll = b.dataset.ea === '1'; renderEst(); }); }
@@ -4150,7 +4189,7 @@ function renderEstAll() {
   const mrows = Object.entries(mats).sort((a, b) => b[1].sqft - a[1].sqft).map(([rk, m]) => `<div class="row"><span class="sw" style="${swCss(m.st)}"></span><div><b>${itemName(m.st)}</b><small>${Math.round(m.sqft)} sq ft with wastage</small></div>
     <div><div class="rate">₹<input type="number" min="0" step="1" data-r="${rk}" value="${m.r || ''}" placeholder="rate">/sq ft</div><div class="amt">${m.amt ? '₹ ' + Math.round(m.amt).toLocaleString('en-IN') : ''}</div></div></div>`).join('');
   $('#est').innerHTML = estSwitch() + `<div class="eyebrow">Whole house <em>${H.length} rooms</em></div><h4>Rooms</h4>${rooms}<h4>Stone, tiles and paint</h4>${mrows}${Object.keys(xtra).length ? '<h4>Designs</h4>' + Object.entries(xtra).map(([rk, d]) => `<div class="row"><span class="sw"></span><div><b>${d.n}</b><small>${Math.round(d.q)} ${d.u}</small></div><div><div class="rate">₹<input type="number" min="0" step="1" data-r="${rk}" value="${d.r || ''}" placeholder="rate">/${d.u}</div><div class="amt">${d.r ? '₹ ' + Math.round(d.r * d.q).toLocaleString('en-IN') : ''}</div></div></div>`).join('') : ''}
-    <div class="wst">Wastage <div class="chips" id="wst">${[5, 8, 10, 15].map(v => `<button data-v="${v}" class="${v === wastage ? 'on' : ''}">${v}%</button>`).join('')}</div></div>
+    <div class="wst">Wastage <div class="chips" id="wst">${[5, 8, 10, 15, 20].map(v => `<button data-v="${v}" class="${v === wastage ? 'on' : ''}">${v}%</button>`).join('')}</div></div>
     <div class="tot"><span>Whole house</span><span>${any ? '₹ ' + Math.round(tot).toLocaleString('en-IN') : '<small>add your rates</small>'}</span></div>
     <div class="note" style="padding:6px 0 0">Rooms you have not designed yet are counted with their ready-made look. Tap a room to open it and change it. A guide only: please measure the site before you order.</div>`;
   $('#est').querySelectorAll('[data-r]').forEach(i => i.onchange = () => { const R2 = getRates(); R2[i.dataset.r] = +i.value || 0; try { localStorage.setItem(RATE_KEY, JSON.stringify(R2)); } catch {} renderEst(); });
@@ -4413,6 +4452,102 @@ function joinWire(el) {
 function joinNext(d = 1) {                                // key J
   const sf = SF(cur), st = state[cur]; if (!joinCan(sf) || st.mode === 'paint' || (IK[st.k] || {}).fit) return toast('Pick a floor or a wall with stone first');
   const L = Object.keys(JOIN), i = L.indexOf(st.size), k = L[i < 0 ? 1 : (i + d + L.length) % L.length]; joinSet(k); toast(JOIN[k]);
+}
+/* ---- the rest of the Design Maker in the 3D rooms: bit (patti) between tiles and slabs, corner dots, veins at 45° or running on, tile sizes in feet,
+   boxes, step lights, torch test, compare two looks. st.pt = the bit: { k: stone or m:metal, w: mm, dir: h | v | hv, ev: 1-3 or 0 = own places, hs, vs: feet } */
+const PT0 = { k: 'm:gold', w: 10, dir: 'hv', ev: 1, hs: '', vs: '' }, PTW = [[3, '3 mm'], [5, '5 mm'], [8, '8 mm'], [10, '10 mm'], [12, '12 mm'], [20, '20 mm'], [25, '1 inch'], [38, '1½ inch'], [50, '2 inch'], [75, '3 inch'], [100, '4 inch']];
+const ptOf = st => st.pt ? { ...PT0, ...st.pt } : null, ptList = s => String(s || '').split(/[\s,;]+/).map(Number).filter(v => v > .02 && v < 60).slice(0, 4), ptName = p => dgSt(p.k), ptOwn = (p, L) => !p.ev || L.L.w > 1.5;
+const vec = (L, z = 0) => V4().value.set(...[0, 1, 2, 3].map(i => L[i] != null ? L[i] * FT : z));
+function ptApply(k, st, R) {                              // drawn in the stone itself, exactly in the joints
+  const S = SM[k]; if (!S) return; const p = st.mode === 'paint' ? null : ptOf(st); if (!p) { if (S.u.uPt) S.u.uPt.value.x = 0; return; }
+  dgUni(S, 'PTI', { tPt: { value: WHITE }, uPt: V4(), uPtX: V4(), uPtY: V4(), uPtC: V4() }); const u = S.u, met = isMet(p.k), own = ptOwn(p, layoutOf(S.sf, st)), c = new THREE.Color(met ? (DGM[p.k.slice(2)] || DGM.gold)[1] : '#ffffff');
+  u.tPt.value = met ? WHITE : R && R.st[p.k + '|t'] || WHITE; u.uPt.value.set(p.w / 2000, p.dir === 'h' ? 0 : p.ev || 1, p.dir === 'v' ? 0 : p.ev || 1, own ? 1 : 0);
+  u.uPtX.value.copy(vec(own && p.dir !== 'h' ? ptList(p.vs) : [])); u.uPtY.value.copy(vec(own && p.dir !== 'v' ? ptList(p.hs) : [])); u.uPtC.value.set(c.r, c.g, c.b, met ? 0 : (IK[p.k] || {}).kind === 'vein' ? 1.6 : .6);
+}
+function ptLen(sf, st, A) {                               // running feet of bit on this surface
+  const p = ptOf(st); if (!p || st.mode === 'paint') return 0; const L = layoutOf(sf, st), b = surfBounds[sf.k] || [0, 0, 1, 1], W = b[2] - b[0], H = b[3] - b[1], sw = L.S && st.vein === 1, tw = sw ? L.L.y : L.L.x, th = sw ? L.L.x : L.L.y;
+  if (ptOwn(p, L)) return ((p.dir !== 'h' ? ptList(p.vs).filter(v => v * FT < W).length * H : 0) + (p.dir !== 'v' ? ptList(p.hs).filter(v => v * FT < H).length * W : 0)) / FT;
+  return ((p.dir !== 'h' ? A / tw : 0) + (p.dir !== 'v' ? A / th : 0)) / p.ev / FT;
+}
+function ptHTML(sf, st) {
+  if (!DMK || !dgCan(sf.k)) return ''; const p = ptOf(st), L = layoutOf(sf, st), fl = sf.type === 'floor', c = (key, v, n, on) => `<button data-pt="${key}" data-v="${v}" class="${on ? 'on' : ''}">${n}</button>`, row = (key, l, v) => `<div class="chips">${l.map(([x, n]) => c(key, x, n, x === v)).join('')}</div>`;
+  let h = `<div class="chips">${c('on', '', 'None', !p)}${c('on', 'm:gold', 'Metal bit', p && isMet(p.k))}${c('on', 's7-absBlack', 'Stone bit', p && !isMet(p.k))}</div>`;
+  if (p) {
+    const own = ptOwn(p, L), dots = [...new Set([...(isMet(p.k) ? Object.keys(DGM).map(k => 'm:' + k) : [p.k, ...DGS, ...ITEMS.filter(i => i.slab).map(i => i.k)])])];
+    h += `<div class="lbl">${isMet(p.k) ? 'Colour' : 'Stone'} · ${ptName(p)}</div><div class="sws dgs">${dots.filter(k => isMet(k) || IK[k]).map(k => `<button data-pt="k" data-v="${k}" title="${dgSt(k)}" aria-label="${dgSt(k)}" class="${k === p.k ? 'on' : ''}" style="${isMet(k) ? `background:linear-gradient(135deg,#fff,${DGM[k.slice(2)][1]} 45%)` : `background:center/cover ${thumb(k)}`}"></button>`).join('')}</div>`
+      + '<div class="lbl">Width</div>' + row('w', PTW, p.w) + '<div class="lbl">Direction</div>' + row('dir', [['hv', 'Both'], ['h', fl ? 'Across the room' : 'Lying'], ['v', fl ? 'Along the room' : 'Standing']], p.dir)
+      + '<div class="lbl">Where</div>' + row('ev', [...(L.L.w > 1.5 ? [] : [[1, 'Every joint'], [2, 'Every 2nd joint'], [3, 'Every 3rd joint']]), [0, 'My own places']], own ? 0 : p.ev);
+    if (own) h += (p.dir !== 'v' ? `<div class="lbl">${fl ? 'Feet from the near wall' : 'Feet from the floor'} (up to 4)</div><input class="ptin" data-ptin="hs" inputmode="decimal" value="${ptList(p.hs).join(', ')}" placeholder="2, 4, 6">` : '') + (p.dir !== 'h' ? `<div class="lbl">Feet from the left (up to 4)</div><input class="ptin" data-ptin="vs" inputmode="decimal" value="${ptList(p.vs).join(', ')}" placeholder="3, 6, 9">` : '');
+    const n = Math.round(ptLen(sf, st, (liveArea[sf.k] ?? sf.area) * hzPart(sf, st, true))); h += `<p class="fintip">${n ? `About ${n} running ft of ${ptName(p)}, ${(PTW.find(w => w[0] === p.w) || [0, p.w + ' mm'])[1]} wide.` : 'Type the places in feet, for example 3, 6.'}</p>`;
+  } else h += '<p class="fintip">A thin strip of gold, steel or another stone in the joints between two marble slabs, granite slabs or tiles.</p>';
+  return acc('pt', 'Bit (patti) between tiles or slabs', p ? ptName(p) + ' · ' + (PTW.find(w => w[0] === p.w) || [0, p.w + ' mm'])[1] : 'None', h);
+}
+function moreKeep(f) { const y = $('#dScroll').scrollTop; f(); changed(); $('#dScroll').scrollTop = y; }
+function ptSet(key, v) {
+  openAcc = 'pt'; moreKeep(() => { const st = state[cur]; if (key === 'on') { if (!v) delete st.pt; else st.pt = { ...(ptOf(st) || PT0), k: v }; } else { st.pt = { ...ptOf(st), [key]: /^(k|dir|hs|vs)$/.test(key) ? v : +v };
+    if (key === 'ev' && +v === 0) { const b = surfBounds[cur] || [0, 0, 3, 3], t = x => [1, 2].map(i => +((x / FT) * i / 3).toFixed(1)).join(', '); st.pt.hs ||= t(b[3] - b[1]); st.pt.vs ||= t(b[2] - b[0]); } } });
+}
+function ptNext(d = 1) {                                  // key I
+  const st = state[cur]; if (!DMK || !dgCan(cur) || st.mode === 'paint') return toast('Pick a floor or a wall with stone or tiles first'); const L = ['', 'm:gold', 'm:rose', 'm:steel', 'm:black', 's7-absBlack', 'statuario'], k = L[(Math.max(0, L.indexOf((st.pt || {}).k || '')) + d + L.length) % L.length]; ptSet('on', k); toast(k ? 'Bit: ' + dgSt(k) : 'No bit');
+}
+/* tile sizes in feet, boxes */
+const FTN = { '30x30': '1×1 ft', '30x45': '1×1½ ft', '30x60': '1×2 ft', '60x60': '2×2 ft', '80x80': '32×32 inch', '60x120': '2×4 ft', '30x120': '1×4 ft plank', '80x160': '32×64 inch', '120x120': '4×4 ft', '120x240': '4×8 ft' };
+const BOXK = 'd8-boxes', BOX0 = { '30x30': 10, '30x45': 6, '30x60': 5, '60x60': 4, '80x80': 3, '60x120': 2, '30x120': 6, '80x160': 2, '120x120': 1, '120x240': 1 };
+const boxOf = z => { let o = {}; try { o = JSON.parse(localStorage.getItem(BOXK)) || {}; } catch {} return +o[z] || BOX0[z] || 0; };
+const boxKey = st => st.size === 'c' ? st.cw + 'x' + st.ch : st.size, boxTxt = (st, n) => { const b = boxOf(boxKey(st)); return b ? ` = ${Math.ceil(n / b)} box${n > b ? 'es' : ''}` : ''; };
+const boxRow = (sf, st) => st.mode === 'paint' || layoutOf(sf, st).L.w >= .5 ? '' : `<label class="boxr">In one box <input type="number" min="1" max="100" data-box="${boxKey(st)}" value="${boxOf(boxKey(st)) || ''}"> tiles</label>`;
+function boxWire() { $('#est').querySelectorAll('[data-box]').forEach(i => i.onchange = () => { let o = {}; try { o = JSON.parse(localStorage.getItem(BOXK)) || {}; } catch {} o[i.dataset.box] = Math.round(+i.value) || 0; try { localStorage.setItem(BOXK, JSON.stringify(o)); } catch {} renderEst(); }); }
+/* lights under the steps */
+const STL = { '': 'Off', warm: 'Warm white', cool: 'Cool white' }, STLM = {}; let stWash = null;
+function stepLight(add, A, D, at, spans) {
+  const o = state.tread && state.tread.led; if (!STL[o] || !o) return; const cool = o === 'cool';
+  if (!stWash) { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, 'rgba(255,255,255,.8)'); q.addColorStop(.35, 'rgba(255,255,255,.28)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 4, 64); stWash = new THREE.CanvasTexture(c); }
+  const M = STLM[o] ||= [new THREE.MeshBasicMaterial({ color: new THREE.Color(cool ? '#e6efff' : '#ffd59a').multiplyScalar(2.2) }), new THREE.MeshBasicMaterial({ map: stWash, color: cool ? '#cfe0ff' : '#ffc77a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })];
+  for (const [a, b] of spans) {
+    const w = b - a - .08; if (w < .1) continue; const mid = (a + b) / 2, B = new THREE.Mesh(new THREE.BoxGeometry(w, .01, .012), M[0]), P = new THREE.Mesh(new THREE.PlaneGeometry(w, .12), M[1]);
+    B.position.copy(at(mid, .004, -.007)); P.position.copy(at(mid, .003, -.074)); const y = Math.atan2(D.x, D.z); B.rotation.y = P.rotation.y = y; add(B); add(P);
+  }
+}
+const ledHTML = () => cur !== 'tread' ? '' : acc('led', 'Step lights', STL[state.tread.led || ''], `<div class="chips">${Object.entries(STL).map(([k, n]) => `<button data-led="${k}" class="${(state.tread.led || '') === k ? 'on' : ''}">${n}</button>`).join('')}</div><p class="fintip">A light strip under the front of every step. It shows best in the evening.</p>`);
+/* torch test: a hand torch over a surface; polished stone shows a bright spot, matt stone does not */
+const torch = { on: false, l: null, m: new THREE.Vector2() };
+function torchMove(e) {
+  if (!torch.on || !room) return; const r = canvas.getBoundingClientRect(); torch.m.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.far = Infinity; ray.setFromCamera(torch.m, camera);
+  const h = ray.intersectObjects(RAY_TARGETS, false)[0]; if (!h || !h.face) return; const n = h.face.normal.clone().transformDirection(h.object.matrixWorld); if (n.dot(ray.ray.direction) > 0) n.negate();
+  torch.l.position.copy(h.point).addScaledVector(ray.ray.direction.clone().reflect(n), .9).addScaledVector(n, .05); invalidate(3);          // on the mirror side, so that the shine lies right under the finger
+}
+function torchSet(on) {
+  torch.on = on; if (!torch.l) { torch.l = new THREE.PointLight('#fff4dc', 0, 5, 2); } if (on) scene.add(torch.l); else torch.l.removeFromParent(); torch.l.intensity = on ? 2.2 : 0; canvas.style.cursor = on ? 'crosshair' : '';
+  if (on) { const r = canvas.getBoundingClientRect(); torchMove({ clientX: r.left + r.width * .5, clientY: r.top + r.height * .8 }); } invalidate(3); renderOpts(); toast(on ? 'Torch: move over a surface. Glossy stone shows a bright spot, matt does not.' : 'Torch off');
+}
+for (const t of ['pointerdown', 'pointermove']) canvas.addEventListener(t, e => { if (!torch.on) return; torchMove(e); if (e.pointerType !== 'mouse') e.stopImmediatePropagation(); }, true);
+/* compare two looks of this room */
+let CK = null;
+const cmpCam = () => ({ p: camera.position.clone(), yaw: look.yaw, pitch: look.pitch, z: look.z }), cmpGo = c => { stopGlide(); camera.position.copy(c.p); look.yaw = c.yaw; look.pitch = c.pitch; look.z = c.z; look.vy = look.vp = 0; applyLook(); updateHot(); };
+const cmpClone = () => JSON.parse(JSON.stringify(state)), cmpShot = () => snapshot(Math.min(1500, canvas.width));
+function cmpKeep() { CK = { room: roomId, s: cmpClone(), n: night, cam: cmpCam(), img: cmpShot() }; renderOpts(); toast('This look is kept. Change the stones, then tap Compare.'); }
+const cmpRows = (A, B) => RM.surfaces.filter(sf => !goneSurf(sf.k) && A[sf.k] && B[sf.k]).map(sf => [sf.label, ...[A, B].map(s => itemName(s[sf.k]) + ' · ' + info(sf, s[sf.k]))]).filter(r => r[1] !== r[2]);
+function cmpOpen() {
+  if (!CK || CK.room !== roomId) return cmpKeep(); const c0 = cmpCam(), now = cmpClone(), n0 = night; cmpGo(CK.cam); const A = CK.img, B = cmpShot(); cmpGo(c0); const K = CK, d = document.createElement('dialog'), esc = t => String(t).replace(/[<>&"]/g, ''), R = cmpRows(K.s, now); d.className = 'cmpd'; d.setAttribute('aria-label', 'Compare two looks');
+  d.innerHTML = `<div class="cmph"><b>Compare two looks</b><button data-c="x">Close</button></div><div class="cmpv" style="--r:${B.width / B.height}"><img alt="Now" src="${B.toDataURL('image/jpeg', .9)}"><img alt="Before" class="a" src="${A.toDataURL('image/jpeg', .9)}"><span>Kept look</span><span class="r">Now</span><i></i><input type="range" min="0" max="100" step=".5" value="50" aria-label="Move between the two looks"></div>
+    <div class="cmpb"><button data-c="a">Use the kept look</button><button data-c="s">Save both as a picture</button><button data-c="b">Keep the look of now</button></div>${R.length ? `<table>${R.map(r => `<tr>${r.map((t, i) => i ? `<td>${esc(t)}</td>` : `<th>${esc(t)}</th>`).join('')}</tr>`).join('')}</table>` : '<p>Both looks have the same stones.</p>'}`;
+  const v = d.querySelector('.cmpv'); d.querySelector('input').oninput = e => v.style.setProperty('--x', e.target.value + '%'); d.onclose = () => d.remove();
+  d.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => {
+    const c = b.dataset.c; if (c === 'x') return d.close(); if (c === 'a') { d.close(); await openDesign({ room: K.room, s: K.s, n: K.n }); return toast('The kept look is on the screen'); } if (c === 'b') { CK = { room: roomId, s: now, n: n0, cam: K.cam, img: B }; d.close(); renderOpts(); return toast('The look of now is kept'); }
+    const w = B.width, h = B.height, t = Math.round(w * .05), o = document.createElement('canvas'), g = o.getContext('2d'); o.width = w * 2 + 12; o.height = h + t; g.fillStyle = '#f8f3ea'; g.fillRect(0, 0, o.width, o.height); [A, B].forEach((m, i) => { const X = i * (w + 12); g.drawImage(m, X, t, w, h); g.fillStyle = '#17372e'; g.font = `600 ${Math.round(t * .55)}px sans-serif`; g.fillText(i ? 'Look 2' : 'Look 1', X + 12, t * .7); });
+    toast(DMK && await DMK.host.file(o, 'two-looks.jpg') ? 'Picture saved' : 'The picture could not be saved here'); });
+  document.body.append(d); d.showModal();
+}
+/* the tools at the end of the panel; the shop's papers and photo try-on stay in the Design Maker page */
+function toolsHTML() {
+  const U = window.UMC, base = U ? ART || FILE ? (U.S.publicURL || '') + 'designer/room-360.html' : '../designer/room-360.html' : '', a = (h, n) => `<a href="${base}${h}" target="_blank" rel="noopener">${n}</a>`;
+  return `<div class="ogrp">Tools</div><div class="mtools"><button data-tool="torch" class="${torch.on ? 'on' : ''}">${torch.on ? 'Stop the torch' : 'Torch test: see the shine'}</button><button data-tool="cmp">${CK && CK.room === roomId ? 'Compare with the kept look' : 'Keep this look to compare'}</button>${DMK ? '<button data-tool="mk">Tile Design Maker</button>' : ''}${CK && CK.room === roomId ? '<button data-tool="keep">Keep the look of now</button>' : ''}${base ? a('#photo', 'Try on a photo of your room') + a('#shop', 'Quotation, site measure, rates') + a('#work', 'Our finished work') : ''}</div>`;
+}
+function moreWire(el) {
+  el.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => ptSet(b.dataset.pt, b.dataset.v)); el.querySelectorAll('[data-ptin]').forEach(i => i.onchange = () => ptSet(i.dataset.ptin, i.value.replace(/[^\d.,; ]/g, '')));
+  el.querySelectorAll('[data-flow]').forEach(b => b.onclick = () => moreKeep(() => { state[cur].flow = +b.dataset.flow; }));
+  el.querySelectorAll('[data-led]').forEach(b => b.onclick = () => { state.tread.led = b.dataset.led; openAcc = 'led'; holdFrame(); edgeBuild(); releaseFrame(500); renderOpts(); writeHash(); invalidate(); const v = VIEWS.sclose ? 'sclose' : 'sedge'; if (VIEWS[v] && view !== v) goView(v); });
+  el.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => ({ torch: () => torchSet(!torch.on), cmp: cmpOpen, keep: cmpKeep, mk: () => DMK.open('') })[b.dataset.tool]());
 }
 function writeHash() { if (window.Showcase && roomId && !TVSHOW) Showcase.mark(roomId, state); if (ART || TVSHOW || !roomId) return; clearTimeout(hashT); hashT = setTimeout(() => history.replaceState(null, '', '#' + hashStr()), 300); }
 function readHash() {
