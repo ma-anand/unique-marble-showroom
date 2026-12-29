@@ -170,7 +170,7 @@ kbd{font:700 12.5px var(--ui);background:#fff;border:1px solid rgba(29,27,24,.25
     while (S && S.busy) await new Promise(r => setTimeout(r, 60));
     if (!S || S.n !== me) return;                                 // another arrow key came in the meantime
     S.busy = 1; try { await window.__hdLoad; } catch {}
-    try { await open(d); D.goView(viewOf(d)); } catch (e) { X.toast('Could not open this design'); } finally { if (S) S.busy = 0; }
+    try { await open(d); D.goView(viewOf(d)); } catch (e) { console.error(e); X.toast('Could not open this design'); } finally { if (S) S.busy = 0; }
     if (!S || S.n !== me) return;
     const nx = L[(i + 1) % L.length]; if (nx.room !== d.room) D.preloadRoom(nx.room);
   }

@@ -45,8 +45,18 @@ It is hosted free on GitHub Pages, so no shop PC has to stay on.
    Turn off sleep and the screen saver in Windows power settings, and set the PC's BIOS to power on after a power cut.
    For a box with two screens, add `--user-data-dir=C:\kiosk2 --window-position=1920,0` to the second shortcut.
 
-Keys on a connected keyboard: **F** full screen · **N** next item · **R** start again.
+Keys on a connected keyboard: **← →** change the room · **Space** hold · **Enter** design this room by hand · **V** saved designs · **F** full screen · **R** start again · **H** shows the keys.
 URL extras: `&pr=0.75` draws fewer pixels on a slow box · `&room=40&card=6` shortens the timings for a quick check.
+
+## Showing rooms with a keyboard (studio/)
+
+**↑ ↓** pick the floor or a wall, **← →** change its stone. **1–9** open the rooms (1 is the whole house), **Space** is the next view,
+**T** walks through the whole house by itself, **F** empties the room, **N** is evening. **H** shows every key, in English and Hindi.
+
+**Saved designs.** Make a design before the customer comes, press **Enter** and give it a name. When the customer is there press **V**:
+the designs fill the screen one by one with **← →**, with the names of the stones. `studio/index.html?saved` opens them directly.
+They stay in that browser. *Copy to a file* takes them to another PC; `customize.html` → *Saved designs* puts them on the website for every device.
+The code is in `showcase.js`.
 
 ## Customising (customize.html)
 

@@ -1224,6 +1224,7 @@ async function loadRoom(id, first, o = {}) {
   for (const c of [bitMats, ESM]) for (const k in c) { oldMats.push(c[k]); delete c[k]; }        // they hold the old room's light
   for (const k in SM) delete SM[k];
   RM = meta; roomId = id; roomType = meta.room; LM = lm; LMS = meta.scale; state = D;
+  if (!meta.surfaces.some(q => q.k === cur)) cur = meta.surfaces[0].k;          // the picked surface may not exist in this room
   const X = meta.W / 2, Y = meta.D / 2;
   G.uBoxMin.value.set(-X, 0, -Y); G.uBoxMax.value.set(X, meta.H, Y);
   G.uProbe.value.set(0, Math.min(1.4, meta.H * 0.45), 0);
@@ -2609,8 +2610,8 @@ function applyFurn() {
   if (!room) return;
   room.traverse(o => { if (o.isMesh && (isFurn(o) || isFurn(o.parent))) o.layers.set(noFurn ? 1 : 0); });
   if (kdOn()) kdHideOld(1);
-  if (tvS && tvS.mesh) tvS.mesh.visible = !noFurn;
-  if (RM.room === 'stairs') mirrors.forEach(m => { m.visible = !noFurn; });
+  if (tvS && tvS.mesh) tvS.mesh.layers.set(noFurn ? 1 : 0);
+  if (RM.room === 'stairs') mirrors.forEach(m => m.layers.set(noFurn ? 1 : 0));      // layers: the light probe switches .visible itself
   if (!kdOn()) edgeBuild();                       // no moulding left where a console was
   slabLegs(); if (goneSurf(cur)) selectSurf('floor'); else renderSurfs();
   lmSwap();
@@ -3672,7 +3673,7 @@ function renderEst() {
   if (!RM) return;
   if (estAll) return renderEstAll();
   const R = getRates(); let tot = 0, any = false;
-  const rows = RM.surfaces.map(sf => {
+  const rows = RM.surfaces.filter(sf => !goneSurf(sf.k)).map(sf => {
     const st = state[sf.k], q = qtyOf(sf, st), r = +R[q.rk] || 0, amt = r * q.sqft; tot += amt; any ||= r > 0;
     return `<div class="row"><span class="sw" style="${swCss(st)}"></span><div><b>${sf.label}</b><small>${itemName(st)}<br>${q.txt}</small></div>
       <div><div class="rate">₹<input type="number" min="0" step="1" data-r="${q.rk}" value="${r || ''}" placeholder="rate">/sq ft</div><div class="amt">${amt ? '₹ ' + Math.round(amt).toLocaleString('en-IN') : ''}</div></div></div>`;
@@ -3825,7 +3826,7 @@ function tab(t) {
   if (t === 'est') renderEst();
 }
 function describe() {
-  return `${RLABEL[RM.room]} (${SIZEN[RM.size]}, ${sizeTxt(RM)})\n` + RM.surfaces.map(sf => `• ${sf.label}: ${itemName(state[sf.k])} (${info(sf, state[sf.k])})`).join('\n');
+  return `${RLABEL[RM.room]} (${SIZEN[RM.size]}, ${sizeTxt(RM)})\n` + RM.surfaces.filter(sf => !goneSurf(sf.k)).map(sf => `• ${sf.label}: ${itemName(state[sf.k])} (${info(sf, state[sf.k])})`).join('\n');
 }
 function updateWA() {
   if (!RM) return;

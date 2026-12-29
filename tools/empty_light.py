@@ -114,7 +114,7 @@ def main():
                         n = q[:-2, 1:-1]+q[2:, 1:-1]+q[1:-1, :-2]+q[1:-1, 2:]; g = (n > 0) & ~J & ~owner[y0:y0+h, x0:x0+w]
                         a = (V[:-2, 1:-1]+V[2:, 1:-1]+V[1:-1, :-2]+V[1:-1, 2:])/np.maximum(n, 1)[..., None]; v[g] = a[g]; J |= g
                     img[y0:y0+h, x0:x0+w] = np.where(J[..., None], v, img[y0:y0+h, x0:x0+w])
-            if room in ('kitchen', 'bedroom'):          # the dado tiles and the skirting take the light of the wall behind them
+            if room in ('kitchen', 'bedroom', 'stairs'):  # the dado tiles and the skirting take the light of the wall behind them
                 for o in O:
                     if o.get('p') and re.match('Splash|Skirt_[blrf]' if top else 'Skirt_[blrf]', o['n']):
                         for y, x, P in TX[id(o)]:
