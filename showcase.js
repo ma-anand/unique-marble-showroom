@@ -39,6 +39,8 @@ kbd{font:700 12.5px var(--ui);background:#fff;border:1px solid rgba(29,27,24,.25
 .sc-h{font-size:12.5px;font-weight:700;color:var(--ink2);margin:14px 0 8px}
 .sc-it{border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}.sc-it .im{display:block;width:100%;aspect-ratio:16/8;border:0;background:#ddd center/cover}.sc-it .tx{padding:10px 12px 4px;font-size:12.5px;color:var(--ink2)}.sc-it .tx b{display:block;font-size:15px;color:var(--ink);overflow-wrap:anywhere}
 .sc-it .bt{display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px 10px}.sc-it .bt button{padding:7px 11px;font-size:12.5px}
+.sc-fol{margin-top:12px;padding:12px 14px;border:1px solid var(--line2);border-radius:14px}.sc-fol[hidden]{display:none}.sc-fol label{display:flex;gap:11px;align-items:center;cursor:pointer;font-weight:700;font-size:14px}.sc-fol label small{display:block;font-weight:500;color:var(--ink2);font-size:12.5px}
+.sc-fol input{width:20px;height:20px;flex:none;accent-color:var(--acc)}.sc-fol .sw{display:flex;gap:8px;margin-top:10px}.sc-fol .sw:empty{display:none}.sc-fol .sw button{width:44px;height:32px;border-radius:9px;border:1px solid var(--line2)}.sc-fol .sw button[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:2px}
 .rtabs button{position:relative}.rtabs .kn{position:absolute;top:3px;right:5px;font:700 10px var(--ui);opacity:.65}
 @media (pointer:coarse){.rtabs .kn,#scKeys{display:none}}
 @media (max-width:760px){.sc-hud i:not(.c){display:none}.sc-show{flex-direction:column;align-items:stretch!important}.sc-card{max-width:none}}
@@ -89,12 +91,53 @@ kbd{font:700 12.5px var(--ui);background:#fff;border:1px solid rgba(29,27,24,.25
     h.classList.add('on'); clearTimeout(hudT); hudT = setTimeout(() => h.classList.remove('on'), 4200);
   }
 
+  /* ---------- wall colour that follows the floor (the tick box under the surfaces, key R) */
+  const FOLLOW = 'um9-wall-follows';
+  let follow = false; try { follow = localStorage.getItem(FOLLOW) === '1'; } catch {}
+  const SUIT = {                                                 // four wall paints for each kind of floor
+    blue: ['Powder Blue', 'Silver Grey', 'Light Grey', 'Lavender'], green: ['Mint', 'Sage', 'Cream', 'Light Grey'], black: ['Blush', 'Light Grey', 'Sage', 'Cream'],
+    red: ['Blush', 'Peach', 'Cream', 'Warm Grey'], brown: ['Cream', 'Peach', 'Sand', 'Warm Grey'], beige: ['Sand', 'Cream', 'Blush', 'Sage'],
+    white: ['Warm Grey', 'Powder Blue', 'Sage', 'Blush'], grey: ['Silver Grey', 'Powder Blue', 'Lavender', 'Light Grey'] };
+  function floorKind(it) {
+    if (/amazonite|aqua|blue|sky/i.test(it.n)) return 'blue';
+    if (/green|verde|kota|sage/i.test(it.n)) return 'green';
+    const [R, G, B] = it.avg || [.7, .7, .7], l = .3 * R + .59 * G + .11 * B, warm = R - B, c = Math.max(R, G, B) - Math.min(R, G, B);
+    if (B - R > .04) return 'blue'; if (G - Math.max(R, B) > .03) return 'green';
+    if (l < .3 && c < .1) return 'black'; if (R - G > .1 && G - B < .06) return 'red';
+    if (warm > .07) return l < .6 ? 'brown' : 'beige'; return l > .74 ? 'white' : 'grey';
+  }
+  function suits(k) {                                            // the paints for this floor; its own one first, always the same for the same stone
+    const it = X.ITEMS.find(i => i.k === k); if (!it) return [];
+    const kind = floorKind(it), all = X.PAINTS.flatMap(([, l]) => l), L = SUIT[kind].map(n => all.find(p => p[0] === n)).filter(Boolean);
+    let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0; h = /blue|green|red/.test(kind) ? 0 : h % (L.length || 1);        // a coloured floor always gets its own colour family first
+    return [...L.slice(h), ...L.slice(0, h)];
+  }
+  const painted = () => X.wallKeys().filter(k => D.state()[k].mode === 'paint');
+  function paintWalls([name, hex], tell = true) {
+    const W = painted(), st = D.state(); if (!W.length) return;
+    for (const k of W) { st[k].paint = hex; if (!X.FIN_PAINT[st[k].f]) st[k].f = 'm'; D.applySurface(k); }
+    D.changed(); if (tell) X.toast('Walls: ' + name + ', to suit ' + X.itemName(st.floor));
+  }
+  function followNow() {
+    if (!X.SF('floor')) return; if (!painted().length) return X.toast('The walls of this room have stone or tiles. Give them a paint first.');
+    const p = suits(D.state().floor.k)[0]; if (!p) return; quiet = true; try { paintWalls(p); } finally { quiet = false; }
+  }
+  function setFollow(on) { follow = on; try { localStorage.setItem(FOLLOW, on ? '1' : ''); } catch {} if (on) followNow(); else X.toast('The wall colour stays as it is'); followBox(); }
+  function followBox() {
+    const b = $('.sc-fol'); if (!b) return; const f = X.SF('floor') && D.state().floor; b.hidden = !f || !X.wallKeys().length; if (b.hidden) return;
+    b.querySelector('input').checked = follow; const W = painted(), on = W.length ? D.state()[W[0]].paint : '';
+    b.querySelector('.sw').replaceChildren(...(W.length ? suits(f.k).map(p => el('button', { title: p[0], 'aria-label': p[0] + ' on the walls', 'aria-pressed': String(p[1] === on), style: 'background:' + p[1], onclick: () => paintWalls(p) })) : []));
+  }
+
   /* ---------- undo */
   let past = [], last = null, quiet = false;
   function mark(room, state) {
     const j = JSON.stringify(state);
     if (last && last.room === room && last.j !== j && !quiet) { past.push(last); if (past.length > 60) past.shift(); }
-    last = { room, j };
+    const f = last && last.room === room && !quiet && follow && X.cur === 'floor' && X.lookOn < 0 && state.floor && state.floor.mode !== 'paint' && last.f !== state.floor.k;
+    last = { room, j, f: state.floor && state.floor.k };
+    if (f) setTimeout(followNow, 0);                             // one Undo takes back the floor and the walls together
+    followBox();
   }
   async function undo() {
     const p = past.pop(); if (!p) return X.toast('Nothing to undo');
@@ -122,7 +165,7 @@ kbd{font:700 12.5px var(--ui);background:#fff;border:1px solid rgba(29,27,24,.25
     ask('Save this design', 'Give it a name you will remember, then press Enter.', autoName(), n => {
       const L = read(); if (L.length >= MAX) return X.toast(`${MAX} designs are saved already. Remove one first.`);
       d.name = n || autoName(); const kept = write([d, ...L]); list();
-      X.toast(kept ? 'Saved. Press V to show your saved designs.' : 'This browser has no room to keep it. Remove an old design and save again.');
+      X.toast(kept ? 'Saved. Press V to show your saved designs.' : window.claude ? 'Saved until you close this page. Use “Copy to a file” to keep it.' : 'This browser has no room to keep it. Remove an old design and save again.');
     });
   }
   function ask(title, sub, val, done) {
@@ -148,7 +191,13 @@ kbd{font:700 12.5px var(--ui);background:#fff;border:1px solid rgba(29,27,24,.25
       ...(own.length ? [el('div', { class: 'sc-h', text: 'Saved on this device' }), ...own.map(row)] : []), ...(shop.length ? [el('div', { class: 'sc-h', text: 'On the website, on every device' }), ...shop.map(row)] : []));
   }
   async function open(d) { quiet = true; try { await X.openDesign(d); if (!!d.e !== !!X.empty) X.setFurn(d.e ? 1 : 0); } finally { quiet = false; } last = null; mark(D.roomId(), D.state()); }
-  function exportFile() { const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ kind: 'room-designs', designs: read() })], { type: 'application/json' })), download: 'saved-designs.json' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); }
+  async function exportFile() {
+    const data = new Blob([JSON.stringify({ kind: 'room-designs', designs: read() })], { type: 'application/json' });
+    if (window.claude) {                                   // the claude.ai copy saves files its own way
+      const d = await window.claude.use('downloads').catch(() => null); if (!d) return X.toast('Files cannot be saved from this view. Use the website.');
+      try { await d.save({ filename: 'saved-designs.json', data }); } catch { X.toast('The file was not saved'); } return;
+    }
+    const a = el('a', { href: URL.createObjectURL(data), download: 'saved-designs.json' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); }
   function importFile() {
     const f = el('input', { type: 'file', accept: '.json,application/json' });
     f.onchange = async () => { try {
@@ -182,7 +231,7 @@ kbd{font:700 12.5px var(--ui);background:#fff;border:1px solid rgba(29,27,24,.25
   }
 
   /* ---------- the keys */
-  const KEYS = [['← →', 'Next stone or colour', 'अगला पत्थर / रंग'], ['↑ ↓', 'Next part: floor, wall, counter', 'फ़र्श, दीवार, काउंटर बदलें'], ['C', 'Kind: marble, granite, tiles, paint', 'मार्बल / ग्रेनाइट / टाइल / पेंट'], ['L', 'Next ready look', 'तैयार डिज़ाइन'],
+  const KEYS = [['← →', 'Next stone or colour', 'अगला पत्थर / रंग'], ['↑ ↓', 'Next part: floor, wall, counter', 'फ़र्श, दीवार, काउंटर बदलें'], ['C', 'Kind: marble, granite, tiles, paint', 'मार्बल / ग्रेनाइट / टाइल / पेंट'], ['L', 'Next ready look', 'तैयार डिज़ाइन'], ['R', 'Wall colour follows the floor: on or off', 'फ़र्श बदलते ही दीवार का रंग भी बदले'],
     ['1 – 9', 'Rooms: 1 is the whole house', 'कमरे (1 = पूरा घर)'], ['Z', 'Room size: small, medium, large', 'कमरे का साइज़'], ['Space', 'Next view (Shift+Space: back)', 'अगला व्यू'], ['T', 'Walk through the whole house', 'पूरा घर अपने-आप दिखाएँ'],
     ['Enter', 'Save this design', 'डिज़ाइन सेव करें'], ['V', 'Show saved designs, then ← →', 'सेव किए डिज़ाइन दिखाएँ'], ['N', 'Day or evening', 'दिन / शाम'], ['F', 'Furnished or empty', 'फ़र्नीचर / ख़ाली'],
     ['B', 'Big screen on or off', 'बड़ी स्क्रीन'], ['+ −', 'Zoom', 'ज़ूम'], ['0', 'Back to the room view', 'पूरा कमरा'], ['Shift+↑↓←→', 'Look around', 'चारों ओर देखें'],
@@ -217,12 +266,12 @@ kbd{font:700 12.5px var(--ui);background:#fff;border:1px solid rgba(29,27,24,.25
       if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp') { own(); showAt(S.i - 1); return; }
       if (k === 'Escape' || /^v$/i.test(k)) { own(); if (!e.repeat) endShow(); return; }
       if (k === 'Enter') { own(); endShow(true); return; }
-      if (/^[1-9ctlzfbmpe]$/i.test(k) || k === 'Backspace') { own(); return; }
+      if (/^[1-9ctlzfbmper]$/i.test(k) || k === 'Backspace') { own(); return; }
     }
     if (/^Arrow/.test(k)) { if (e.shiftKey) return; own(); if (X.busy) return; if (k === 'ArrowUp' || k === 'ArrowDown') { if (!e.repeat) part(k === 'ArrowDown' ? 1 : -1); } else stone(k === 'ArrowRight' ? 1 : -1); return; }
     if (k === ' ') { own(); if (!e.repeat) X.stepView(e.shiftKey ? -1 : 1); return; }
     if (e.repeat && !/^[+=\-_]$/.test(k)) return;
-    const f = { Enter: save, Backspace: undo, c: kind, v: () => showAt(0), t: () => X.present(), n: () => D.setNight(D.night() ? 0 : 1), f: () => X.setFurn(X.empty ? 0 : 1), b: () => X.setShow(X.show ? 0 : 1), h: help, '?': help, z: size,
+    const f = { Enter: save, Backspace: undo, c: kind, v: () => showAt(0), t: () => X.present(), n: () => D.setNight(D.night() ? 0 : 1), f: () => X.setFurn(X.empty ? 0 : 1), b: () => X.setShow(X.show ? 0 : 1), r: () => setFollow(!follow), h: help, '?': help, z: size,
       l: () => { const L = X.lookList(); if (L.length) X.applyReady((X.lookOn + 1) % L.length); else X.toast('This room has no ready looks'); }, e: () => { if (X.show) return; D.openPanel(true); D.tab($('#pEst').classList.contains('on') ? 'design' : 'est'); }, p: () => $('#cBig').click(),
       0: () => $('#cReset').click(), Home: () => $('#cReset').click(), '+': () => $('#cIn').click(), '=': () => $('#cIn').click(), '-': () => $('#cOut').click(), _: () => $('#cOut').click() }[k.length === 1 ? k.toLowerCase() : k];
     if (f) { own(); if (!X.busy || /^[bhBH?]$/.test(k)) f(); return; }
@@ -240,6 +289,7 @@ kbd{font:700 12.5px var(--ui);background:#fff;border:1px solid rgba(29,27,24,.25
       const B = (t, f) => el('button', { text: t, onclick: f });
       st.append(el('div', { class: 'sc-hud', role: 'status' }), el('div', { class: 'sc-show' }, el('div', { class: 'sc-card' }), el('div', { class: 'sc-nav' }, B('← Back', () => showAt(S.i - 1)), B('Next →', () => showAt(S.i + 1)), B('Change this one', () => endShow(true)), B('Close', () => endShow()))));
       const hb = $('#helpBtn'), kb = el('button', { class: 'ib', id: 'scKeys', title: 'Keyboard (H)', 'aria-label': 'Keyboard keys', onclick: help }); kb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.1M10 10h.1M13.5 10h.1M17 10h.1M8 14h8"/></svg>'; hb.before(kb);
+      $('#surfs').after(el('div', { class: 'sc-fol' }, el('label', {}, el('input', { type: 'checkbox', id: 'scFollow', onchange: e => setFollow(e.target.checked) }), el('span', {}, 'Wall colour follows the floor', el('small', { text: 'फ़र्श बदलते ही दीवार का रंग भी बदले', lang: 'hi' }))), el('div', { class: 'sw' })));
       $('#saveBtn').onclick = save; new MutationObserver(badges).observe($('#rtabs'), { childList: true }); badges(); list(); mark(D.roomId(), D.state());
       document.addEventListener('fullscreenchange', () => setTimeout(() => { if (S && !X.show) endShow(); }, 50));
       if (/[?&]saved\b/.test(location.search)) showAt(0);

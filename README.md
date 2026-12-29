@@ -53,6 +53,9 @@ URL extras: `&pr=0.75` draws fewer pixels on a slow box · `&room=40&card=6` sho
 **↑ ↓** pick the floor or a wall, **← →** change its stone. **1–9** open the rooms (1 is the whole house), **Space** is the next view,
 **T** walks through the whole house by itself, **F** empties the room, **N** is evening. **H** shows every key, in English and Hindi.
 
+**Wall colour follows the floor.** Tick the box under the surfaces (or press **R**): each new floor also puts a paint that suits it on the painted walls.
+Three more suitable colours are beside it. Walls with stone or tiles stay as they are. The colours are in `SUIT` in `showcase.js`.
+
 **Saved designs.** Make a design before the customer comes, press **Enter** and give it a name. When the customer is there press **V**:
 the designs fill the screen one by one with **← →**, with the names of the stones. `studio/index.html?saved` opens them directly.
 They stay in that browser. *Copy to a file* takes them to another PC; `customize.html` → *Saved designs* puts them on the website for every device.
