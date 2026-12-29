@@ -131,15 +131,19 @@ kbd{font:700 12.5px var(--ui);background:#fff;border:1px solid rgba(29,27,24,.25
 
   /* ---------- undo */
   let past = [], last = null, quiet = false;
+  const counted = { pic: ['t', 'a'], bd: ['len'], inl: ['a'] };     // the studio works these out itself after a change: not a change of the customer's
+  const same = j => { const s = JSON.parse(j); for (const f of Object.values(s)) if (f && typeof f === 'object') for (const g in counted) if (f[g]) for (const x of counted[g]) delete f[g][x]; return JSON.stringify(s); };
   function mark(room, state) {
     const j = JSON.stringify(state);
-    if (last && last.room === room && last.j !== j && !quiet) { past.push(last); if (past.length > 60) past.shift(); }
+    if (last && last.room === room && last.j !== j && !quiet && same(last.j) !== same(j)) { past.push(last); if (past.length > 60) past.shift(); }
     const f = last && last.room === room && !quiet && follow && X.cur === 'floor' && X.lookOn < 0 && state.floor && state.floor.mode !== 'paint' && last.f !== state.floor.k;
     last = { room, j, f: state.floor && state.floor.k };
     if (f) setTimeout(followNow, 0);                             // one Undo takes back the floor and the walls together
     followBox();
   }
-  async function undo() {
+  let undoing = Promise.resolve();
+  const undo = () => (undoing = undoing.then(undoOne, undoOne));    // two quick presses: one after the other
+  async function undoOne() {
     const p = past.pop(); if (!p) return X.toast('Nothing to undo');
     quiet = true; try { await X.openDesign({ room: p.room, s: JSON.parse(p.j), n: D.night() }); last = p; X.toast('Undone'); } finally { quiet = false; }
   }
