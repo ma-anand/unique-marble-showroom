@@ -36,11 +36,19 @@
   }
   const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const site = window.SHOWROOM || {};
+  /* ?one = the single link a RISMAC marble shop gives to anyone: only the 3D rooms, without the 360° tool and the Design Maker,
+     under the shop's own name (n), line (l), phone (p) and address (a) from the link. Text only: marks are taken out. */
+  const Q = new URLSearchParams(location.search), one = Q.has('one'), qt = (k, max) => (Q.get(k) || '').replace(/[<>"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
   let from = 'site', over = null;
   if (/[?&]draft\b/.test(location.search)) { try { over = JSON.parse(window.parent.__um9 || window.parent.parent.__um9 || 'null'); } catch {} over = over || read('um9-draft');       // straight from customize.html, also where browser storage is off
     if (over) from = 'draft'; }
-  else { over = read('um9-local'); if (over) from = 'pc'; }
+  else if (!one) { over = read('um9-local'); if (over) from = 'pc'; }
   const S = window.SHOWROOM = merge(over || site);
+  if (one) {
+    const n = qt('n', 60) || 'Marble showroom';
+    S.shop = { name: n, line: qt('l', 90) || 'Marble · Granite · Tiles', lineHi: 'मार्बल · ग्रेनाइट · टाइल्स', mark: (n.match(/[\p{L}\p{N}]/u) || ['M'])[0].toUpperCase(), logo: '', phone: qt('p', 20).replace(/[^\d+ ]/g, ''), address: qt('a', 160), map: '', open: '' };
+    S.home.designer = S.home.screens = false; S.designs = []; S.slabs = [];
+  }
   const url = p => !p ? '' : /^(data:image\/|https?:)/.test(p) ? p : new URL(encodeURI(p), ROOT).href;
 
   const tidy = t => String(t || '').replace(/[<>"]/g, '');
@@ -70,7 +78,7 @@
     } else { el.textContent = shop.mark || (shop.name || 'U')[0]; el.classList.remove('has-logo'); }
   }
   const U = window.UMC = {
-    S, DEF, ROOT, from, site, merge, url, rgb, lum, font, FONTS, mark,
+    S, DEF, ROOT, from, one, site, merge, url, rgb, lum, font, FONTS, mark,
     get name() { return S.shop.name; }, get phone() { return String(S.shop.phone || '').replace(/\D/g, '').replace(/^0?(\d{10})$/, '91$1'); }, get address() { return S.shop.address; },
     get two() { const w = S.shop.name.split(' '); if (w.length < 2) return [S.shop.name, '']; let i = S.shop.name.includes(' & ') ? w.indexOf('&') : Math.ceil(w.length / 2); return [w.slice(0, i).join(' '), w.slice(i).join(' ')]; },
     brand() {                                         // fills [data-um="…"] on the customers' pages

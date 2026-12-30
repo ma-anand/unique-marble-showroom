@@ -501,6 +501,7 @@ const $ = s => document.querySelector(s);
 const FILE = location.protocol === 'file:';
 const ART = !!window.claude;
 const SHOT = /[?&]shot/.test(location.search);
+const ONE = !!(window.UMC && UMC.one);                      // the single link of a RISMAC shop: no 360° tool, no Design Maker
 const TVSHOW = /[?&]show/.test(location.search);              // the showroom TV player drives this page
 const ROOMS = window.D8ROOMS || {};
 const RLABEL = { house: 'Full house', living: 'Living room', bedroom: 'Bedroom', kitchen: 'Kitchen', bathroom: 'Bathroom', pooja: 'Pooja room', poojat: 'Pooja room', balcony: 'Balcony', stairs: 'Staircase & lobby', parking: 'Parking & pillars' };
@@ -3577,12 +3578,12 @@ function dgPics(key, on, none, sets) {
   const b = (k, n, bg, th) => `<button data-dg="${key}" data-v="${k}" class="${k === on ? 'on' : ''}" title="${n}"><i ${bg ? `style="background-image:url('${bg}')"` : `data-art="${th}"`}></i><span>${n}</span></button>`, box = (t, L) => L.length ? `<div class="lbl">${t}</div><div class="pics dg">${L.join('')}</div>` : '', P = g => Object.keys(PICS).filter(k => k[0] === g).map(k => b(k, PICS[k][1], picTh(k)));
   const c = key === 'pk' && state[cur].pic ? state[cur].pic.c : key === 'ipk' ? inOf(state[cur]).pc : 0;
   return (none ? `<div class="pics dg"><button data-dg="${key}" data-v="" class="${on ? '' : 'on'}"><i class="no"></i><span>None</span></button></div>` : '')
-    + `<div class="lbl">Your own</div><div class="dgown"><button data-dgpick="${key}|stock">Our stock</button><button data-dgpick="${key}|camera">Camera</button><button data-dgpick="${key}|photo">Photo</button><button data-dgpick="${key}|pdf">PDF</button><button class="mk1" data-dgmk="1">Make your own design</button></div>`
+    + `<div class="lbl">Your own</div><div class="dgown"><button data-dgpick="${key}|stock">Our stock</button><button data-dgpick="${key}|camera">Camera</button><button data-dgpick="${key}|photo">Photo</button><button data-dgpick="${key}|pdf">PDF</button>${ONE ? '' : '<button class="mk1" data-dgmk="1">Make your own design</button>'}</div>`
     + box('My pictures and designs', [...Object.keys(MKS).map(k => b(k, dgName({ k }), MKS[k].th)), ...OWN.filter(o => !o.b).map(o => b(o.k, o.n, o.url))])
     + (sets ? box('Tiles from our shop', Object.keys(DMK.SETS).map(k => b(k, DMK.SETS[k][0], `assets/sets/${k}_th.jpg`))) : '')
     + box('Drawn designs', Object.keys(DMK.ART).map(k => b(k, DMK.ART[k].n, '', k + '|' + (k === on ? c || 0 : 0)))) + (sets ? box('Kitchen and wall pictures from our shop', P('h')) : '') + box('Pictures from our shop', P('g')) + (sets ? box('Gold strips and borders', P('b')) : '');
 }
-const dgPal = (key, k, c) => DMK.ART[k] && Object.hasOwn(DMK.ART, k) ? `<div class="lbl">Colours</div>` + dgChips(key, DMK.ART[k].pal.map(([n], i) => [i, n]), c || 0) : MKS[k] ? `<div class="chips mt"><button data-dgmk="${k}">Change this design</button><button data-dgdrop="${k}">Delete it</button></div>` : ownOf(k) ? `<div class="chips mt"><button data-dgdrop="${k}">Delete this picture</button></div>` : '';
+const dgPal = (key, k, c) => DMK.ART[k] && Object.hasOwn(DMK.ART, k) ? `<div class="lbl">Colours</div>` + dgChips(key, DMK.ART[k].pal.map(([n], i) => [i, n]), c || 0) : MKS[k] ? `<div class="chips mt">${ONE ? '' : `<button data-dgmk="${k}">Change this design</button>`}<button data-dgdrop="${k}">Delete it</button></div>` : ownOf(k) ? `<div class="chips mt"><button data-dgdrop="${k}">Delete this picture</button></div>` : '';
 function dgHTML() {
   if (!DMK || !dgCan(cur)) return ''; const st = state[cur], fl = cur === 'floor', sp = cur === 'splash', what = fl ? 'floor' : sp ? 'kitchen tiles' : 'wall', I = dgInfo[cur] || {}; let h = (hzOn(cur) ? hzHTML(cur) : '') + '<div class="ogrp">Designs</div>';
   const p = { ...DG0, ...(st.pic || {}) }, kind = dgKind(p); let b = '';
@@ -3591,7 +3592,7 @@ function dgHTML() {
       const P = I.P || {}, fix = kind === 'mk' || kind === 'set', grow = P.grow, t = dgTile(kind === 'set' && !p.z ? { ...p, z: '1x1.5' } : p, cur), L = fix || !p.n ? [] : DMK.picShapes(p.n, t.tw, t.th, dgAsp(p));
       b += `<p class="fintip dgnow"><b>${dgName(p)}</b>${P.tiles ? `: ${P.tiles} picture tiles${P.full || grow ? '' : ` in ${P.count} picture${P.count > 1 ? 's' : ''}, ${P.C} across × ${P.R} high`}` : ''}. ${P.none ? '<span class="warn">These tiles are too big for this place. Choose a smaller tile or fewer tiles.</span>' : P.small ? '<span class="warn">There is no space for that many tiles, so a smaller set is shown.</span>' : ''}</p>`;
       if (ownOf(p.k) && !ownOf(p.k).b) b += `<button class="dged slabb" data-slabof="${p.k}">Lay it as real slabs: 2 or 4 slabs, one design</button>`;
-      if (kind !== 'mk' || !MKS[p.k]) b += '<button class="dged" data-dgedit>Edit this design: change each tile</button>';
+      if (!ONE && (kind !== 'mk' || !MKS[p.k])) b += '<button class="dged" data-dgedit>Edit this design: change each tile</button>';
       if (kind !== 'set') b += dgPal('pc', p.k, p.c); if (!fix) b += `<div class="lbl">Tiles in one picture</div>` + dgChips('pn', [...DGN.map(n => [n, n]), [0, fl ? 'Whole floor' : 'Whole ' + (sp ? 'dado' : 'wall')]], p.n);
       if (L.length > 1) b += `<div class="lbl">Shape (across × high)</div><div class="ico">${L.map(([c, r], i) => `<button data-dg="psh" data-v="${i}" class="${(L[p.sh] ? p.sh : 0) === i ? 'on' : ''}">${DMK.shapeIcon(c, r, t.tw, t.th)}<span>${c} × ${r}</span></button>`).join('')}</div>`;
       if (kind !== 'mk') b += `<div class="lbl">Size of one tile</div>` + dgChips('pz', DGZ.map(z => [z, DMK.SZ[z][2]]), t.z) + DMK.czBox('pic', t.z, DMK.isCz(p.z), fl) + (kind !== 'set' && DMK.SZ[t.z][0] !== DMK.SZ[t.z][1] ? `<div class="chips mt">${dgChip('pu', 0, 'Tiles lying', !p.up)}${dgChip('pu', 1, 'Tiles standing', p.up)}</div>` : '');
@@ -4558,8 +4559,8 @@ function cmpOpen() {
 }
 /* the tools at the end of the panel; the shop's papers and photo try-on stay in the Design Maker page */
 function toolsHTML() {
-  const U = window.UMC, base = U ? ART || FILE ? (U.S.publicURL || '') + 'designer/room-360.html' : '../designer/room-360.html' : '', a = (h, n) => `<a href="${base}${h}" target="_blank" rel="noopener">${n}</a>`;
-  return `<div class="ogrp">Tools</div><div class="mtools"><button data-tool="torch" class="${torch.on ? 'on' : ''}">${torch.on ? 'Stop the torch' : 'Torch test: see the shine'}</button><button data-tool="cmp">${CK && CK.room === roomId ? 'Compare with the kept look' : 'Keep this look to compare'}</button>${DMK ? '<button data-tool="mk">Tile Design Maker</button>' : ''}${CK && CK.room === roomId ? '<button data-tool="keep">Keep the look of now</button>' : ''}${base ? a('#photo', 'Try on a photo of your room') + a('#shop', 'Quotation, site measure, rates') + a('#work', 'Our finished work') : ''}</div>`;
+  const U = window.UMC, base = ONE ? '' : U ? ART || FILE ? (U.S.publicURL || '') + 'designer/room-360.html' : '../designer/room-360.html' : '', a = (h, n) => `<a href="${base}${h}" target="_blank" rel="noopener">${n}</a>`;
+  return `<div class="ogrp">Tools</div><div class="mtools"><button data-tool="torch" class="${torch.on ? 'on' : ''}">${torch.on ? 'Stop the torch' : 'Torch test: see the shine'}</button><button data-tool="cmp">${CK && CK.room === roomId ? 'Compare with the kept look' : 'Keep this look to compare'}</button>${DMK && !ONE ? '<button data-tool="mk">Tile Design Maker</button>' : ''}${CK && CK.room === roomId ? '<button data-tool="keep">Keep the look of now</button>' : ''}${base ? a('#photo', 'Try on a photo of your room') + a('#shop', 'Quotation, site measure, rates') + a('#work', 'Our finished work') : ''}</div>`;
 }
 function moreWire(el) {
   el.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => ptSet(b.dataset.pt, b.dataset.v)); el.querySelectorAll('[data-ptin]').forEach(i => i.onchange = () => ptSet(i.dataset.ptin, i.value.replace(/[^\d.,; ]/g, '')));
