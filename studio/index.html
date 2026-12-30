@@ -512,12 +512,29 @@ const PLOTS = { S: [9, 14], M: [12, 16], L: [15, 18] };            // the full h
 const sizeTxt = R => { const P = (R.extra && R.extra.plot) || (R.room === 'house' && PLOTS[R.size]); return P ? `Plot ${Math.round(P[0] / 0.3048)}×${Math.round(P[1] / 0.3048)} ft` : `${R.W.toFixed(1)} × ${R.D.toFixed(1)} m`; };
 
 /* ------------------------------------------------------------------ catalogue */
+if (ONE && UMC.shopKey) {                                  // a RISMAC shop: its own stones or a plain message, never the samples
+  const why = await UMC.load();
+  if (why) {
+    const T = { net: ['The stones could not load', 'Check the internet and open the link again.'], off: ['This link is not in use', 'Please ask the shop for its new link.'], empty: ['No stones to show yet', 'The shop has no stone in stock with a photo yet.'] }[why], d = document.createElement('div');
+    d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;place-content:center;gap:10px;text-align:center;padding:24px;background:#f6f2ea;color:#1d1b18;font:500 16px/1.5 Manrope,sans-serif';
+    const h = document.createElement('b'), p = document.createElement('span'); h.style.fontSize = '24px'; h.textContent = T[0]; p.textContent = T[1]; d.append(h, p);
+    if (why === 'net') { const b = document.createElement('button'); b.textContent = 'Try again'; b.style.cssText = 'justify-self:center;padding:12px 22px;border:0;border-radius:99px;background:#12372d;color:#fff;font:inherit'; b.onclick = () => location.reload(); d.append(b); }
+    document.body.append(d); await new Promise(() => {});
+  }
+}
+const STK = ONE && UMC.stock;                              // the shop's stock, or null
 const CATD = window.D8CAT || {};
 const ITEMS = [];
 for (const s of window.D8STONES || []) ITEMS.push({ ...s, cat: s.f, img: s.url || 'stones/' + s.k + '.jpg', th: s.url || 'thumbs/' + s.k + '.jpg' });
 for (const t of CATD.stones || []) ITEMS.push({ ...t, cat: t.f, img: 'stones/' + t.k + '.jpg', th: 'thumbs/' + t.k + '.jpg' });
 for (const t of CATD.tiles || []) ITEMS.push({ ...t, cat: 'Tiles', img: 'stones/' + t.k + '.jpg', th: 'thumbs/' + t.k + '.jpg' });
 const IK = Object.fromEntries(ITEMS.map(s => [s.k, s]));
+if (STK) {                                                 // every place that starts with a sample stone gets a stone of the shop of the same kind
+  const of = (...c) => { for (const x of c) { const L = STK.filter(s => x === '*' || s.cat === x); if (L.length) return L; } }, n = {};
+  for (const s of ITEMS) { const L = s.f === 'Granite' ? of('Granite', 'Stone', 'Marble', '*') : s.cat === 'Tiles' ? of('Tiles', '*') : of('Marble', 'Stone', 'Granite', '*'), g = L[0].cat; n[g] = (n[g] ?? -1) + 1; IK[s.k] = L[n[g] % L.length]; }
+  ITEMS.length = 0; for (const s of STK) { ITEMS.push(s); IK[s.k] = s; }
+}
+const shopK = k => STK && IK[k] ? IK[k].k : k;                // the shop's own key behind a sample's key
 const PAINTS = CATD.paints || [
   ['Whites', [['Ivory', '#efe6d6'], ['Warm white', '#f2ede4'], ['Linen', '#e8e0d2'], ['Chalk', '#f6f5f1']]],
   ['Neutrals', [['Greige', '#cfc5b6'], ['Stone', '#bfb6a8'], ['Taupe', '#a8998a'], ['Mushroom', '#8f8174']]],
@@ -987,7 +1004,8 @@ const DEF = {
 DEF.poojat = DEF.pooja;
 const G1 = (ITEMS.find(s => s.f === 'Granite') || {}).k || 'marquina';
 const T1 = (ITEMS.find(s => s.cat === 'Tiles') || {}).k || 'carrara';
-function defState(room, sf) {
+function defState(room, sf) { const d = defSample(room, sf); if (STK) { d.k = shopK(d.k); d.k2 = shopK(d.k2); if (d.mode !== 'paint' && isTile(d.k)) { d.f = 'g'; if (d.size in JOINM || !d.gw) d.gw = 2; tileSize(d, sf, IK[d.k].tile); } } return d; }
+function defSample(room, sf) {
   const b = { mode: 'stone', k: 'statuario', paint: '#efe6d6', f: 'p', size: '60x120', cw: 60, ch: 120, pat: 0, vein: 0, gw: 2, gc: '#8d8a85', mix: 0, k2: 'marquina', border: 0, patti: 1, pc: '#dcc07a', med: 0, dado: 0, dband: 0, dpaint: '#efe6d6' };
   const t = sf.type, k = sf.k;
   const own = (DEF[room] || {})[k];
@@ -1048,7 +1066,7 @@ function popTex(t, [sat, gain]) {
     g.putImageData(D, 0, 0); t.image = c; t.needsUpdate = true;
   } catch {}                                       // opened as a file: the browser does not allow it, the photo stays as it is
 }
-const itemTex = k => !IK[k] ? itemTex('statuario') : texCache[k] ||= IK[k].slab ? slabTex(k).catch(e => { console.warn('slab', e); delete texCache[k]; return itemTex('statuario'); }) : loadTex(IK[k].img).then(t => { if (POP[k]) popTex(t, POP[k]); if (IK[k].kind !== 'vein' && !IK[k].fit) { t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.needsUpdate = true; } return t; });
+const itemTex = k => STK && shopK(k) !== k ? itemTex(shopK(k)) : !IK[k] ? itemTex('statuario') : texCache[k] ||= IK[k].slab ? slabTex(k).catch(e => { console.warn('slab', e); delete texCache[k]; return itemTex('statuario'); }) : loadTex(IK[k].img).then(t => { if (POP[k]) popTex(t, POP[k]); if (IK[k].kind !== 'vein' && !IK[k].fit) { t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.needsUpdate = true; } return t; });
 const SM = {};
 const emitters = [];
 let curtainMats = [], MT = {}, matTex = null;
@@ -1911,7 +1929,7 @@ const LOOKS = {
     ['Green onyx', { floor: SL('s7-makrana', '120x120'), walls: PT('#efe9dc'), headboard: SL('t-sea-green-marble', '60x120', { gw: 1 }) }],
   ],
 };
-const lookList = () => (LOOKS[RM.room] || []).map(([n, L]) => [n, L]);
+const lookList = () => STK ? [] : (LOOKS[RM.room] || []).map(([n, L]) => [n, L]);
 function lookFor(L, sf) {                        // what a look puts on one surface: its own entry, or the walls entry for a wall
   const e = L[sf.k] || (sf.type === 'wall' && /^wall_/.test(sf.k) ? L.walls : null);
   if (!e) return null;
@@ -2375,7 +2393,7 @@ function kdHTML() {
     h += `<div class="lbl">Stone for each part</div><div class="kdr">${KROLE.filter(([id]) => kdUsed.includes(id)).map(([id, n]) => { const i = KROLE.findIndex(r => r[0] === id), k = i === 0 && state.counter.mode === 'stone' && IK[state.counter.k] ? state.counter.k : K.set[i];
       return `<button data-kdr="${i}" class="${kdRole === i ? 'on' : ''}"><i style="background-image:${thumb(k)}"></i><span><b>${n}</b><small>${(IK[k] || {}).n || ''}</small></span></button>`; }).join('')}</div>`;
     if (kdRole >= 0) { const cur0 = kdRole === 0 && state.counter.mode === 'stone' ? state.counter.k : K.set[kdRole];
-      h += `<div class="pics kdp">${KDSTONES.filter(k => IK[k]).map(k => `<button data-kds="${k}" class="${cur0 === k ? 'on' : ''}"><i style="background-image:${thumb(k)}"></i><span>${IK[k].n}</span></button>`).join('')}</div>`; }
+      h += `<div class="pics kdp">${(STK ? STK.filter(s => !s.tile).map(s => s.k) : KDSTONES).filter(k => IK[k]).map(k => `<button data-kds="${k}" class="${cur0 === k ? 'on' : ''}"><i style="background-image:${thumb(k)}"></i><span>${IK[k].n}</span></button>`).join('')}</div>`; }
     const row = (lbl, key) => `<div class="lbl">${lbl}</div><div class="chips">${Object.entries(KO[key]).map(([v, n]) => `<button data-kd="${key}" data-v="${v}" class="${String(K.o[key]) === v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
     h += row('Shape', 'layout') + row('Backsplash design', 'splash') + (K.o.splash === 'plain' ? row('Backsplash height', 'sph') : '') + row('Front edge', 'edge') + row('Tall unit', 'tall') + row('End of the platform', 'end') + row('Wall shelves', 'shelves');
     h += `<p class="fintip">${kdInfo ? `<b>${kdInfo}.</b> ` : ''}Things that do not fit this room are left out. The window, sink side and fridge stay where they are.</p>`;
@@ -3320,7 +3338,7 @@ function addOwnPic(border) {                              // your own picture: f
 const DMK = window.DM, DG0 = { k: '', c: 0, n: 6, sh: 0, z: '', up: false, at: 'one', mx: 0, my: 0, fl: false, cnt: 1 }, DGN = [1, 2, 3, 4, 6, 8, 12], DGZ = ['4x12', '6x12', '1x1', '1x1.5', '1x2', '2x2', '32x32', '2x4', '32x64'];
 const BD0 = { type: '', k: 's7-galaxy', w: 6, gap: 12, k2: 'm:gold', w2: 1, sp: 2, corner: 'none', ck: 's7-noirGold', cs: 12 }, IN0 = { type: '', k1: 's7-absBlack', k2: 's7-botticino', k3: 'statuario', k4: 'm:gold', d: 5, at: null, pic: 'dolphin', pc: 0 };
 const DGM = { gold: ['Gold mirror', '#dcc07a'], brushed: ['Brushed gold', '#c9a764'], rose: ['Rose gold', '#e0a592'], silver: ['Silver mirror', '#dfe3e6'], steel: ['Brushed steel', '#b4babe'], black: ['Black matt', '#1d1d1d'] };
-const DGS = ['s7-absBlack', 's7-galaxy', 's7-nero', 's7-noirGold', 's7-emperador', 's7-tanBrown', 's7-steelGrey', 'g-ruby-red-granite', 'statuario', 's7-calacatta', 's7-makrana', 's7-botticino', 'ivory', 's7-verde', 'verde', 't-blue-amazonite', 'marquina'].filter(k => IK[k]);
+const DGS = ['s7-absBlack', 's7-galaxy', 's7-nero', 's7-noirGold', 's7-emperador', 's7-tanBrown', 's7-steelGrey', 'g-ruby-red-granite', 'statuario', 's7-calacatta', 's7-makrana', 's7-botticino', 'ivory', 's7-verde', 'verde', 't-blue-amazonite', 'marquina'].filter(k => IK[k]); if (STK) DGS.splice(0, DGS.length, ...STK.slice(0, 24).map(s => s.k));
 const INC = [['Black, cream, gold', ['s7-absBlack', 's7-botticino', 'statuario', 'm:gold']], ['Brown and beige', ['s7-emperador', 's7-botticino', 'ivory', 's7-tanBrown']], ['Green and white', ['s7-verde', 'statuario', 's7-makrana', 'm:gold']], ['Red and ivory', ['g-ruby-red-granite', 's7-botticino', 'ivory', 's7-absBlack']], ['Black and white', ['s7-nero', 's7-makrana', 'statuario', 's7-absBlack']], ['Grey and white', ['s7-steelGrey', 's7-makrana', 'statuario', 's7-galaxy']]].filter(([, l]) => l.every(k => k[0] === 'm' && k[1] === ':' || IK[k]));
 const bdOf = st => ({ ...BD0, ...(st.bd || {}) }), inOf = st => ({ ...IN0, ...(st.inl || {}) }), isMet = k => /^m:/.test(k || '');
 const dgWallK = k => /^wall_|^(feature|headboard|splash|efeat)$/.test(k), dgCan = k => !!DMK && (k === 'floor' || dgWallK(k));
@@ -3573,6 +3591,7 @@ function dgApply(k, st, R) {
 /* ---- the panel */
 const dgChip = (key, v, n, on) => `<button data-dg="${key}" data-v="${v}" class="${on ? 'on' : ''}">${n}</button>`, dgChips = (key, L, v) => `<div class="chips">${L.map(([x, n]) => dgChip(key, x, n, String(x) === String(v))).join('')}</div>`;
 const dgDots = (key, v) => `<div class="sws dgs">${[...new Set([...DGS, ...(isMet(v) ? [] : [v])]), ...Object.keys(DGM).map(k => 'm:' + k)].filter(k => isMet(k) || IK[k]).map(k => `<button data-dg="${key}" data-v="${k}" title="${dgSt(k)}" aria-label="${dgSt(k)}" class="${k === v ? 'on' : ''}" style="${isMet(k) ? `background:linear-gradient(135deg,#fff,${DGM[k.slice(2)][1]} 45%)` : `background:center/cover ${thumb(k)}`}"></button>`).join('')}</div>`;
+const dgOnly = () => hzOn(cur) ? hzHTML(cur) : '';       // stock only: no drawn designs or sample pictures
 const dgSt = k => isMet(k) ? (DGM[k.slice(2)] || DGM.gold)[0] : (IK[k] || {}).n || k;
 function dgPics(key, on, none, sets) {
   const b = (k, n, bg, th) => `<button data-dg="${key}" data-v="${k}" class="${k === on ? 'on' : ''}" title="${n}"><i ${bg ? `style="background-image:url('${bg}')"` : `data-art="${th}"`}></i><span>${n}</span></button>`, box = (t, L) => L.length ? `<div class="lbl">${t}</div><div class="pics dg">${L.join('')}</div>` : '', P = g => Object.keys(PICS).filter(k => k[0] === g).map(k => b(k, PICS[k][1], picTh(k)));
@@ -3585,7 +3604,7 @@ function dgPics(key, on, none, sets) {
 }
 const dgPal = (key, k, c) => DMK.ART[k] && Object.hasOwn(DMK.ART, k) ? `<div class="lbl">Colours</div>` + dgChips(key, DMK.ART[k].pal.map(([n], i) => [i, n]), c || 0) : MKS[k] ? `<div class="chips mt">${ONE ? '' : `<button data-dgmk="${k}">Change this design</button>`}<button data-dgdrop="${k}">Delete it</button></div>` : ownOf(k) ? `<div class="chips mt"><button data-dgdrop="${k}">Delete this picture</button></div>` : '';
 function dgHTML() {
-  if (!DMK || !dgCan(cur)) return ''; const st = state[cur], fl = cur === 'floor', sp = cur === 'splash', what = fl ? 'floor' : sp ? 'kitchen tiles' : 'wall', I = dgInfo[cur] || {}; let h = (hzOn(cur) ? hzHTML(cur) : '') + '<div class="ogrp">Designs</div>';
+  if (!DMK || !dgCan(cur)) return ''; if (ONE) return dgOnly(); const st = state[cur], fl = cur === 'floor', sp = cur === 'splash', what = fl ? 'floor' : sp ? 'kitchen tiles' : 'wall', I = dgInfo[cur] || {}; let h = (hzOn(cur) ? hzHTML(cur) : '') + '<div class="ogrp">Designs</div>';
   const p = { ...DG0, ...(st.pic || {}) }, kind = dgKind(p); let b = '';
   if (openAcc === 'pic') {
     if (kind) {
@@ -4336,7 +4355,7 @@ function numberMode() {
     return L;
   };
   const stones = () => {
-    const sf = SF(cur), st = state[cur], ok = new Set(catsFor(sf)), L = ITEMS.filter(s => NO(s.k) && ok.has(s.cat)).map(s => ({ no: NO(s.k), n: s.n, img: 'assets/' + s.th, on: st.mode !== 'paint' && st.k === s.k, async pick() {
+    const sf = SF(cur), st = state[cur], ok = new Set(catsFor(sf)), L = ITEMS.filter(s => NO(s.k) && ok.has(s.cat)).map(s => ({ no: NO(s.k), n: s.n, img: s.url || 'assets/' + s.th, on: st.mode !== 'paint' && st.k === s.k, async pick() {
       const S = state[cur]; S._w = s.k; await itemTex(s.k); if (S._w !== s.k || S !== state[cur]) return; delete S._w; const was = isTile(S.k); S.mode = 'stone'; S.k = s.k; if (isTile(s.k) !== was || !finFor(S)[S.f]) S.f = isTile(s.k) ? 'g' : 'p'; changed(); } }));
     if (ok.has('Paint')) for (const [no, n, c] of window.COLOUR_NO || []) L.push({ no, n: n + ' paint', img: 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="${c}"/></svg>`), on: st.mode === 'paint' && st.paint === c, pick() { const S = state[cur]; S.mode = 'paint'; S.paint = c; if (!FIN_PAINT[S.f]) S.f = 'm'; changed(); } });
     return L.sort((a, b) => a.no - b.no);
@@ -4403,11 +4422,11 @@ function slabSync() {                                     // the photos of this 
     Object.assign(it, { n: o.n === 'My picture' ? 'My slab' : o.n, url: o.th || o.url, asp: z ? Math.min(...z) / Math.max(...z) : a > 1 ? 1 / a : a, avg: o.avg || [.7, .7, .7] });
     if (o.s && !ITEMS.includes(it)) ITEMS.push(it);
   }
-  for (let i = ITEMS.length; i--;) if (ITEMS[i].slab && !ownOf(ITEMS[i].k.slice(2))) { delete IK[ITEMS[i].k]; delete texCache[ITEMS[i].k]; ITEMS.splice(i, 1); }
+  for (let i = ITEMS.length; i--;) if (ITEMS[i].slab && !ITEMS[i].stk && !ownOf(ITEMS[i].k.slice(2))) { delete IK[ITEMS[i].k]; delete texCache[ITEMS[i].k]; ITEMS.splice(i, 1); }
 }
 const slabImg = async o => { const im = new Image(); if (!/^data:/.test(o.url)) im.crossOrigin = 'anonymous'; im.src = o.url; await im.decode(); return im; };
 async function slabTex(k) {                               // the whole slab in the middle of a square picture, mirrored at its sides so that it also runs on without a cut
-  const o = ownOf(k.slice(2)), im = await slabImg(o), turn = im.naturalWidth > im.naturalHeight, w = turn ? im.naturalHeight : im.naturalWidth, h = turn ? im.naturalWidth : im.naturalHeight;
+  const o = IK[k].stk ? { url: IK[k].big } : ownOf(k.slice(2)), im = await slabImg(o), turn = im.naturalWidth > im.naturalHeight, w = turn ? im.naturalHeight : im.naturalWidth, h = turn ? im.naturalWidth : im.naturalHeight;
   const N = Math.min(MOB ? 1024 : 2048, Math.max(512, h)), W = N * ((IK[k] || {}).tile ? IK[k].asp : w / h), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = N; g.imageSmoothingQuality = 'high';
   const m = Math.ceil((N - W) / 2 / W);
   for (let i = -m; i <= m; i++) { g.save(); g.translate(N / 2 + i * W, N / 2); if (i % 2) g.scale(-1, 1); if (turn) g.rotate(Math.PI / 2); const a = turn ? N : W, b = turn ? W : N; g.drawImage(im, -a / 2 - .5, -b / 2, a + 1, b); g.restore(); }
@@ -4453,12 +4472,12 @@ function tileAdd(tab) {
     done: async (cv, n, z) => { const k = await tileMake(cv, n, z); if (on !== cur) selectSurf(on); await tileLay(k, on); } });
 }
 const slabAdd = tab => DMK.pick({ tab, max: 2048, ok: 'Use this slab', done: async (cv, n) => { const on = cur, k = await ownAdd(cv, n || 'My slab', 0); await slabLay(k, on); } });
-const slabRow = () => !DMK || pick || SF(cur).type === 'paint' ? '' : `<div class="myslab"><b>Tiles from a company catalogue</b><small>Open the PDF, cut out the tiles you want, keep them in the stock or see them in the room</small><div>${[['pdf', 'PDF catalogue'], ['photo', 'Photo'], ['camera', 'Camera']].map(([t, n]) => `<button data-tile="${t}">${n}</button>`).join('')}</div><b style="margin-top:9px">Your own slab photo</b><small>It becomes a stone for the floor, walls and counters</small><div>${[['camera', 'Camera'], ['photo', 'Photo'], ['pdf', 'PDF']].map(([t, n]) => `<button data-slab="${t}">${n}</button>`).join('')}</div></div>`;
+const slabRow = () => ONE || !DMK || pick || SF(cur).type === 'paint' ? '' : `<div class="myslab"><b>Tiles from a company catalogue</b><small>Open the PDF, cut out the tiles you want, keep them in the stock or see them in the room</small><div>${[['pdf', 'PDF catalogue'], ['photo', 'Photo'], ['camera', 'Camera']].map(([t, n]) => `<button data-tile="${t}">${n}</button>`).join('')}</div><b style="margin-top:9px">Your own slab photo</b><small>It becomes a stone for the floor, walls and counters</small><div>${[['camera', 'Camera'], ['photo', 'Photo'], ['pdf', 'PDF']].map(([t, n]) => `<button data-slab="${t}">${n}</button>`).join('')}</div></div>`;
 function joinHTML(sf, st) {
   const it = IK[st.k] || {}; if (!joinCan(sf) || it.fit && !it.slab) return ''; const on = st.size in JOINM, L = layoutOf(sf, st), f = x => +(x / FT).toFixed(1);
   return `<div class="joinb"><div class="lbl">Join slabs into one design</div><div class="ico">${Object.entries(JOIN).map(([k, n]) => `<button data-join="${k}" class="${st.size === k ? 'on' : ''}">${joinIcon(k)}<span>${n}</span></button>`).join('')}</div>`
     + (on ? `<div class="lbl">Length of one slab</div><div class="chips">${[0, 6, 7, 8, 9, 10, 11].map(v => `<button data-sll="${v}" class="${(st.sl || 0) === v ? 'on' : ''}">${v ? v + ' ft' : 'Standard'}</button>`).join('')}</div><p class="fintip">One slab is ${f(L.S[1])} × ${f(L.S[0])} ft. ${{ slabs: 'Every second slab is turned round.', bm: 'The next slab is turned like the page of a book, so the veins meet in the middle.', '4way': 'Four slabs meet in the middle and make one big design.', slip: 'Every slab lies the same way round, in the order it was cut.' }[st.size]}</p>` : '<p class="fintip">Tap one to lay whole slabs in place of tiles. The veins then run from slab to slab.</p>')
-    + (it.slab ? `<div class="chips mt"><button data-dgdrop="${st.k.slice(2)}">Delete this ${it.tile ? 'tile' : 'slab photo'}</button></div>` : '') + '</div>';
+    + (it.slab && !it.stk ? `<div class="chips mt"><button data-dgdrop="${st.k.slice(2)}">Delete this ${it.tile ? 'tile' : 'slab photo'}</button></div>` : '') + '</div>';
 }
 function joinSet(k) { const st = state[cur]; if (!(st.size in JOINM)) st.gw = 0; st.size = k; const y = $('#dScroll').scrollTop; changed(); $('#dScroll').scrollTop = y; }
 function joinWire(el) {
